@@ -71,6 +71,20 @@ generate-config after a hardware change rather than editing it by hand.
 
 ## Building
 
+Before the first switch, two things must be true on the machine, because the
+config deliberately commits no credentials:
+
+- **The account needs a password.** No password option is set, and NixOS locks
+  an account whose shadow entry has none — so with
+  `security.sudo.wheelNeedsPassword` at its default `true`, a passwordless `oca`
+  can neither log in at the console nor `sudo`. Set it in the installer, or from
+  the installer shell before the first reboot with `passwd oca`. Rebuilds never
+  clear it (`users.mutableUsers` is `true`, so an existing shadow entry survives).
+- **`server` needs its key.** It is key-only by design, with no password
+  fallback over SSH, so the committed key is the only way in. It is the WSL
+  workstation's `~/.ssh/id_ed25519.pub` — replace it if that key rotates. A lost
+  key plus no console means booting the installer to get back in.
+
 ```sh
 sudo nixos-rebuild dry-build --flake .#<host>
 sudo nixos-rebuild switch   --flake .#<host>
@@ -79,7 +93,17 @@ sudo nixos-rebuild switch   --flake .#<host>
 nix run .#home-manager -- switch --flake .#oca@<host>
 ```
 
-Set the account password out of band (`passwd`) — none is committed.
+From the WSL box, deploying to `server` over SSH — no root key is installed, so
+sudo goes over the wire:
+
+```sh
+nixos-rebuild switch --use-remote-sudo --target-host oca@server --flake .#server
+```
+
+The generated `_hardware-configuration.nix` also carries things nothing else
+supplies: `hardware.cpu.{intel,amd}.updateMicrocode` (off by default) and the
+initrd's `availableKernelModules`. Regenerating it per machine is not optional
+bookkeeping — without those the machine does not boot.
 
 ## Status
 
@@ -88,12 +112,22 @@ multi-user, sandboxed builds):
 
 - `nix flake check` — **all checks passed**: all three `nixosConfigurations`,
   every `nixosModules` output, and `homeConfigurations`.
-- `nixosConfigurations.<host>.config.system.build.toplevel.drvPath` evaluates
-  for `tower`, `portable` and `server`.
-- Both `homeConfigurations` evaluate. They build an *identical* generation —
+- `config.warnings` is empty for all three hosts.
+- **`server`'s full system closure builds**, initrd included. That runs NixOS's
+  `system.checks` as build dependencies, so the sshd config is machine-validated
+  (`sshd -G -T`) — and the built `sshd_config` confirms
+  `PasswordAuthentication no` / `KbdInteractiveAuthentication no` /
+  `PermitRootLogin prohibit-password`.
+- Both `homeConfigurations` evaluate and build an *identical* generation —
   `home/tower.nix` and `home/portable.nix` are still empty.
-- Nothing has been **built** (no system closure) and nothing has booted. The
-  real validation is still the first rebuild on each host.
+- `tower` and `portable` have **not** been built (tower pulls the NVIDIA
+  driver), and **nothing has booted**. The first rebuild on each machine is
+  still the real test.
+
+Two things the config deliberately does not contain, because they cannot be
+guessed: the real per-machine hardware configuration, and microcode updates
+(`hardware.cpu.*.updateMicrocode` is off by default and only
+`nixos-generate-config` turns it on).
 
 The feature set is intentionally empty: a baseline system (bootloader,
 firmware, NetworkManager, locale, Nix settings) and nothing else — no desktop

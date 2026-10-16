@@ -7,5 +7,24 @@
     # Redistributable firmware blobs — wifi, bluetooth, GPUs, NICs. Without
     # this a lot of laptop and desktop hardware simply has no driver.
     hardware.enableRedistributableFirmware = true;
+
+    # The default set is only { ext4, vfat }, and nothing warns or errors if a
+    # declared filesystem is missing from it — the per-filesystem modules just
+    # stay off, so the filesystem has no tools and possibly no module once the
+    # system is up. The real disk layout is not known until
+    # `nixos-generate-config` runs on each machine, so carry the usual
+    # suspects up front. ext4 and vfat are listed explicitly so that this
+    # definition cannot narrow the default. Deliberately not included: ntfs
+    # and cifs (external/network shares) and zfs (needs its own package and
+    # `networking.hostId`) — add per host if a machine needs them.
+    boot.supportedFilesystems = [
+      "ext2"
+      "ext3"
+      "ext4"
+      "btrfs"
+      "xfs"
+      "f2fs"
+      "vfat"
+    ];
   };
 }
