@@ -28,6 +28,7 @@ modules/
   attrs/                      bundles: pure composition, no settings of their own
     graphical/                graphics + audio + bluetooth + fonts + session
   features/                   an application plus the requirements it brings
+    greetd/                   display manager (ReGreet under cage)
     hyprland/                 the compositor (its user config: home/hyprland.nix)
   hosts/<host>/
     default.nix               the `flake.nixosConfigurations.<host>` output
@@ -60,7 +61,8 @@ Each layer assumes only the ones below it:
 3. **`power`** — laptops only. `portable`.
 4. **The compositor** — Hyprland: `modules/features/hyprland` system-side, and
    `home/hyprland.nix` for the session's own Lua configuration. Enabling it also
-   brings the compositor's `xdg.portal` entry and portal config.
+   brings the compositor's `xdg.portal` entry and portal config. A display
+   manager — greetd + ReGreet, in `modules/features/greetd` — starts it.
 5. **The desktop shell** — Caelestia, in `home/caelestia.nix`, through upstream's
    own home-manager module. It installs the shell and runs it as a systemd user
    service. It is *not* the Caelestia dotfiles: no Hyprland config, fonts or
@@ -146,26 +148,16 @@ console access means booting the installer to get back in.
 
 ## Starting the session
 
-There is no display manager. Log in at the console and start the compositor:
+greetd runs ReGreet under cage — a graphical greeter — and that is what starts
+the session. There is nothing to type.
 
-```sh
-uwsm start hyprland-uwsm.desktop
-```
+**Pick "Hyprland (UWSM)"** in the greeter's session list. Both `hyprland` and
+`hyprland-uwsm` are offered, and the plain one starts the compositor *without*
+UWSM: `graphical-session.target` never comes up, so you get a bare compositor
+with no shell, no polkit agent and no clipboard history. If that happens, log
+out and pick the other one.
 
-UWSM runs the compositor as a systemd user service and brings up
-`graphical-session.target` — which is what starts the shell, the polkit agent
-and clipboard history. Launching Hyprland any other way leaves a bare
-compositor and no shell.
-
-Auto-starting on tty1 is deliberately left out for now: a failing auto-start is
-a login loop. Once the session is known to work, add this to `~/.bash_profile`
-(or `~/.zprofile`):
-
-```sh
-if [ -z "$WAYLAND_DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ]; then
-  exec uwsm start hyprland-uwsm.desktop
-fi
-```
+Ctrl-Alt-F2 still gets a console login — greetd only takes VT1.
 
 ## Status
 
@@ -197,9 +189,8 @@ Blocked on something, roughly in the order they could be unblocked:
 
 Chosen rather than blocked:
 
-- **No display manager** — TTY + UWSM, which is what the shell's own docs assume.
-- **No tty1 auto-start** — a failing auto-start is a login loop; the snippet is
-  above.
+- **No auto-login** — the greeter asks for a password. Auto-login would mean
+  physical access to the machine is a session, and the disk is unencrypted.
 - **Secure Boot off**, rather than signing the bootloader with `lanzaboote`.
 - **No swap**, so suspend works and hibernate does not.
 - **Timezone still UTC** on all three hosts.

@@ -15,6 +15,9 @@
       # The compositor itself (user configuration: home/hyprland.nix).
       self.nixosModules.hyprland
 
+      # Display manager: greetd + ReGreet, which launches the session above.
+      self.nixosModules.greetd
+
       # Machine-specific configuration (GPU driver, hostname, user).
       self.nixosModules.towerConfiguration
 

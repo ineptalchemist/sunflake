@@ -1,0 +1,20 @@
+# rigup configuration for sunflake
+# Defines rigs (collections of riglets) for AI agent operations on this NixOS config.
+
+# Base rig: nix-rig with the nixos-operations riglet
+[rigs.sunflake-rig.riglets]
+self = [ "nixos-operations" ]
+
+# Configuration for the sunflake rig
+[rigs.sunflake-rig.config.nixos-operations]
+release = "nixos-26.05"
+stateVersion = "26.05"
+host = ""
+
+# Override disclosure to eager so the agent always sees this riglet
+[rigs.sunflake-rig.config.riglets.nixos-operations.meta]
+disclosure = "eager"
+
+# Default rig alias
+[rigs.default]
+extends.self = "sunflake-rig"
