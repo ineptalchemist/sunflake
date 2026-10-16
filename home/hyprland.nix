@@ -4,24 +4,41 @@
 # this file is the session it runs.
 #
 # Written in Lua, which is Hyprland 0.55's config language and home-manager's
-# default at `home.stateVersion = "26.05"` — set explicitly below so that a
-# future stateVersion bump cannot silently change the format under us.
+# default at `home.stateVersion = "26.05"` — set explicitly in the module below
+# so that a future stateVersion bump cannot silently change the format under us.
 #
-# Every API call below is taken from Hyprland 0.55.4's own
-# `example/hyprland.lua` and its dispatcher bindings, not from memory: the
-# namespacing (`hl.dsp.window.close` vs `hl.dsp.focus`), the
-# `hl.dsp.window.fullscreen({ action = ... })` argument shape, and the
-# `{ mouse = true }` third argument on mouse bindings were all read off the
-# source. Guessing these would produce a config that fails to load.
+# Every API call here was read off Hyprland 0.55.4's own `example/hyprland.lua`
+# and dispatcher bindings, and everything Caelestia-specific off the dots'
+# `hypr/hyprland/keybinds.lua` and `rules.lua`. Neither was recalled: a guessed
+# dispatcher or shortcut name is a config that fails to load, or a binding that
+# silently does nothing.
 { pkgs, ... }:
 let
-  # A session needs a terminal to be usable. This one is a placeholder for
-  # whichever you prefer (kitty, foot, alacritty) — change this and the package
-  # below together.
   terminal = "ghostty";
 in
 {
-  home.packages = [ pkgs.ghostty ];
+  # A session needs a terminal, and a terminal alone is not enough for the
+  # shell's features to work.
+  #
+  # The Caelestia package wraps its *own* PATH with some of these, but a
+  # keybind runs in the user's session environment, not the shell's — so
+  # anything the CLI shells out to has to be on the user's PATH. That list was
+  # read from the CLI's source: slurp, grim, swappy, wl-copy, cliphist, fuzzel,
+  # notify-send, gpu-screen-recorder. `wl-copy` and `cliphist` already come from
+  # the system layer and home-manager's cliphist service.
+  #
+  # `gpu-screen-recorder` is deliberately absent: it is only for
+  # `caelestia record`, it is a large package, and recording is not something
+  # to add on speculation. Add it when recording is actually wanted.
+  home.packages = with pkgs; [
+    ghostty
+    fuzzel # clipboard and emoji pickers
+    grim
+    slurp
+    swappy # screenshot annotation
+    hyprpicker # colour picker
+    libnotify # notify-send
+  ];
 
   wayland.windowManager.hyprland = {
     enable = true;
@@ -39,10 +56,10 @@ in
     # cannot see the compositor.
     systemd.enable = false;
 
-    # Everything else is written literally rather than through the declarative
-    # `settings` option: the Lua API is call-shaped
-    # (`hl.bind(key, hl.dsp.window.close())`), and mirroring upstream's example
-    # is less error-prone than composing raw Lua through `mkLuaInline`.
+    # Written literally rather than through the declarative `settings` option:
+    # the Lua API is call-shaped (`hl.bind(key, hl.dsp.window.close())`), and
+    # mirroring upstream's example is less error-prone than composing raw Lua
+    # through `mkLuaInline`.
     extraConfig = ''
       -- One output, preferred mode, auto position and scale. A multi-monitor
       -- setup replaces this with one hl.monitor call per output.
@@ -67,6 +84,28 @@ in
 
       local mod = "SUPER"
 
+      -------------------------------
+      ---- Caelestia's own rules ----
+      -------------------------------
+      -- Taken from the dots' hypr/hyprland/rules.lua. Its own surfaces need
+      -- these to animate correctly; without them the shell runs but draws
+      -- oddly.
+
+      hl.layer_rule({ match = { namespace = "caelestia-(border-exclusion|area-picker)" }, no_anim = true })
+      hl.layer_rule({ match = { namespace = "caelestia-(drawers|background)" }, animation = "fade" })
+
+      -- The shell's own windows are opaque and floating.
+      hl.window_rule({ match = { class = "org.quickshell" }, opaque = true, float = true })
+
+      -- Fade the tools this config installs, rather than letting them pop.
+      hl.layer_rule({ match = { namespace = "hyprpicker" }, animation = "fade" })
+      hl.layer_rule({ match = { namespace = "selection" }, animation = "fade" })
+
+      ------------------
+      ---- Keybinds ----
+      ------------------
+      -- Window management.
+
       hl.bind(mod .. " + Return", hl.dsp.exec_cmd("${terminal}"))
       hl.bind(mod .. " + Q",      hl.dsp.window.close())
       hl.bind(mod .. " + V",      hl.dsp.window.float({ action = "toggle" }))
@@ -83,17 +122,78 @@ in
         hl.bind(mod .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))
       end
 
+      hl.bind(mod .. " + SHIFT + left",  hl.dsp.window.move({ direction = "left" }))
+      hl.bind(mod .. " + SHIFT + right", hl.dsp.window.move({ direction = "right" }))
+      hl.bind(mod .. " + SHIFT + up",    hl.dsp.window.move({ direction = "up" }))
+      hl.bind(mod .. " + SHIFT + down",  hl.dsp.window.move({ direction = "down" }))
+
       -- The third argument is what makes these mouse bindings.
       hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
       hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
-      -- Deliberately not wired yet, both needing Caelestia's own interfaces:
-      --   * the launcher, notification and clipboard shortcuts, which the shell
-      --     exposes as Hyprland global shortcuts;
-      --   * the layer rules the Caelestia dots apply to its surfaces
-      --     (namespace = "caelestia-*"), which live in the dots we are not
-      --     vendoring.
-      -- The shell runs without them; it may not look or feel right.
+      -- The shell's interface. The `caelestia:*` names are its global
+      -- shortcuts, taken from the dots' keybinds.lua; the *keys* chosen here
+      -- are ours, because we are not vendoring their variables.lua.
+
+      hl.bind(mod .. " + SUPER_L", hl.dsp.global("caelestia:launcher"), { release = true })
+      -- Upstream's default is the bare Super key on release. Also bound to a
+      -- second, ordinary key: a launcher is not something to be without on a
+      -- first boot, when a binding that needs release semantics may not fire.
+      hl.bind(mod .. " + R",       hl.dsp.global("caelestia:launcher"))
+
+      hl.bind(mod .. " + X",           hl.dsp.global("caelestia:session"))
+      hl.bind(mod .. " + N",           hl.dsp.global("caelestia:sidebar"))
+      hl.bind(mod .. " + SHIFT + N",   hl.dsp.global("caelestia:clearNotifs"))
+      hl.bind(mod .. " + SHIFT + A",   hl.dsp.global("caelestia:showall"))
+      hl.bind(mod .. " + L",           hl.dsp.global("caelestia:lock"))
+
+      -- Shell utilities that are CLI subcommands rather than shortcuts.
+      hl.bind(mod .. " + C", hl.dsp.exec_cmd("pkill fuzzel || caelestia clipboard"))
+      hl.bind(mod .. " + E", hl.dsp.exec_cmd("pkill fuzzel || caelestia emoji -p"))
+      hl.bind("PRINT",       hl.dsp.exec_cmd("caelestia screenshot"))
+      hl.bind(mod .. " + SHIFT + P", hl.dsp.exec_cmd("hyprpicker -a"))
+
+      -- Restarting the shell is a systemd operation here, because that is how
+      -- it runs — not `qs -c caelestia kill`, which is how the dots do it and
+      -- would need `qs` on the user's PATH.
+      hl.bind(mod .. " + CTRL + SHIFT + R", hl.dsp.exec_cmd("systemctl --user restart caelestia"))
+
+      -- Hardware keys. `locked` so they keep working on the lock screen.
+      hl.bind("XF86MonBrightnessUp",   hl.dsp.global("caelestia:brightnessUp"),   { locked = true })
+      hl.bind("XF86MonBrightnessDown", hl.dsp.global("caelestia:brightnessDown"), { locked = true })
+
+      hl.bind("XF86AudioPlay",  hl.dsp.global("caelestia:mediaToggle"), { locked = true })
+      hl.bind("XF86AudioPause", hl.dsp.global("caelestia:mediaToggle"), { locked = true })
+      hl.bind("XF86AudioNext",  hl.dsp.global("caelestia:mediaNext"),   { locked = true })
+      hl.bind("XF86AudioPrev",  hl.dsp.global("caelestia:mediaPrev"),   { locked = true })
+      hl.bind("XF86AudioStop",  hl.dsp.global("caelestia:mediaStop"),   { locked = true })
+
+      -- Volume goes straight to PipeWire via wpctl rather than through the
+      -- shell, which is what the dots do too.
+      hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true })
+      hl.bind("XF86AudioRaiseVolume",
+        hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+"),
+        { locked = true, repeating = true })
+      hl.bind("XF86AudioLowerVolume",
+        hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),
+        { locked = true, repeating = true })
+
+      -- Deliberately not wired:
+      --   * `caelestia record` (needs gpu-screen-recorder, see home.packages);
+      --   * the clipboard-paste-latest binding (needs ydotool and its root
+      --     daemon);
+      --   * the dots' `special:*` workspace rules, which map *your* apps to the
+      --     shell's panels — a preference, not a requirement. The shell toggles
+      --     those workspaces itself;
+      --   * the shell's *interactive* region picker: `caelestia screenshot -r
+      --     slurp` calls `qs -c caelestia ipc call picker …`, and `qs` is
+      --     Quickshell's CLI, which the shell package keeps inside its own
+      --     wrapped PATH rather than the user's. Pulling in a separate `qs`
+      --     from nixpkgs would be 0.3.0 against the shell's 0.3.2 — exactly the
+      --     mismatch the caelestia input's `follows` exists to remove. PRINT
+      --     above is unaffected: reading screenshot.py, the fullscreen path
+      --     uses grim, wl-copy and notify-send and only the interactive-region
+      --     branch reaches for `qs`.
     '';
   };
 }

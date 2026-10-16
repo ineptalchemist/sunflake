@@ -9,6 +9,15 @@
   programs.caelestia = {
     enable = true;
 
+    # The CLI has to be enabled explicitly. The module only adds it to
+    # `home.packages` when it is, and every screenshot, clipboard and emoji
+    # feature is a CLI subcommand. Without it, `caelestia` exists only inside
+    # the shell's *own* wrapped PATH — and a Hyprland keybind runs in the user's
+    # session environment, not the shell's, so those bindings would fail with
+    # "command not found". Verified against the built generation: the CLI is
+    # absent from the profile without this line.
+    cli.enable = true;
+
     # `package` stays at upstream's default — their own build, which is what
     # compiles Quickshell from source (8 derivations, measured). Overriding it
     # to a prebuilt `caelestia-shell` from nixpkgs-unstable is the lever if
