@@ -65,6 +65,9 @@ Use `home-manager` for user environments, `nixpkgs-development` for packaging,
 command-line practice, if they are installed. Otherwise use the
 [NixOS manual](https://nixos.org/manual/nixos/stable/).
 
+Modified excerpts from the Nixpkgs contributors are covered by
+[COPYING](COPYING).
+
 ## Nix style
 
 - Never search `/nix/store` (for example `find /nix/store/*foo-* -name libfoo.so`)

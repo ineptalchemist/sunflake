@@ -15,6 +15,8 @@ experiment, which is a separate directory.
 ```
 flake.nix                     inputs + `import-tree ./modules`
 flake.lock                    pinned inputs
+rigup.toml                    rig for agent skills (not yet wired — see Deferred)
+riglets/                      the riglets that rig bundles
 modules/
   systems.nix                 which platforms flake-parts evaluates
   formatter.nix               what `nix fmt` runs
@@ -187,6 +189,7 @@ Blocked on something, roughly in the order they could be unblocked:
 | `qs` — the interactive region-picker screenshot | the shell's CLI calls Quickshell's binary, which lives inside the shell package's PATH. nixpkgs has 0.3.0 against the shell's 0.3.2, and 0.3.2 is not in the binary cache, so the fix costs a second nixpkgs *and* a source build for one keybind. `PRINT` works without it. |
 | `gpu-screen-recorder` | only `caelestia record` needs it. |
 | `ydotool` | the paste-latest-clipboard binding needs its daemon running as root. |
+| rigup skeleton wired into the flake | `rigup.toml` and `riglets/` exist, but nothing consumes them — there is no `rigup` input, so no rig is built. |
 
 Chosen rather than blocked:
 
