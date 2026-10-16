@@ -1,17 +1,12 @@
-# Networking defaults.
-#
-# Hostnames are deliberately NOT set here — they belong to the host, in
-# modules/hosts/<host>/configuration.nix.
+# Networking defaults. Hostnames belong to the host, not here.
 { ... }: {
   flake.nixosModules.network = { ... }: {
     key = "sunflake:network";
 
-    # NetworkManager manages wifi, ethernet and VPN profiles. The older
-    # `networking.wireless`/`interfaces` options conflict with it.
+    # Conflicts with the older `networking.wireless` / `networking.interfaces`.
     networking.networkmanager.enable = true;
 
-    # Firewall on, closed by default. Features that need a port open it
-    # themselves; hosts open theirs in their configuration module.
+    # Closed by default; features and hosts open what they need.
     networking.firewall.enable = true;
   };
 }
