@@ -151,11 +151,12 @@ console access means booting the installer to get back in.
 greetd runs ReGreet under cage — a graphical greeter — and that is what starts
 the session. There is nothing to type.
 
-**Pick "Hyprland (UWSM)"** in the greeter's session list. Both `hyprland` and
-`hyprland-uwsm` are offered, and the plain one starts the compositor *without*
-UWSM: `graphical-session.target` never comes up, so you get a bare compositor
-with no shell, no polkit agent and no clipboard history. If that happens, log
-out and pick the other one.
+**Pick "Hyprland (uwsm-managed)"** in the greeter's session list. The list also
+offers plain "Hyprland", and that one starts the compositor *without* UWSM:
+`graphical-session.target` never comes up, so you get a bare compositor with no
+shell, no polkit agent and no clipboard history. If that happens, log out and
+pick the other one — plain Hyprland is also the fallback worth knowing about
+when UWSM itself is what's broken.
 
 Ctrl-Alt-F2 still gets a console login — greetd only takes VT1.
 
