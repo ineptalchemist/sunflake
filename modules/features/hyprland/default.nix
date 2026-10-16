@@ -24,12 +24,20 @@
       # compositor provides it rather than the system.
     };
 
-    # `programs.hyprland` already does the portal wiring for us:
-    #   xdg.portal.extraPortals  = [ pkgs.xdg-desktop-portal-hyprland ]
-    #   xdg.portal.configPackages = [ pkgs.hyprland ]
-    # so screen sharing works from enabling it. The GTK portal configured in
-    # modules/system/session stays as `config.common.default`, the fallback for
-    # anything the compositor's portal does not serve.
+    # Portals. `programs.hyprland` already adds the compositor's portal
+    # implementation, and registers `pkgs.hyprland` as a config package — and
+    # that package ships
+    #   share/xdg-desktop-portal/hyprland-portals.conf: default=hyprland;gtk
+    # which is the preference we want.
+    #
+    # Except an explicit `xdg.portal.config` entry beats a config package, and
+    # modules/system/session sets `config.common.default = [ "gtk" ]` (written
+    # before any compositor existed, to silence the portal 1.17 warning). Left
+    # alone that *downgrades* the preference to gtk — and the GTK portal does
+    # not implement ScreenCast, so screen sharing would be the casualty. So the
+    # compositor's preference is stated explicitly: `common` stays the fallback
+    # for everything else, `hyprland` wins inside a Hyprland session.
+    xdg.portal.config.hyprland.default = [ "hyprland" "gtk" ];
 
     # The polkit *agent* is deliberately not here: it is a user-session service,
     # so it lives in home/common.nix with the other session services.
