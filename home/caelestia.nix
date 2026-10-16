@@ -36,5 +36,14 @@
     # Leaving them empty means the shell owns its own configuration and Nix
     # and the GUI cannot disagree about it. Setting them later makes Nix the
     # owner; do not do both.
+    #
+    # If a declarative shell.json is ever wanted without that desync, the route
+    # the NixOS wiki documents is a symlink out of the store —
+    # `xdg.configFile."caelestia".source = config.lib.file.mkOutOfStoreSymlink …`
+    # — so Nix owns the path while the file itself stays writable.
+    #
+    # Do NOT also add the wiki's `hl.on("hyprland.start", exec_cmd("caelestia
+    # shell -d"))`. That is the *other* way to start the shell, and with
+    # `systemd.enable` left on it would start a second one.
   };
 }
