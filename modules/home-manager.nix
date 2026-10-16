@@ -7,12 +7,19 @@
 #
 # `server` is headless and has no homeConfiguration; add one here if it ever
 # wants shell config.
+#
+# The desktop shell is the one thing here that does NOT come from nixpkgs:
+# Caelestia's module is only available from their flake (nixpkgs carries the
+# package on nixos-unstable, never the module), so it is imported from
+# `inputs.caelestia` for the graphical hosts.
 { inputs, ... }: {
   flake.homeConfigurations = {
     "oca@tower" = inputs.home-manager.lib.homeManagerConfiguration {
       pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
       modules = [
+        inputs.caelestia.homeManagerModules.default
         ../home/common.nix
+        ../home/caelestia.nix
         ../home/tower.nix
       ];
       extraSpecialArgs = { inherit inputs; };
@@ -21,7 +28,9 @@
     "oca@portable" = inputs.home-manager.lib.homeManagerConfiguration {
       pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
       modules = [
+        inputs.caelestia.homeManagerModules.default
         ../home/common.nix
+        ../home/caelestia.nix
         ../home/portable.nix
       ];
       extraSpecialArgs = { inherit inputs; };

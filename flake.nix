@@ -32,9 +32,26 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # --- add when a feature actually needs it --------------------------------
-    # Feature inputs (a browser flake, an app's own flake, nix-wrapper-modules,
-    # sops-nix…) belong here, each pulled in by the module that uses it.
+    # --- the desktop shell ---------------------------------------------------
+    # Caelestia ships its own home-manager module — the shell as a systemd
+    # user service plus declarative settings — and packaging never ships the
+    # module, so this is an input rather than a nixpkgs package. (nixpkgs has
+    # `caelestia-shell` on nixos-unstable only, which is a separate route.)
+    #
+    # Consequences of taking it, all deliberate:
+    #   * it brings its own nixpkgs (nixos-unstable), so the shell's Qt stack
+    #     is a second, parallel closure;
+    #   * its `quickshell` input tracks refs/heads/master, pinned only by our
+    #     flake.lock — so `nix flake update` moves Quickshell, and the shell
+    #     with it. That is also what keeps Hyprland/Quickshell/Caelestia in
+    #     step, which is the failure mode to avoid: see the README.
+    #   * its default `package` therefore builds Quickshell from source.
+    #     Overriding `programs.caelestia.package` is the lever if that is
+    #     unwanted (see home/caelestia.nix).
+    # `inputs.nixpkgs.follows = "nixpkgs"` was considered to collapse the
+    # second nixpkgs and rejected: it would build their package against 26.05
+    # instead of the version they test against.
+    caelestia.url = "github:caelestia-dots/shell";
   };
 
   outputs = inputs:

@@ -15,8 +15,8 @@ source for, this tree.
 
 ```
 flake.nix                     inputs + `import-tree ./modules`
-flake.lock                    pinned inputs (nixpkgs 26.05, flake-parts,
-                              import-tree, nixos-hardware, home-manager)
+flake.lock                    pinned inputs (nixpkgs 26.05, flake-parts, import-tree,
+                              nixos-hardware, home-manager, caelestia)
 modules/
   systems.nix                 which platforms flake-parts evaluates
   home-manager.nix            instantiates home/ as flake.homeConfigurations
@@ -33,7 +33,7 @@ modules/
     configuration.nix         host-specific NixOS module
     _hardware-configuration.nix   PLACEHOLDER — regenerate per machine
 home/                         standalone home-manager configs (NOT under modules/)
-  common.nix  tower.nix  portable.nix
+  common.nix  caelestia.nix  tower.nix  portable.nix
 ```
 
 Three conventions worth knowing:
@@ -59,10 +59,15 @@ rearrangeable:
 2. **`graphical`** — a machine with a display: GPU stack, sound, bluetooth,
    fonts, XDG session plumbing. `tower` and `portable`.
 3. **`power`** — laptops only: battery, backlight, power profiles. `portable`.
-4. **Compositor and desktop shell** — not built yet. When they arrive they are
-   `modules/features/*` (an application bundled with its own configuration)
-   composed by a bundle. A compositor is a feature, and a feature is where its
-   requirements belong: nothing in the layers below knows that Hyprland exists.
+4. **The desktop shell** — Caelestia, wired in `home/caelestia.nix` through
+   upstream's own home-manager module (`programs.caelestia`). It installs the
+   shell and runs it as a systemd user service. It is *not* the Caelestia
+   dotfiles: no Hyprland config, no fonts, no portals come with it.
+5. **The compositor** — not built yet, and the shell cannot appear without it:
+   nothing starts `graphical-session.target`. When it arrives it is a
+   `modules/features/*` module — the application plus its requirements, which
+   are its `xdg.portal` entry, the polkit agent, screenshots and clipboard
+   history. Nothing in the layers below knows that Hyprland exists.
 
 ## Hosts
 
@@ -183,6 +188,13 @@ multi-user, sandboxed builds):
   `home/tower.nix` and `home/portable.nix` are still empty.
 - `tower` has **not** been built (it pulls the NVIDIA driver), and **nothing has
   booted**. The first rebuild on each machine is still the real test.
+- The desktop shell (Caelestia) is wired but cannot start: there is no
+  compositor, and nothing reaches `graphical-session.target`. Taking upstream's
+  module costs a source build — measured by dry run: 8 derivations built
+  (Quickshell 0.3.2 from their git master, `m3shapes`, `cpptrace`, the shell)
+  plus 1.0 GiB download / 3.8 GiB unpacked, because the input brings its own
+  nixos-unstable. Its reported version is `1.0.0`, a hardcoded literal upstream
+  never bumps — the flake revision is the real identity.
 
 Two things the config deliberately does not contain, because they cannot be
 guessed: the real per-machine hardware configuration, and microcode updates
