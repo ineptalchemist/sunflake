@@ -182,12 +182,29 @@ sandboxed builds):
   including whether the shell appears at all, which depends on UWSM reaching
   `graphical-session.target`.
 
-Known gaps, all deliberate:
+## Deferred
 
-- `caelestia record` needs `gpu-screen-recorder`, and the shell's interactive
-  region picker needs `qs`; neither is installed.
-- No swap, so suspend works and hibernate does not.
-- The account password is set at install time rather than declaratively
-  (`sops-nix` is the intended end state).
-- `tower` and `portable` have no per-host user config yet; `home/tower.nix` and
-  `home/portable.nix` are empty.
+Blocked on something, roughly in the order they could be unblocked:
+
+| item | why not yet |
+| --- | --- |
+| real per-machine hardware configs | needs the machine: `nixos-generate-config`. This is what blocks a boot. |
+| per-host user config | `home/tower.nix` / `home/portable.nix` stay empty until something is genuinely machine-specific — monitor layout, most likely. |
+| Intel VA-API on the laptop | one line, once the GPU is confirmed: `hardware.graphics.extraPackages`. |
+| `qs` — the interactive region-picker screenshot | the shell's CLI calls Quickshell's binary, which lives inside the shell package's PATH. nixpkgs has 0.3.0 against the shell's 0.3.2, and 0.3.2 is not in the binary cache, so the fix costs a second nixpkgs *and* a source build for one keybind. `PRINT` works without it. |
+| `gpu-screen-recorder` | only `caelestia record` needs it. |
+| `ydotool` | the paste-latest-clipboard binding needs its daemon running as root. |
+
+Chosen rather than blocked:
+
+- **No display manager** — TTY + UWSM, which is what the shell's own docs assume.
+- **No tty1 auto-start** — a failing auto-start is a login loop; the snippet is
+  above.
+- **Secure Boot off**, rather than signing the bootloader with `lanzaboote`.
+- **No swap**, so suspend works and hibernate does not.
+- **Timezone still UTC** on all three hosts.
+- **No password in Nix** — set with `passwd` at install time; `sops-nix` is the
+  intended end state.
+- **No app-layer conveniences yet**: no browser or editor, and `services.gvfs`,
+  `avahi`, `printing`, `thermald` and `fwupd` are all absent until something
+  wants them.
