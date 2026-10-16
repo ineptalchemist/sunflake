@@ -9,8 +9,10 @@
 
     # Generated on the machine, then committed (this repo is private):
     #   sudo nixos-generate-config --show-hardware-config \
-    #     > modules/hosts/tower/hardware-configuration.nix
-    imports = [ ./hardware-configuration.nix ];
+    #     > modules/hosts/tower/_hardware-configuration.nix
+    # The underscore keeps import-tree from treating it as a flake-parts
+    # module — it is imported here instead.
+    imports = [ ./_hardware-configuration.nix ];
 
     # --- Identity -----------------------------------------------------------
     networking.hostName = "tower";
@@ -32,7 +34,7 @@
     # The nvidia packages are unfree; core allows them by name.
     services.xserver.videoDrivers = [ "nvidia" ];
     hardware.nvidia = {
-      modeset.enable = true; # required for Wayland
+      modesetting.enable = true; # required for Wayland
       open = true;
     };
   };

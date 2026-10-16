@@ -5,8 +5,8 @@
 
     # Generated on the machine, then committed:
     #   sudo nixos-generate-config --show-hardware-config \
-    #     > modules/hosts/portable/hardware-configuration.nix
-    imports = [ ./hardware-configuration.nix ];
+    #     > modules/hosts/portable/_hardware-configuration.nix
+    imports = [ ./_hardware-configuration.nix ];
 
     # --- Identity -----------------------------------------------------------
     networking.hostName = "portable";

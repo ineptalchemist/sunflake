@@ -15,6 +15,8 @@ source for, this tree.
 
 ```
 flake.nix                     inputs + `import-tree ./modules`
+flake.lock                    pinned inputs (nixpkgs 26.05, flake-parts,
+                              import-tree, nixos-hardware, home-manager)
 modules/
   systems.nix                 which platforms flake-parts evaluates
   home-manager.nix            instantiates home/ as flake.homeConfigurations
@@ -24,67 +26,77 @@ modules/
   hosts/<host>/
     default.nix               the `flake.nixosConfigurations.<host>` output
     configuration.nix         host-specific NixOS module
-    hardware-configuration.nix   generated on the machine (see below)
+    _hardware-configuration.nix   PLACEHOLDER — regenerate per machine
 home/                         standalone home-manager configs (NOT under modules/)
   common.nix  tower.nix  portable.nix
 ```
 
-Two conventions worth knowing:
+Three conventions worth knowing:
 
-- **`key`** — each module sets `key = "sunflake:<name>"`. flake-parts drops
-  duplicate modules carrying the same key, which is what makes it safe for
-  bundles to import each other.
-- **`home/` stays out of `modules/`** — import-tree would treat anything under
-  `modules/` as a flake-parts module, and home-manager configs are not that.
+- **`key = "sunflake:<name>"`** — flake-parts drops duplicate modules carrying
+  the same key, which is what makes it safe for bundles to import each other.
+- **Everything under `modules/` must be a flake-parts module.** `home/` is
+  outside the tree for that reason.
+- **A `_` prefix means "not a module".** import-tree ignores any path containing
+  `/_`, so `_hardware-configuration.nix` is skipped by the auto-importer and
+  reaches NixOS only through its host's `configuration.nix`, which imports it
+  explicitly. Without the underscore, import-tree evaluates the file as a
+  flake-parts module — where `modulesPath` and `pkgs` don't exist, so the lookup
+  falls back to `_module.args` and evaluation dies on infinite recursion.
 
 ## Hosts
 
-| host       | role     | notes                                                |
-| ---------- | -------- | ---------------------------------------------------- |
-| `tower`    | desktop  | NVIDIA RTX 3070 Ti, open kernel modules              |
-| `portable` | laptop   | per-model quirks not chosen yet                      |
-| `server`   | headless | no desktop modules, no home-manager configuration     |
+| host       | role     | notes                                             |
+| ---------- | -------- | ------------------------------------------------- |
+| `tower`    | desktop  | NVIDIA RTX 3070 Ti, open kernel modules           |
+| `portable` | laptop   | per-model quirks not chosen yet                   |
+| `server`   | headless | no desktop modules, no home-manager configuration |
 
 All three assume UEFI (systemd-boot) and the `oca` account.
 
-## First build
+## Hardware configurations are placeholders
 
-Nothing here has been evaluated yet — see **Status** below. On a Nix machine, per
-host:
+Each host's `_hardware-configuration.nix` is a hand-written stub, not generated
+output: invented `/dev/disk/by-label/*` targets and empty kernel-module lists.
+It exists so the module tree can be evaluated on a machine that is not the host.
+**It will not boot.** On each machine:
 
-1. Generate and commit that machine's hardware config:
-   ```sh
-   sudo nixos-generate-config --show-hardware-config \
-     > modules/hosts/<host>/hardware-configuration.nix
-   ```
-2. Create the lockfile (it is deliberately not committed — this box has no nix
-   binary, so it cannot be produced here):
-   ```sh
-   nix flake lock
-   ```
-3. Check it evaluates, then switch:
-   ```sh
-   sudo nixos-rebuild dry-build --flake .#<host>
-   sudo nixos-rebuild switch   --flake .#<host>
-   ```
-4. User config (graphical hosts only), no rebuild needed:
-   ```sh
-   nix run .#home-manager -- switch --flake .#oca@<host>
-   ```
-5. Set the account password out of band (`passwd`) — no password is committed.
+```sh
+sudo nixos-generate-config --show-hardware-config \
+  > modules/hosts/<host>/_hardware-configuration.nix
+```
 
-Because each host imports its own `hardware-configuration.nix`, the flake will
-not evaluate until that file exists for that host. That is intentional: it fails
-loudly instead of silently building a system with no filesystems.
+Then commit it — it is machine-specific and this repo is private. Re-run
+generate-config after a hardware change rather than editing it by hand.
+
+## Building
+
+```sh
+sudo nixos-rebuild dry-build --flake .#<host>
+sudo nixos-rebuild switch   --flake .#<host>
+
+# user config on the graphical hosts, no rebuild needed:
+nix run .#home-manager -- switch --flake .#oca@<host>
+```
+
+Set the account password out of band (`passwd`) — none is committed.
 
 ## Status
 
-- **Not evaluated, not built.** The authoring machine has no `nix` binary, so
-  `nix flake check` has never run and `flake.lock` does not exist yet. Treat the
-  first build on each host as the real validation.
-- **Feature set is intentionally empty.** There is a baseline system
-  (bootloader, firmware, NetworkManager, locale, Nix settings) and nothing else —
-  no desktop environment, shell, browser, editor or agent tooling. Those get
-  added as `modules/features/*` plus bundles under `modules/attrs/*`, imported by
-  the hosts that want them.
-- **Per-host hardware configs are absent** until generated on the machines.
+Validated 2026-10-16 on the authoring machine (Ubuntu 24.04 WSL, Nix 2.35.3,
+multi-user, sandboxed builds):
+
+- `nix flake check` — **all checks passed**: all three `nixosConfigurations`,
+  every `nixosModules` output, and `homeConfigurations`.
+- `nixosConfigurations.<host>.config.system.build.toplevel.drvPath` evaluates
+  for `tower`, `portable` and `server`.
+- Both `homeConfigurations` evaluate. They build an *identical* generation —
+  `home/tower.nix` and `home/portable.nix` are still empty.
+- Nothing has been **built** (no system closure) and nothing has booted. The
+  real validation is still the first rebuild on each host.
+
+The feature set is intentionally empty: a baseline system (bootloader,
+firmware, NetworkManager, locale, Nix settings) and nothing else — no desktop
+environment, shell, browser, editor or agent tooling. Those arrive as
+`modules/features/*` plus bundles in `modules/attrs/*`, imported by the hosts
+that want them.
