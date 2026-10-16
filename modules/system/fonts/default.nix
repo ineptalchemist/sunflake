@@ -1,0 +1,22 @@
+# Fonts.
+#
+# These go in `fonts.packages`, which is the list fontconfig is actually
+# pointed at — installing them via `environment.systemPackages` puts the files
+# on disk and leaves them invisible to every application. Nothing has fonts by
+# default, so an empty list means a browser falls back to whatever glyphs it
+# can scrape together.
+{ ... }: {
+  flake.nixosModules.fonts = { pkgs, ... }: {
+    key = "sunflake:fonts";
+
+    fonts.packages = with pkgs; [
+      dejavu_fonts              # the safe sans/serif/mono default for the web
+      noto-fonts-color-emoji    # emoji, including the colour ones
+      nerd-fonts.jetbrains-mono # the monospace face, glyph-patched
+      nerd-fonts.symbols-only   # icon glyphs alone, for bars and status widgets
+    ];
+
+    # Trap: the old `nerdfonts` package was removed from nixpkgs; the set is
+    # `nerd-fonts` and its members are attribute names like `jetbrains-mono`.
+  };
+}

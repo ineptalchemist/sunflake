@@ -6,7 +6,12 @@
     modules = [
       self.nixosModules.core
 
-      # Feature bundles go here as they are built.
+      # Foundation for a machine with a display: graphics, audio, bluetooth,
+      # fonts and session plumbing.
+      self.nixosModules.graphical
+
+      # Battery, backlight and power profiles — laptops only.
+      self.nixosModules.power
 
       self.nixosModules.portableConfiguration
 

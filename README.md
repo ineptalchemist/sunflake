@@ -20,9 +20,14 @@ flake.lock                    pinned inputs (nixpkgs 26.05, flake-parts,
 modules/
   systems.nix                 which platforms flake-parts evaluates
   home-manager.nix            instantiates home/ as flake.homeConfigurations
-  system/                     the shared baseline
+  system/                     everything shared, one concern per directory
     core/                     umbrella module every host imports
-    boot/ hardware/ locale/ network/ nix/    thin seams, each overridable
+    boot/ hardware/ locale/ network/ nix/     the bootable baseline
+    graphics/ audio/ bluetooth/ fonts/        a machine with a display…
+    session/                                  …and the session it runs
+    power/                                    battery + backlight (laptops only)
+  attrs/                      bundles: pure composition, no settings of their own
+    graphical/                graphics + audio + bluetooth + fonts + session
   hosts/<host>/
     default.nix               the `flake.nixosConfigurations.<host>` output
     configuration.nix         host-specific NixOS module
@@ -44,13 +49,28 @@ Three conventions worth knowing:
   flake-parts module — where `modulesPath` and `pkgs` don't exist, so the lookup
   falls back to `_module.args` and evaluation dies on infinite recursion.
 
+## Layers
+
+Each layer assumes only the ones below it, which is what keeps the tree
+rearrangeable:
+
+1. **`core`** — a machine that boots: bootloader, filesystems, network, locale,
+   Nix settings, an account. Every host.
+2. **`graphical`** — a machine with a display: GPU stack, sound, bluetooth,
+   fonts, XDG session plumbing. `tower` and `portable`.
+3. **`power`** — laptops only: battery, backlight, power profiles. `portable`.
+4. **Compositor and desktop shell** — not built yet. When they arrive they are
+   `modules/features/*` (an application bundled with its own configuration)
+   composed by a bundle. A compositor is a feature, and a feature is where its
+   requirements belong: nothing in the layers below knows that Hyprland exists.
+
 ## Hosts
 
 | host       | role     | notes                                             |
 | ---------- | -------- | ------------------------------------------------- |
 | `tower`    | desktop  | NVIDIA RTX 3070 Ti, open kernel modules           |
-| `portable` | laptop   | per-model quirks not chosen yet                   |
-| `server`   | headless | no desktop modules, no home-manager configuration |
+| `portable` | laptop   | LG Gram; the only host importing `power`          |
+| `server`   | headless | `core` only — none of the graphical layer         |
 
 All three assume UEFI (systemd-boot) and the `oca` account.
 

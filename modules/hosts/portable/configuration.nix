@@ -17,12 +17,17 @@
     # why no password is committed here).
     users.users.oca = {
       isNormalUser = true;
-      extraGroups = [ "wheel" "networkmanager" ];
+      # wheel: sudo. networkmanager: manage connections without becoming root.
+      # video/render: the GPU and the backlight control. input: reading input
+      # devices directly, which some key/backlight tooling needs.
+      extraGroups = [ "wheel" "networkmanager" "video" "render" "input" ];
     };
 
     # --- Laptop specifics ---------------------------------------------------
-    # Battery/power management, backlight keys and the model's quirks are not
-    # set up yet. They belong here (or in a dedicated modules/system/power
-    # module that only this host imports) once the model is known.
+    # Battery, backlight and power profiles come from `modules/system/power`,
+    # which only this host imports. Hardware video decode is per-GPU and not
+    # set yet — an Intel Gen9+ iGPU (what Grams have) wants:
+    #   hardware.graphics.extraPackages = [ pkgs.intel-media-driver ];
+    # Add it once the machine is in hand; it is dead weight on anything else.
   };
 }

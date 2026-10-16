@@ -7,11 +7,12 @@
       # System baseline (hardware modules, boot, network, locale, nix).
       self.nixosModules.core
 
-      # Feature bundles go here as they are built:
-      #   self.nixosModules.desktop
-      #   self.nixosModules.dev
+      # Foundation for a machine with a display: graphics, audio, bluetooth,
+      # fonts and session plumbing. The compositor and desktop shell get
+      # built on top of this.
+      self.nixosModules.graphical
 
-      # Machine-specific configuration.
+      # Machine-specific configuration (GPU driver, hostname, user).
       self.nixosModules.towerConfiguration
 
       # Per-model quirks if ever needed:
