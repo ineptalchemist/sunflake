@@ -171,16 +171,18 @@ multi-user, sandboxed builds):
 - `nix flake check` — **all checks passed**: all three `nixosConfigurations`,
   every `nixosModules` output, and `homeConfigurations`.
 - `config.warnings` is empty for all three hosts.
-- **`server`'s full system closure builds**, initrd included. That runs NixOS's
-  `system.checks` as build dependencies, so the sshd config is machine-validated
-  (`sshd -G -T`) — and the built `sshd_config` confirms
-  `PasswordAuthentication no` / `KbdInteractiveAuthentication no` /
-  `PermitRootLogin prohibit-password`.
+- **`server` and `portable` build**: full system closures, initrd included. That
+  runs NixOS's `system.checks` as build dependencies, so sshd machine-validates
+  its own config on `server`.
+- The built `portable` system was inspected rather than assumed: the pipewire,
+  bluetooth, upower, power-profiles, rtkit and udisks2 units are wired;
+  `gtk.portal` and `gnome-keyring.portal` are published; all four font packages
+  are registered in `etc/fonts/conf.d/00-nixos-cache.conf`; and `oca` is in
+  wheel/networkmanager/video/render/input.
 - Both `homeConfigurations` evaluate and build an *identical* generation —
   `home/tower.nix` and `home/portable.nix` are still empty.
-- `tower` and `portable` have **not** been built (tower pulls the NVIDIA
-  driver), and **nothing has booted**. The first rebuild on each machine is
-  still the real test.
+- `tower` has **not** been built (it pulls the NVIDIA driver), and **nothing has
+  booted**. The first rebuild on each machine is still the real test.
 
 Two things the config deliberately does not contain, because they cannot be
 guessed: the real per-machine hardware configuration, and microcode updates
