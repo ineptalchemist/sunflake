@@ -1,0 +1,6 @@
+# nix build outputs
+result
+result-*
+
+# direnv
+.direnv/
