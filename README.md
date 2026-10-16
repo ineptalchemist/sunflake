@@ -97,9 +97,12 @@ runs `nixos-install` from the installer ISO instead, with four things right:
    Secure Boot enabled refuses it. Most laptops ship with it on — turn it off in
    firmware setup, or sign the bootloader with `lanzaboote` (extra setup,
    deliberately not part of this config).
-2. **The repo has to be on the machine, and the installer online.**
+2. **Get the repo onto the machine, and the installer online.**
    `nixos-install --flake` fetches the flake's *inputs* from the network, so
-   bring the installer up first (`nmtui`).
+   bring the installer up first (`nmtui`). The repo lives at
+   `github.com/ineptalchemist/sunflake` and is private, so cloning on the
+   installer needs credentials; a copy on a USB stick avoids that entirely and
+   is the simpler route for a first install.
 3. **Regenerate the hardware config, and `git add` it.** Each host's
    `_hardware-configuration.nix` is a hand-written stub with invented device
    paths and empty module lists: **it will not boot.** It is also what supplies
