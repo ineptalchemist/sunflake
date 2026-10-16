@@ -69,6 +69,44 @@ sudo nixos-generate-config --show-hardware-config \
 Then commit it — it is machine-specific and this repo is private. Re-run
 generate-config after a hardware change rather than editing it by hand.
 
+## First install on a machine
+
+`nixos-rebuild` below is for a machine that already runs NixOS. The first
+install runs `nixos-install` from the installer ISO instead, and five things
+have to be right:
+
+1. **Secure Boot off.** NixOS's systemd-boot is unsigned, so firmware with
+   Secure Boot enabled refuses it. Most laptops ship with it on — turn it off
+   in firmware setup, or sign the bootloader with `lanzaboote` (extra setup,
+   deliberately not part of this config).
+2. **The repo has to be on the machine.** There is no git remote yet, so carry
+   it over (USB stick). `nixos-install --flake` fetches the *inputs* from the
+   network, so bring the installer online first (`nmtui`).
+3. **Generate the real hardware config, then `git add` it.**
+   ```sh
+   sudo nixos-generate-config --show-hardware-config \
+     > <repo>/modules/hosts/<host>/_hardware-configuration.nix
+   git -C <repo> add -A     # a flake in a git tree sees only tracked files
+   ```
+   The committed stub has invented device paths and empty module lists. This
+   step is also what supplies the initrd's `availableKernelModules` and
+   `hardware.cpu.*.updateMicrocode` — neither is on by default. Skipping the
+   `git add` fails *silently*: the flake is read as the tracked tree, so the
+   new file does not exist as far as `nixos-install` is concerned. (Copying the
+   repo without `.git/` avoids the trap altogether.)
+4. **Install.** `nixos-install` prompts for a root password, and unlike
+   `nixos-rebuild` it takes the machine before the first rebuild.
+   ```sh
+   sudo nixos-install --flake <repo>#<host>
+   ```
+5. **Give the account a password.** No password is committed and NixOS locks
+   an account whose shadow entry is empty, so the installed system has no way
+   in: `oca` is locked, and `sudo` needs a password anyway. The root password
+   from step 4 is how you get to the console:
+   ```sh
+   passwd oca
+   ```
+
 ## Building
 
 Before the first switch, two things must be true on the machine, because the

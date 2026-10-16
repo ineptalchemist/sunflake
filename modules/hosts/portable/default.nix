@@ -10,9 +10,15 @@
 
       self.nixosModules.portableConfiguration
 
-      # Per-model quirks (touchpad, sensors, kernel) for this exact laptop —
-      # see github:NixOS/nixos-hardware for the model names:
-      #   inputs.nixos-hardware.nixosModules.<model>
+      # nixos-hardware has NO LG profile — checked at rev 60a6244, there is no
+      # lg/ or gram/ directory — so there is nothing model-specific to import
+      # for an LG Gram. The only relevant entries are the generic ones:
+      #   inputs.nixos-hardware.nixosModules.common-pc-ssd
+      #   inputs.nixos-hardware.nixosModules.common-cpu-intel
+      # LG extras (keyboard backlight, Fn keys) come from the kernel's own
+      # `lg-laptop` module, which this kernel builds and which autoloads via
+      # its WMI match; add `boot.kernelModules = [ "lg-laptop" ]` in
+      # portableConfiguration only if it does not.
     ];
   };
 }
