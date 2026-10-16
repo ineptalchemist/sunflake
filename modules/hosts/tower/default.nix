@@ -12,6 +12,9 @@
       # built on top of this.
       self.nixosModules.graphical
 
+      # The compositor itself (user configuration: home/hyprland.nix).
+      self.nixosModules.hyprland
+
       # Machine-specific configuration (GPU driver, hostname, user).
       self.nixosModules.towerConfiguration
 

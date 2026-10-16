@@ -19,6 +19,7 @@
       modules = [
         inputs.caelestia.homeManagerModules.default
         ../home/common.nix
+        ../home/hyprland.nix
         ../home/caelestia.nix
         ../home/tower.nix
       ];
@@ -30,6 +31,7 @@
       modules = [
         inputs.caelestia.homeManagerModules.default
         ../home/common.nix
+        ../home/hyprland.nix
         ../home/caelestia.nix
         ../home/portable.nix
       ];

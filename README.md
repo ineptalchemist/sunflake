@@ -28,12 +28,14 @@ modules/
     power/                                    battery + backlight (laptops only)
   attrs/                      bundles: pure composition, no settings of their own
     graphical/                graphics + audio + bluetooth + fonts + session
+  features/                   an application plus the requirements it brings
+    hyprland/                 the compositor (its user config: home/hyprland.nix)
   hosts/<host>/
     default.nix               the `flake.nixosConfigurations.<host>` output
     configuration.nix         host-specific NixOS module
     _hardware-configuration.nix   PLACEHOLDER — regenerate per machine
 home/                         standalone home-manager configs (NOT under modules/)
-  common.nix  caelestia.nix  tower.nix  portable.nix
+  common.nix  hyprland.nix  caelestia.nix  tower.nix  portable.nix
 ```
 
 Three conventions worth knowing:
@@ -63,11 +65,35 @@ rearrangeable:
    upstream's own home-manager module (`programs.caelestia`). It installs the
    shell and runs it as a systemd user service. It is *not* the Caelestia
    dotfiles: no Hyprland config, no fonts, no portals come with it.
-5. **The compositor** — not built yet, and the shell cannot appear without it:
-   nothing starts `graphical-session.target`. When it arrives it is a
-   `modules/features/*` module — the application plus its requirements, which
-   are its `xdg.portal` entry, the polkit agent, screenshots and clipboard
-   history. Nothing in the layers below knows that Hyprland exists.
+5. **The compositor** — Hyprland: `modules/features/hyprland` on the system
+   side (`programs.hyprland` with UWSM) and `home/hyprland.nix` for the
+   session's own configuration, written in Lua. Enabling it also brings the
+   compositor's `xdg.portal` entry and its portal config, so screen sharing
+   needs no separate wiring.
+
+## Starting the session
+
+There is no display manager. Log in at the console and start the compositor
+yourself:
+
+```sh
+uwsm start hyprland-uwsm.desktop
+```
+
+UWSM runs the compositor as a systemd user service and brings up
+`graphical-session.target` — which is what starts the desktop shell, the polkit
+agent and clipboard history. Nothing else starts that target, so launching
+Hyprland any other way leaves you with a bare compositor and no shell.
+
+Doing that automatically on tty1 is deliberately *not* configured yet: a
+failing auto-start is a login loop. Once the session is known to work, add this
+to `~/.bash_profile` (or `~/.zprofile`):
+
+```sh
+if [ -z "$WAYLAND_DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ]; then
+  exec uwsm start hyprland-uwsm.desktop
+fi
+```
 
 ## Hosts
 
@@ -195,6 +221,12 @@ multi-user, sandboxed builds):
   plus 1.0 GiB download / 3.8 GiB unpacked, because the input brings its own
   nixos-unstable. Its reported version is `1.0.0`, a hardcoded literal upstream
   never bumps — the flake revision is the real identity.
+- The compositor landed and everything evaluates with zero warnings on both
+  system and home-manager side. Two things worth knowing: `withUWSM = true`
+  makes the uwsm module set `services.dbus.implementation = "broker"`, replacing
+  the classic dbus daemon; and the session's Lua config was written against
+  Hyprland 0.55.4's own `example/hyprland.lua` rather than from memory, because
+  a wrong dispatcher name is a config that fails to load.
 
 Two things the config deliberately does not contain, because they cannot be
 guessed: the real per-machine hardware configuration, and microcode updates

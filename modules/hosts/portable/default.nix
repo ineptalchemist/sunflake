@@ -13,6 +13,9 @@
       # Battery, backlight and power profiles — laptops only.
       self.nixosModules.power
 
+      # The compositor (user configuration: home/hyprland.nix).
+      self.nixosModules.hyprland
+
       self.nixosModules.portableConfiguration
 
       # nixos-hardware has NO LG profile — checked at rev 60a6244, there is no
