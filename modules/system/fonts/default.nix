@@ -14,6 +14,14 @@
       noto-fonts-color-emoji    # emoji, including the colour ones
       nerd-fonts.jetbrains-mono # the monospace face, glyph-patched
       nerd-fonts.symbols-only   # icon glyphs alone, for bars and status widgets
+
+      # Required by the desktop shell (Caelestia): Material Symbols is where
+      # its icons come from and Rubik is its text face. The nixpkgs package
+      # pins its own fontconfig for these, but that is a packaging detail this
+      # config should not depend on — a missing icon font is invisible except
+      # as empty boxes in the shell.
+      material-symbols
+      rubik
     ];
 
     # Trap: the old `nerdfonts` package was removed from nixpkgs; the set is
