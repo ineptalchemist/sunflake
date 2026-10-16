@@ -5,7 +5,13 @@
 #
 #   sudo nixos-generate-config --show-hardware-config \
 #     > modules/hosts/server/_hardware-configuration.nix
-{ config, lib, pkgs, modulesPath, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  modulesPath,
+  ...
+}:
 
 {
   imports = [

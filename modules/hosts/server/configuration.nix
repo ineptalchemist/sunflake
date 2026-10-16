@@ -15,7 +15,10 @@
     # --- Users --------------------------------------------------------------
     users.users.oca = {
       isNormalUser = true;
-      extraGroups = [ "wheel" "networkmanager" ];
+      extraGroups = [
+        "wheel"
+        "networkmanager"
+      ];
     };
 
     # --- Remote access ------------------------------------------------------

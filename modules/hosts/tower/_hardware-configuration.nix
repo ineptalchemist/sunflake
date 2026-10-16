@@ -18,7 +18,13 @@
 # Keep it afterwards: it is machine-specific and belongs in version control
 # (this repo is private). Re-run generate-config after a hardware change rather
 # than editing it by hand.
-{ config, lib, pkgs, modulesPath, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  modulesPath,
+  ...
+}:
 
 {
   imports = [

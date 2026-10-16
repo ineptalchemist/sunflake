@@ -5,7 +5,8 @@
 {
   self,
   ...
-}: {
+}:
+{
   flake.nixosModules.core = { pkgs, lib, ... }: {
     # flake-parts deduplicates modules that carry the same `key`. Cheap
     # insurance once bundles start importing each other.
@@ -19,7 +20,8 @@
     # instead of `allowUnfree = true`. `tower`'s NVIDIA driver needs both
     # nvidia entries (the driver and its control panel); add names here as
     # further features require them.
-    nixpkgs.config.allowUnfreePredicate = pkg:
+    nixpkgs.config.allowUnfreePredicate =
+      pkg:
       builtins.elem (lib.getName pkg) [
         "nvidia-x11"
         "nvidia-settings"

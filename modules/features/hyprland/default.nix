@@ -37,7 +37,10 @@
     # not implement ScreenCast, so screen sharing would be the casualty. So the
     # compositor's preference is stated explicitly: `common` stays the fallback
     # for everything else, `hyprland` wins inside a Hyprland session.
-    xdg.portal.config.hyprland.default = [ "hyprland" "gtk" ];
+    xdg.portal.config.hyprland.default = [
+      "hyprland"
+      "gtk"
+    ];
 
     # The polkit *agent* is deliberately not here: it is a user-session service,
     # so it lives in home/common.nix with the other session services.

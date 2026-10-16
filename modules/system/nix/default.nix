@@ -5,7 +5,10 @@
 
     # Flakes and the current CLI (`nix build`, `nix flake …`). Rebuilds use
     # `--flake`; without these the flag is rejected.
-    nix.settings.experimental-features = [ "nix-command" "flakes" ];
+    nix.settings.experimental-features = [
+      "nix-command"
+      "flakes"
+    ];
 
     # Weekly store cleanup, keeping a month of history for rollbacks.
     nix.gc = {

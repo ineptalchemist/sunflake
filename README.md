@@ -120,6 +120,18 @@ sudo nixos-generate-config --show-hardware-config \
 Then commit it — it is machine-specific and this repo is private. Re-run
 generate-config after a hardware change rather than editing it by hand.
 
+## Working on this tree
+
+```sh
+nix fmt                # format every .nix file (nixfmt, RFC 166 style)
+nix fmt -- --ci        # the same, but exit non-zero if anything is unformatted
+nix flake check        # evaluate every output
+```
+
+Formatting note: `nixos-generate-config` output does not match the formatter's
+style — it writes single-line argument sets and lists — so run `nix fmt` after
+regenerating a hardware configuration, or the tree sits dirty for no reason.
+
 ## First install on a machine
 
 `nixos-rebuild` below is for a machine that already runs NixOS. The first
@@ -214,13 +226,22 @@ multi-user, sandboxed builds):
   `home/tower.nix` and `home/portable.nix` are still empty.
 - `tower` has **not** been built (it pulls the NVIDIA driver), and **nothing has
   booted**. The first rebuild on each machine is still the real test.
-- The desktop shell (Caelestia) is wired but cannot start: there is no
-  compositor, and nothing reaches `graphical-session.target`. Taking upstream's
-  module costs a source build — measured by dry run: 8 derivations built
-  (Quickshell 0.3.2 from their git master, `m3shapes`, `cpptrace`, the shell)
-  plus 1.0 GiB download / 3.8 GiB unpacked, because the input brings its own
-  nixos-unstable. Its reported version is `1.0.0`, a hardcoded literal upstream
-  never bumps — the flake revision is the real identity.
+- The desktop shell (Caelestia) is wired but cannot start yet: nothing reaches
+  `graphical-session.target` until the session is started with UWSM (see
+  "Starting the session"). Taking upstream's module costs a source build —
+  measured by dry run: 8 derivations built (Quickshell 0.3.2 from their git
+  master, `m3shapes`, `cpptrace`, the shell) plus 1.0 GiB download / 3.8 GiB
+  unpacked. Its reported version is `1.0.0`, a hardcoded literal upstream never
+  bumps — the flake revision is the real identity.
+- `caelestia` now **follows our nixpkgs**, reversing an earlier decision to let
+  it bring its own. Evidence, not assumption: the two branches agree on
+  everything the shell compiles against (`qt6.qtbase` 6.11.2,
+  `hyprland-qt-support` 0.1.0, `hyprland-qtutils` 0.1.5) and differ only in
+  Hyprland, which the shell consumes as a runtime `PATH` dependency rather than
+  a link. Verified after the change: everything still builds, the home closure
+  now contains only `hyprland-0.55.4`, the shell binary references that same
+  version as the compositor, and **zero** paths come from the old
+  nixos-unstable revision — the second nixpkgs is gone, not merely unused.
 - The compositor landed and everything evaluates with zero warnings on both
   system and home-manager side. Two things worth knowing: `withUWSM = true`
   makes the uwsm module set `services.dbus.implementation = "broker"`, replacing

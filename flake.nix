@@ -35,26 +35,36 @@
     # --- the desktop shell ---------------------------------------------------
     # Caelestia ships its own home-manager module — the shell as a systemd
     # user service plus declarative settings — and packaging never ships the
-    # module, so this is an input rather than a nixpkgs package. (nixpkgs has
-    # `caelestia-shell` on nixos-unstable only, which is a separate route.)
+    # module, so this is an input rather than a nixpkgs package. (nixpkgs
+    # carries the package on nixos-unstable only, which is a separate route.)
     #
-    # Consequences of taking it, all deliberate:
-    #   * it brings its own nixpkgs (nixos-unstable), so the shell's Qt stack
-    #     is a second, parallel closure;
+    # `nixpkgs.follows` is set deliberately, reversing an earlier decision to
+    # leave it off. Reason for the reversal, measured 2026-10-16: the two
+    # branches agree on everything the shell compiles against — qt6.qtbase
+    # 6.11.2, hyprland-qt-support 0.1.0, hyprland-qtutils 0.1.5 — so there is
+    # no Qt stack to protect. The one difference is Hyprland, and the shell
+    # consumes that as a runtime PATH dependency rather than a link. Following
+    # therefore drops a whole second nixos-unstable closure (~3.8 GiB) and
+    # makes the `hyprctl` on the shell's PATH the same Hyprland version as the
+    # compositor running the session — which is the drift this avoids.
+    #
+    # Trade accepted: their package is now built against 26.05 instead of the
+    # nixpkgs upstream tests against. If it ever fails to build, deleting the
+    # follows line restores their own nixpkgs.
+    #
+    # True either way:
     #   * its `quickshell` input tracks refs/heads/master, pinned only by our
     #     flake.lock — so `nix flake update` moves Quickshell, and the shell
     #     with it. That is also what keeps Hyprland/Quickshell/Caelestia in
     #     step, which is the failure mode to avoid: see the README.
-    #   * its default `package` therefore builds Quickshell from source.
-    #     Overriding `programs.caelestia.package` is the lever if that is
-    #     unwanted (see home/caelestia.nix).
-    # `inputs.nixpkgs.follows = "nixpkgs"` was considered to collapse the
-    # second nixpkgs and rejected: it would build their package against 26.05
-    # instead of the version they test against.
-    caelestia.url = "github:caelestia-dots/shell";
+    #   * its default `package` builds Quickshell from source. Overriding
+    #     `programs.caelestia.package` is the lever if that is unwanted
+    #     (see home/caelestia.nix).
+    caelestia = {
+      url = "github:caelestia-dots/shell";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = inputs:
-    inputs.flake-parts.lib.mkFlake { inherit inputs; }
-      (inputs.import-tree ./modules);
+  outputs = inputs: inputs.flake-parts.lib.mkFlake { inherit inputs; } (inputs.import-tree ./modules);
 }

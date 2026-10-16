@@ -10,10 +10,10 @@
     key = "sunflake:fonts";
 
     fonts.packages = with pkgs; [
-      dejavu_fonts              # the safe sans/serif/mono default for the web
-      noto-fonts-color-emoji    # emoji, including the colour ones
+      dejavu_fonts # the safe sans/serif/mono default for the web
+      noto-fonts-color-emoji # emoji, including the colour ones
       nerd-fonts.jetbrains-mono # the monospace face, glyph-patched
-      nerd-fonts.symbols-only   # icon glyphs alone, for bars and status widgets
+      nerd-fonts.symbols-only # icon glyphs alone, for bars and status widgets
 
       # Required by the desktop shell (Caelestia): Material Symbols is where
       # its icons come from and Rubik is its text face. The nixpkgs package

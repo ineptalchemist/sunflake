@@ -20,7 +20,13 @@
       # wheel: sudo. networkmanager: manage connections without becoming root.
       # video/render: the GPU and the backlight control. input: reading input
       # devices directly, which some key/backlight tooling needs.
-      extraGroups = [ "wheel" "networkmanager" "video" "render" "input" ];
+      extraGroups = [
+        "wheel"
+        "networkmanager"
+        "video"
+        "render"
+        "input"
+      ];
     };
 
     # --- Laptop specifics ---------------------------------------------------
