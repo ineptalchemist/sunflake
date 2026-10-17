@@ -12,9 +12,12 @@ self = [
 # rigup's own riglets. Deliberately NOT the rigup input's `opencode`: it pulls a
 # v1 harness (llm-agents 1.19.1) while this environment is v2. Ours supplies v2.
 rigup = [
+  "code-search",
+  "coreutils",
   "git-setup",
   "lsp-servers",
   "nix-module-system",
+  "riglet-creator",
 ]
 
 # Configuration for the sunflake rig
