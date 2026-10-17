@@ -18,6 +18,9 @@
       # Display manager: greetd + ReGreet, which launches the session above.
       self.nixosModules.greetd
 
+      # OpenCode, launched with this repo's rig as context.
+      self.nixosModules.opencode
+
       # Machine-specific configuration (GPU driver, hostname, user).
       self.nixosModules.towerConfiguration
 

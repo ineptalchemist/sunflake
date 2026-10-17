@@ -3,9 +3,12 @@
 
 # Base rig: nix-rig with the nixos-operations riglet
 [rigs.sunflake-rig.riglets]
-self = [ "nixos-operations" ]
-# rigup's own riglets. `opencode` is deliberately absent; see README "Deferred"
-# for why it would pull a v1 harness while this environment is v2.
+self = [
+  "nixos-operations",
+  "opencode",
+]
+# rigup's own riglets. Deliberately NOT the rigup input's `opencode`: it pulls a
+# v1 harness (llm-agents 1.19.1) while this environment is v2. Ours supplies v2.
 rigup = [
   "git-setup",
   "lsp-servers",

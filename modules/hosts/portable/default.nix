@@ -19,6 +19,9 @@
       # Display manager: greetd + ReGreet, which launches the session above.
       self.nixosModules.greetd
 
+      # OpenCode, launched with this repo's rig as context.
+      self.nixosModules.opencode
+
       self.nixosModules.portableConfiguration
 
       # nixos-hardware has NO LG profile — checked at rev 60a6244, there is no
