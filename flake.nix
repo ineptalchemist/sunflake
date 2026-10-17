@@ -42,7 +42,8 @@
     rigup.url = "github:YPares/rigup.nix";
   };
 
-  outputs = inputs:
+  outputs =
+    inputs:
     let
       # rigup is a flake-as-function: calling it resolves riglets/ and
       # rigup.toml and contributes `riglets` and `rigs.<system>.<name>`.
@@ -51,6 +52,7 @@
         projectUri = "ineptalchemist/sunflake";
       };
     in
-    inputs.nixpkgs.lib.recursiveUpdate rig
-      (inputs.flake-parts.lib.mkFlake { inherit inputs; } (inputs.import-tree ./modules));
+    inputs.nixpkgs.lib.recursiveUpdate rig (
+      inputs.flake-parts.lib.mkFlake { inherit inputs; } (inputs.import-tree ./modules)
+    );
 }

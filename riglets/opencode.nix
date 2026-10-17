@@ -77,10 +77,11 @@ in
       # git-setup writes the agent's identity into the rig's HOME, which is only
       # active under `rigup shell`. Export it instead, so a commit is attributed
       # to the agent without replacing the user's own global git config.
-      identity = config.agent.identity or {
-        name = "AI-Agent";
-        email = "foo@bar.qux";
-      };
+      identity =
+        config.agent.identity or {
+          name = "AI-Agent";
+          email = "foo@bar.qux";
+        };
 
       opencodeConfig = riglib.toJSON (
         {
@@ -130,13 +131,14 @@ in
               // lib.optionalAttrs (def.headers != { }) { inherit (def) headers; }
           ) rig.mcpServers;
 
-          command = lib.mapAttrs (_name: cmd: {
-            template = cmd.template;
-            description = cmd.description;
-          }
-          // lib.optionalAttrs cmd.useSubAgent { subtask = true; }) (
-            lib.concatMapAttrs (k: v: { "rig:${k}" = v; }) rig.promptCommands
-          );
+          command = lib.mapAttrs (
+            _name: cmd:
+            {
+              template = cmd.template;
+              description = cmd.description;
+            }
+            // lib.optionalAttrs cmd.useSubAgent { subtask = true; }
+          ) (lib.concatMapAttrs (k: v: { "rig:${k}" = v; }) rig.promptCommands);
         }
         // lib.optionalAttrs ((config.lspServers or { }) != { }) {
           # Contributed by rigup's lsp-servers riglet, if it is in the rig.
