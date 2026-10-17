@@ -34,12 +34,13 @@ modules/
     greetd/                   display manager (ReGreet under cage)
     hyprland/                 the compositor (its user config: home/hyprland.nix)
     opencode/                 the harness, launched with the rig as context
+    proton/                   the Proton apps' system side (VPN: NM plugin, rp_filter)
   hosts/<host>/
     default.nix               the `flake.nixosConfigurations.<host>` output
     configuration.nix         host-specific NixOS module
     _hardware-configuration.nix   PLACEHOLDER — regenerate per machine
 home/                         standalone home-manager configs (NOT under modules/)
-  common.nix  hyprland.nix  caelestia.nix  browser.nix  tower.nix  portable.nix
+  common.nix  hyprland.nix  caelestia.nix  browser.nix  proton.nix  tower.nix  portable.nix
 ```
 
 Three conventions worth knowing:
@@ -197,6 +198,16 @@ sandboxed builds):
   `mod + B` to launch it. It is **not in nixpkgs** (PR #363992 is unmerged), so it
   comes from a third-party flake input; `nix flake update zen-browser` is how it
   updates, since a store path cannot update itself.
+- **The Proton apps are on `tower` and `portable`** — Mail (`protonmail-desktop`,
+  upstream's Electron build, which does Mail and Calendar), Pass (`proton-pass`)
+  and VPN (`proton-vpn`, binary `protonvpn-app`) — as user packages in
+  `home/proton.nix`, with the system side in `modules/features/proton`: the
+  NetworkManager OpenVPN plugin, which NM no longer ships, and
+  `checkReversePath = "loose"`, without which the tunnel reports success and
+  routes nothing. The VPN is the local-agent build, so there is no daemon to
+  run, and the `networkmanager` group its kill-switch connection needs (NixOS's
+  own NM module grants those polkit actions to that group) was already on both
+  hosts. None of the three is unfree.
 - **Nothing has booted.** The first rebuild on each machine is the real test —
   including whether the shell appears at all, which depends on UWSM reaching
   `graphical-session.target`.

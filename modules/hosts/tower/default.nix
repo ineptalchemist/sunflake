@@ -21,6 +21,11 @@
       # OpenCode, launched with this repo's rig as context.
       self.nixosModules.opencode
 
+      # The Proton apps' system side: NetworkManager's OpenVPN plugin and the
+      # reverse-path setting the VPN's routing needs (user packages:
+      # home/proton.nix).
+      self.nixosModules.proton
+
       # Machine-specific configuration (GPU driver, hostname, user).
       self.nixosModules.towerConfiguration
 

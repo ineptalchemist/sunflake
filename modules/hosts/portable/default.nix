@@ -22,6 +22,11 @@
       # OpenCode, launched with this repo's rig as context.
       self.nixosModules.opencode
 
+      # The Proton apps' system side: NetworkManager's OpenVPN plugin and the
+      # reverse-path setting the VPN's routing needs (user packages:
+      # home/proton.nix).
+      self.nixosModules.proton
+
       self.nixosModules.portableConfiguration
 
       # nixos-hardware has NO LG profile — checked at rev 60a6244, there is no
