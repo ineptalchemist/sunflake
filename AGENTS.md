@@ -13,6 +13,13 @@ a module.
   context, so the detail is not repeated here: `sunflake-conventions` carries this
   tree's rules and the check loop, and `sunflake-install` carries the install
   sequence. Read them before changing anything.
+- `modules/features/ricebuddy/` — the instantiation of `ricebuddy`
+  (`github:ineptalchemist/ricebuddy`, a private repository): the bubblewrap
+  sandbox the harness runs in, scoped to this repository (rig `sandbox-rig` in
+  `rigup.toml`). The sandbox itself — the bwrap argv, the init stage, the argv
+  check — lives in that repository, not here, so a fix there reaches this tree
+  without a copy. On `tower` and `portable`; its state lives in
+  `~/.local/state/ricebuddy`.
 
 ## Two traps that do not error
 

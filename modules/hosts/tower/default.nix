@@ -21,6 +21,9 @@
       # OpenCode, launched with this repo's rig as context.
       self.nixosModules.opencode
 
+      # Ricebuddy: the harness in a bubblewrap sandbox, scoped to this repo.
+      self.nixosModules.ricebuddy
+
       # The Proton apps' system side: NetworkManager's OpenVPN plugin and the
       # reverse-path setting the VPN's routing needs (user packages:
       # home/proton.nix).

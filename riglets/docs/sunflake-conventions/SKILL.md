@@ -17,7 +17,7 @@ new file that is not staged is invisible: evaluation and rebuilds quietly use th
 old tree. This is the shape of nearly every trap here — nothing errors, the change
 just does not happen.
 
-The repository is normally at `~/projects/sunflake`. If it is not there, ask
+The repository is normally at `~/Projects/sunflake`. If it is not there, ask
 rather than guessing.
 
 ## The tree

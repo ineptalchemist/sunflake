@@ -1,0 +1,90 @@
+# Ricebuddy: the agent in a bubblewrap sandbox, scoped to this repository.
+#
+# The sandbox is the `ricebuddy` flake input — imported rather than vendored, so
+# its bwrap argv, init stage and argv check live in one place and a fix there
+# reaches every consumer. What this module supplies is the part that is
+# sunflake's:
+#
+#   * the agent — `sandbox-rig` from rigup.toml: the host agent's riglets plus
+#     the `sandbox` riglet (riglets/sandbox.nix). That riglet is what tells a
+#     sandboxed agent it has no `sudo`, no keyring and no host `$HOME`; it is
+#     deliberately absent from the host rig, where all three would be false.
+#   * `hyprctl`, from *this* nixpkgs — it has to be the build the running
+#     compositor talks to, and a tool declared in a riglet would come from
+#     rigup's nixpkgs instead.
+#   * the identity commits made in this repository carry.
+#
+# Everything else is ricebuddy's default: state under ~/.local/state/ricebuddy
+# (its `$HOME` is `home/` inside), service port 50973, the containment, and the
+# one-time copy of the host's OpenCode credentials. Read that repository's README
+# before touching the argv; in particular the four choices it documents as
+# load-bearing, each of which was verified rather than assumed.
+{ self, inputs, ... }:
+{
+  perSystem =
+    { system, ... }:
+    let
+      pkgs = inputs.nixpkgs.legacyPackages.${system};
+
+      # The rig the sandboxed agent runs. Built by rigup.toml as the host rig
+      # plus the `sandbox` riglet.
+      rig = self.rigs.${system}.sandbox-rig;
+
+      # What the sandbox needs beyond the rig's own tool root. Deliberately
+      # short, and deliberately not in the riglet: `hyprctl` has to come from
+      # this nixpkgs. `bashInteractive` is what the harness spawns for its shell
+      # tool; its `sh` is what the launcher binds to /bin/sh.
+      tools = pkgs.buildEnv {
+        name = "ricebuddy-tools";
+        paths = [
+          pkgs.bashInteractive
+          pkgs.hyprland
+        ];
+        pathsToLink = [ "/bin" ];
+      };
+
+      launcher = inputs.ricebuddy.lib.mkRicebuddy {
+        inherit pkgs;
+
+        agent = rig.entrypoint;
+        extraPathEntries = [
+          rig.toolRoot
+          tools
+        ];
+
+        # `opencode auth export` runs on the host before the sandbox starts, so
+        # the first launch does not need a login inside. The host's own rig is
+        # the entrypoint the human's agent runs.
+        hostAgent = self.rigs.${system}.sunflake-rig.entrypoint;
+
+        gitIdentity = {
+          name = "sunflake agent";
+          email = "agent@sunflake.invalid";
+        };
+
+        defaultRepo = "\${HOME}/Projects/sunflake";
+      };
+    in
+    {
+      packages.ricebuddy = launcher;
+
+      # ricebuddy's own check, instantiated here: it pins the argv this
+      # instantiation produces (the pty bind, the read-only store, the two
+      # session-socket masks, the rig on PATH, the service port, the TERM
+      # fallback).
+      checks.ricebuddy = inputs.ricebuddy.lib.mkRicebuddyCheck {
+        inherit pkgs launcher;
+        agentPath = rig.entrypoint;
+      };
+    };
+
+  flake.nixosModules.ricebuddy = { pkgs, ... }: {
+    key = "sunflake:ricebuddy";
+
+    # Tower and portable only: the sandbox is for working on this repository on
+    # a machine you are sitting at, and it wants a compositor's sockets.
+    environment.systemPackages = [
+      self.packages.${pkgs.stdenv.hostPlatform.system}.ricebuddy
+    ];
+  };
+}

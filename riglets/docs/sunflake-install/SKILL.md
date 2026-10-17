@@ -40,7 +40,7 @@ sudo nixos-generate-config --show-hardware-config \
 git -C <repo> add -A
 ```
 
-`<repo>` is normally `~/projects/sunflake`; `<host>` is one of `tower`,
+`<repo>` is normally `~/Projects/sunflake`; `<host>` is one of `tower`,
 `portable`, `server`.
 
 The `git add` is not tidiness. A flake inside a git working tree is read as the

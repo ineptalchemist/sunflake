@@ -38,6 +38,30 @@ host = ""
 name = "sunflake agent"
 email = "agent@sunflake.invalid"
 
+# The rig the sandboxed agent gets (modules/features/ricebuddy). It is the same
+# rig as the host's, plus the `sandbox` riglet — `extends` carries the base rig's
+# config along with its riglets, so the agent identity set above applies here
+# too, with nothing to duplicate.
+#
+# A second rig rather than a riglet in the host rig on purpose: "you cannot use
+# sudo" is true only inside the sandbox, and stating it to the host agent would
+# be a lie it might act on.
+[rigs.sandbox-rig]
+extends.self = "sunflake-rig"
+
+[rigs.sandbox-rig.riglets]
+self = [
+  "sandbox",
+]
+
+# The sandbox has no system PATH, so its rig ships the whole of coreutils: the
+# default — rigup's "readonly" subset, with no mkdir, mv, rm, touch, mktemp or
+# even sleep — is right for the host rig, where the system PATH supplies those,
+# but a repository edit here needs them. This also puts them in the harness's
+# bash allowlist, so none of them prompt.
+[rigs.sandbox-rig.config.coreutils]
+commands = "all"
+
 # Default rig alias
 [rigs.default]
 extends.self = "sunflake-rig"

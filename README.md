@@ -34,6 +34,7 @@ modules/
     greetd/                   display manager (ReGreet under cage)
     hyprland/                 the compositor (its user config: home/hyprland.nix)
     opencode/                 the harness, launched with the rig as context
+    ricebuddy/                instantiation of the sandbox flake input
     proton/                   the Proton apps' system side (VPN: NM plugin, rp_filter)
   hosts/<host>/
     default.nix               the `flake.nixosConfigurations.<host>` output
@@ -192,6 +193,21 @@ sandboxed builds):
   server. Verified running from the built closure. It ships no credentials — the
   first run needs `opencode auth login`, or a local model. LSP is configured off,
   deliberately: see "LSP" below.
+- **`ricebuddy` is on `tower` and `portable`**: the same harness, but inside a
+  bubblewrap sandbox scoped to this repository. No host `$HOME`, no
+  `sudo`/`su`/`doas`, the session bus and user systemd socket masked (so the
+  keyring is unreachable), no git credentials (`git push` is denied by the rig's
+  own rules), and `/nix/store` read-only — builds go through the host daemon. It
+  runs the same rig plus the `sandbox` riglet (`riglets/sandbox.nix`), so the
+  agent is told the containment up front. The sandbox itself is a flake input —
+  `github:ineptalchemist/ricebuddy`, a private repository, so evaluating this
+  flake needs an `access-tokens` entry for `github.com` in `nix.conf` — and this
+  module is only the instantiation: it hands that library our `sandbox-rig`, this
+  nixpkgs' `hyprctl` and the commit identity. The sandbox's state and a one-time
+  copy of the host's credentials live in `~/.local/state/ricebuddy`. Verified on
+  `portable` (2026-10-17): the host home invisible, `nix build`/`nix eval`
+  through the daemon, the TUI under a real terminal, `hyprctl` reaching the
+  running session, and no listener left behind.
 - **Zen Browser is on `tower` and `portable`** (`home/browser.nix`), with a pinned
   uBlock Origin, Dark Reader, Vimium and Proton Pass, Betterfox and a Catppuccin
   Mocha theme, DuckDuckGo by default plus `@np`/`@no`/`@nw`/`@ng` aliases, and
@@ -249,6 +265,10 @@ Chosen rather than blocked:
 - **No editor** — the browser is `home/browser.nix` now, but nothing edits; and
   `services.gvfs`, `avahi`, `printing`, `thermald` and `fwupd` are all absent
   until something wants them.
+- **No `patch`, `make`, `rsync` or `nixos-rebuild` inside the sandbox** — the
+  toolbelt in `riglets/sandbox.nix` is deliberately short, and the sandbox cannot
+  activate a system anyway: its check loop is `nix build` / `nix flake check`.
+  Adding one is a line in that list.
 - **No LSP servers**, although the rig is wired for them (`lspServersEnabled`
   is true on the entrypoint). OpenCode's own docs argue against enabling them —
   servers desync, use memory and slow the agent loop — and for a Nix repo
