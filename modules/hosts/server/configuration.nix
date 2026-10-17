@@ -10,7 +10,9 @@
     time.timeZone = "UTC";
 
     # --- Users
-    users.users.oca = {
+    # The one account, as on every host; no password is committed (README).
+    # A different installer name must be changed in every file that names it.
+    users.users.user = {
       isNormalUser = true;
       extraGroups = [
         "wheel"
@@ -32,7 +34,7 @@
     # The only way in — no account password, no root key. Committed on purpose
     # (public keys are not secrets; the repo is private); replace if the
     # workstation's key rotates.
-    users.users.oca.openssh.authorizedKeys.keys = [
+    users.users.user.openssh.authorizedKeys.keys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFL9C2IOXVYkxvICGwcatbf6rWOVZlNIyF/USiRK9qQc"
     ];
   };

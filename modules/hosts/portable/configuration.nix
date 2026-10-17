@@ -10,7 +10,8 @@
     time.timeZone = "UTC";
 
     # --- Users
-    # Must match the installer's account; no password is committed (README).
+    # The one account, as on every host; no password is committed (README).
+    # A different installer name must be changed in every file that names it.
     users.users.user = {
       isNormalUser = true;
       extraGroups = [

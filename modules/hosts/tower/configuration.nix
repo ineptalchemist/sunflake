@@ -11,9 +11,9 @@
     time.timeZone = "UTC"; # override modules/system/locale's default
 
     # --- Users
-    # `oca` must match the installer's account or you end up with two. No
-    # password is set here on purpose — see README "First install".
-    users.users.oca = {
+    # The one account, as on every host; no password is committed (README).
+    # A different installer name must be changed in every file that names it.
+    users.users.user = {
       isNormalUser = true;
       # wheel: sudo · networkmanager: connections · video/render: GPU and
       # backlight · input: input devices, for key/backlight tooling.

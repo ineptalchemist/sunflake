@@ -14,7 +14,7 @@
 # `inputs.caelestia` for the graphical hosts.
 { inputs, ... }: {
   flake.homeConfigurations = {
-    "oca@tower" = inputs.home-manager.lib.homeManagerConfiguration {
+    "user@tower" = inputs.home-manager.lib.homeManagerConfiguration {
       pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
       modules = [
         inputs.caelestia.homeManagerModules.default
@@ -41,7 +41,7 @@
 
   # The home-manager command, pinned to this flake's lockfile so it always
   # matches these configs:
-  #   nix run .#home-manager -- switch --flake .#oca@tower
+  #   nix run .#home-manager -- switch --flake .#user@tower
   perSystem = { system, ... }: {
     apps.home-manager = {
       type = "app";

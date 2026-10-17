@@ -80,7 +80,7 @@ Each layer assumes only the ones below it:
 | `portable` | laptop   | LG Gram; the only host importing `power`   |
 | `server`   | headless | `core` only — none of the graphical layer  |
 
-All three assume UEFI (systemd-boot) and the `oca` account.
+All three assume UEFI (systemd-boot) and a single normal account named `user`.
 
 ## Working on this tree
 
@@ -122,12 +122,18 @@ runs `nixos-install` from the installer ISO instead, with four things right:
    The `git add` matters: a flake in a git tree is read as the *tracked* tree, so
    an uncommitted file is silently invisible to `nixos-install`.
 4. **Install, then set a password.** No password is committed, and NixOS locks
-   an account whose shadow entry is empty — so until `passwd` runs, `oca` can
+   an account whose shadow entry is empty — so until `passwd` runs, `user` can
    neither log in at the console nor `sudo`.
    ```sh
    sudo nixos-install --flake <repo>#<host>   # prompts for a root password
-   passwd oca                                 # at the console as root
+   passwd user                                 # at the console as root
    ```
+
+   Every host declares this account as `user`. If the installer created a
+   different name, change it everywhere it is named — the host's
+   `configuration.nix`, `home/<host>.nix` on the graphical hosts, and the
+   matching `"<user>@<host>"` key in `modules/home-manager.nix` — or the
+   machine ends up with two accounts.
 
 ## Building and deploying
 
@@ -136,14 +142,14 @@ sudo nixos-rebuild dry-build --flake .#<host>
 sudo nixos-rebuild switch   --flake .#<host>
 
 # user config on the graphical hosts, no rebuild needed:
-nix run .#home-manager -- switch --flake .#oca@<host>
+nix run .#home-manager -- switch --flake .#user@<host>
 ```
 
 From the workstation, to `server` — it is key-only, with no root key installed,
 so sudo goes over the wire:
 
 ```sh
-nixos-rebuild switch --use-remote-sudo --target-host oca@server --flake .#server
+nixos-rebuild switch --use-remote-sudo --target-host user@server --flake .#server
 ```
 
 `server`'s only way in is the committed public key (the workstation's
