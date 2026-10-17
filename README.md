@@ -213,7 +213,12 @@ Chosen rather than blocked:
 - **No auto-login** — the greeter asks for a password. Auto-login would mean
   physical access to the machine is a session, and the disk is unencrypted.
 - **Secure Boot off**, rather than signing the bootloader with `lanzaboote`.
-- **No swap**, so suspend works and hibernate does not.
+- **No swap, and no hibernation.** The laptop's firmware selects `s2idle`, which
+  drains while the lid is shut, so the power layer switches it to real S3
+  (`mem_sleep_default=deep`; verified to resume cleanly). Lid-close then costs
+  almost nothing, and a ≥RAM swap file plus a hand-computed resume offset would
+  buy only the battery-death case. The cost, stated plainly: if the battery dies
+  in sleep, the session is gone.
 - **Timezone still UTC** on all three hosts.
 - **No password in Nix** — set with `passwd` at install time; `sops-nix` is the
   intended end state.
