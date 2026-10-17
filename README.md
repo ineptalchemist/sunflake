@@ -192,6 +192,7 @@ Blocked on something, roughly in the order they could be unblocked:
 | `qs` — the interactive region-picker screenshot | the shell's CLI calls Quickshell's binary, which lives inside the shell package's PATH. nixpkgs has 0.3.0 against the shell's 0.3.2, and 0.3.2 is not in the binary cache, so the fix costs a second nixpkgs *and* a source build for one keybind. `PRINT` works without it. |
 | `gpu-screen-recorder` | only `caelestia record` needs it. |
 | `ydotool` | the paste-latest-clipboard binding needs its daemon running as root. |
+| OpenCode on a sunflake host | rigup's `opencode` riglet *is* the out-of-the-box delivery — it generates the OpenCode config from the rig and wraps the harness — but its binary comes from `llm-agents` at **1.19.1, the v1 line**, while this environment runs v2. nixpkgs is v1 too (1.15.10), and `llm-agents` has no v2 package. So: accept v1, or write our own riglet around the v2 binary. |
 
 Chosen rather than blocked:
 

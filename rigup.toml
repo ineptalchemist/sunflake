@@ -4,6 +4,13 @@
 # Base rig: nix-rig with the nixos-operations riglet
 [rigs.sunflake-rig.riglets]
 self = [ "nixos-operations" ]
+# rigup's own riglets. `opencode` is deliberately absent; see README "Deferred"
+# for why it would pull a v1 harness while this environment is v2.
+rigup = [
+  "git-setup",
+  "lsp-servers",
+  "nix-module-system",
+]
 
 # Configuration for the sunflake rig
 [rigs.sunflake-rig.config.nixos-operations]
