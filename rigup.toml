@@ -27,9 +27,10 @@ release = "nixos-26.05"
 stateVersion = "26.05"
 host = ""
 
-# Override disclosure to eager so the agent always sees this riglet
-[rigs.sunflake-rig.config.riglets.nixos-operations.meta]
-disclosure = "eager"
+# nixos-operations is deliberately left at the default `lazy` disclosure. `eager`
+# inlines its whole doc into the manifest, which is injected as `instructions` on
+# every session -- 38% of the manifest, for a riglet the workflow already routes
+# the agent to by `mainDocFile`.
 
 # agent-identity's defaults are placeholders ("AI-Agent" / "foo@bar.qux"), and
 # the entrypoint exports them so an agent's commit has an author.
