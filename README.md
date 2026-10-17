@@ -178,10 +178,12 @@ sandboxed builds):
   produces the activated rig tree (`RIG.md`, `docs/`, tools), and the
   `nixos-operations` riglet is byte-identical to its upstream original.
 - **OpenCode v2.0.26 is on `tower` and `portable`**, wired to the rig: the
-  entrypoint launches it with the rig manifest as `instructions` and `bash`
-  allowed for exactly the rig's tools, with `git-setup` denying
-  `git push`/`amend`/`reset`. Verified running from the built closure. It ships
-  no credentials — the first run needs `opencode auth login`, or a local model.
+  entrypoint launches it with the rig manifest as `instructions`, `bash` allowed
+  for exactly the rig's tools (with `git-setup` denying
+  `git push`/`amend`/`reset`), and `mcp-nixos` pinned from nixpkgs as a local MCP
+  server. Verified running from the built closure. It ships no credentials — the
+  first run needs `opencode auth login`, or a local model. LSP is configured off,
+  deliberately: see "LSP" below.
 - **Nothing has booted.** The first rebuild on each machine is the real test —
   including whether the shell appears at all, which depends on UWSM reaching
   `graphical-session.target`.
@@ -211,3 +213,9 @@ Chosen rather than blocked:
 - **No app-layer conveniences yet**: no browser or editor, and `services.gvfs`,
   `avahi`, `printing`, `thermald` and `fwupd` are all absent until something
   wants them.
+- **No LSP servers**, although the rig is wired for them (`lspServersEnabled`
+  is true on the entrypoint). OpenCode's own docs argue against enabling them —
+  servers desync, use memory and slow the agent loop — and for a Nix repo
+  `nix flake check` and `nix eval` are the authoritative diagnostics anyway.
+  Enabling a pinned one is a small riglet:
+  `config.lspServers.nixd = { command = pkgs.nixd; extensions = [ ".nix" ]; }`.

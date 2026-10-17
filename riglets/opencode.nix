@@ -64,6 +64,11 @@ let
   };
 in
 {
+  # The entrypoint supports LSP, which is the contract rigup declares for this
+  # option: riglets that can supply LSP configuration check it before doing so.
+  # Nothing is configured by default, so no `lsp` block is emitted.
+  config.lspServersEnabled = lib.mkDefault true;
+
   config.entrypoint =
     rig:
     let

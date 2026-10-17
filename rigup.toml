@@ -6,6 +6,7 @@
 self = [
   "nixos-operations",
   "opencode",
+  "mcp-nixos",
 ]
 # rigup's own riglets. Deliberately NOT the rigup input's `opencode`: it pulls a
 # v1 harness (llm-agents 1.19.1) while this environment is v2. Ours supplies v2.
