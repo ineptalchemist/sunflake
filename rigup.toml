@@ -31,6 +31,12 @@ host = ""
 [rigs.sunflake-rig.config.riglets.nixos-operations.meta]
 disclosure = "eager"
 
+# agent-identity's defaults are placeholders ("AI-Agent" / "foo@bar.qux"), and
+# the entrypoint exports them so an agent's commit has an author.
+[rigs.sunflake-rig.config.agent.identity]
+name = "sunflake agent"
+email = "agent@sunflake.invalid"
+
 # Default rig alias
 [rigs.default]
 extends.self = "sunflake-rig"

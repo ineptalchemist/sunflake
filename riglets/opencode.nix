@@ -74,6 +74,14 @@ in
     let
       manifestPath = rig.manifest.override { shownDocRoot = "$RIG_DOCS"; };
 
+      # git-setup writes the agent's identity into the rig's HOME, which is only
+      # active under `rigup shell`. Export it instead, so a commit is attributed
+      # to the agent without replacing the user's own global git config.
+      identity = config.agent.identity or {
+        name = "AI-Agent";
+        email = "foo@bar.qux";
+      };
+
       opencodeConfig = riglib.toJSON (
         {
           "$schema" = "https://opencode.ai/config.json";
@@ -148,6 +156,10 @@ in
       export RIG_DOCS="${rig.docRoot}"
       export RIG_MANIFEST="${manifestPath}"
       export OPENCODE_CONFIG="${opencodeConfig}"
+      export GIT_AUTHOR_NAME=${lib.escapeShellArg identity.name}
+      export GIT_AUTHOR_EMAIL=${lib.escapeShellArg identity.email}
+      export GIT_COMMITTER_NAME=${lib.escapeShellArg identity.name}
+      export GIT_COMMITTER_EMAIL=${lib.escapeShellArg identity.email}
       exec ${lib.getExe opencode} "$@"
     '';
 
