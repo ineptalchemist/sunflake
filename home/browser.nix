@@ -17,6 +17,39 @@
 # therefore leaves `DisableAppUpdate` at its default (true). The update path is
 # `nix flake update zen-browser`, then a home-generation switch — see the README.
 { inputs, pkgs, ... }:
+let
+  # Home Manager's `extensions.packages` copies each package's
+  # `share/mozilla/extensions/{ec8030f7-c20a-464f-9b0e-13a3a9e97384}` into the
+  # profile's `extensions/` directory, and the module matches a package to an
+  # extension by its `passthru.addonId`. So a package has to put a *packed* XPI
+  # there, name it after the id inside it, and keep the AMO signature intact —
+  # the layout rycee's `buildMozillaXpiAddon` produces, and what NUR's
+  # `firefox-addons` set is built with.
+  #
+  # `pkgs.fetchFirefoxAddon` looks like the obvious tool and is the wrong one.
+  # It unpacks the XPI, rewrites the manifest id, re-zips to `<id>.xpi` at the
+  # package *root*, and so leaves `share/mozilla/…` absent: the profile's
+  # `extensions` symlink then dangles, and the extensions silently never load.
+  mkAddon =
+    {
+      name,
+      addonId,
+      url,
+      sha256,
+    }:
+    pkgs.runCommand name
+      {
+        src = pkgs.fetchurl { inherit url sha256; };
+        passthru.addonId = addonId;
+        preferLocalBuild = true;
+        allowSubstitutes = true;
+      }
+      ''
+        dst="$out/share/mozilla/extensions/{ec8030f7-c20a-464f-9b0e-13a3a9e97384}"
+        mkdir -p "$dst"
+        install -m644 "$src" "$dst/${addonId}.xpi"
+      '';
+in
 {
   imports = [ inputs.zen-browser.homeModules.default ];
 
@@ -42,40 +75,42 @@
       # that URL, so a new upstream release is a hash mismatch rather than a
       # silent upgrade — the cost of pinning, and the reason to bump these.
       #
-      # `fixedExtid` keeps each extension's real AMO id; without it the wrapper
-      # rewrites the manifest to a synthetic `nixos@<name>`. Home Manager
-      # installs these by policy (`force_installed`), which is also what makes
-      # the repacked, unsigned XPIs load at all.
-      #
       # To bump one, take `file.url` and `file.hash` from:
       #   curl -s 'https://addons.mozilla.org/api/v5/addons/addon/<slug>/versions/?page_size=1'
       # (`file.hash` is hex; `sha256` accepts it as-is.)
       extensions.packages = [
-        (pkgs.fetchFirefoxAddon {
+        (mkAddon {
           name = "ublock-origin";
-          fixedExtid = "uBlock0@raymondhill.net";
+          addonId = "uBlock0@raymondhill.net";
           url = "https://addons.mozilla.org/firefox/downloads/file/5034826/ublock_origin-1.75.0.xpi";
           sha256 = "5b74415860456370644bd80f16125e865b0e6c356bb5dfcfb84069967eaa5287";
         })
-        (pkgs.fetchFirefoxAddon {
+        (mkAddon {
           name = "darkreader";
-          fixedExtid = "addon@darkreader.org";
+          addonId = "addon@darkreader.org";
           url = "https://addons.mozilla.org/firefox/downloads/file/5055786/darkreader-4.9.133.xpi";
           sha256 = "eb06c5096d761616c7f1d954c11524ca4bff4fe7229044dc1fce288a8c0853ab";
         })
-        (pkgs.fetchFirefoxAddon {
+        (mkAddon {
           name = "vimium";
-          fixedExtid = "{d7742d87-e61d-4b78-b8a1-b469842139fa}";
+          addonId = "{d7742d87-e61d-4b78-b8a1-b469842139fa}";
           url = "https://addons.mozilla.org/firefox/downloads/file/4717567/vimium_ff-2.4.2.xpi";
           sha256 = "131e2a67580e7ae9125ab19781159e61409fac47b441fc2782aab76396ead196";
         })
-        (pkgs.fetchFirefoxAddon {
+        (mkAddon {
           name = "proton-pass";
-          fixedExtid = "78272b6fa58f4a1abaac99321d503a20@proton.me";
+          addonId = "78272b6fa58f4a1abaac99321d503a20@proton.me";
           url = "https://addons.mozilla.org/firefox/downloads/file/5055526/proton_pass-1.41.1.xpi";
           sha256 = "f67c5836e5eff3f82ac38e03a7b27d30b84dbb5246f74bb21b8b5bb15d3cd936";
         })
       ];
+
+      # Firefox treats an extension it finds in the profile on startup as
+      # third-party and disables it until it is approved, once, per profile —
+      # `extensions.packages` places these without vouching for them. `0` turns
+      # that check off for every scope, so the four above are live from the
+      # first run. This is the remedy Home Manager's own note suggests.
+      settings."extensions.autoDisableScopes" = 0;
 
       # BetterZen — yokoffing/Betterfox's `zen/user.js`, pinned in the flake's
       # sources.json. Betterfox's prefs are applied as `mkDefault`, so any
