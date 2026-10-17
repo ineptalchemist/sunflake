@@ -11,7 +11,7 @@
 
     # --- Users
     # Must match the installer's account; no password is committed (README).
-    users.users.oca = {
+    users.users.user = {
       isNormalUser = true;
       extraGroups = [
         "wheel"

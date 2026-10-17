@@ -1,9 +1,8 @@
 # Shared home config for every graphical host. A plain home-manager module, only
 # referenced from modules/home-manager.nix.
 { pkgs, ... }: {
-  # Must match the NixOS account in modules/hosts/*/configuration.nix.
-  home.username = "oca";
-  home.homeDirectory = "/home/oca";
+  # `home.username` / `home.homeDirectory` are set per host (home/<host>.nix) —
+  # the account differs between machines, so it does not belong here.
 
   # Pins which home-manager defaults apply — do not change it later.
   home.stateVersion = "26.05";

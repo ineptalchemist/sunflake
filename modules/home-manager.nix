@@ -26,7 +26,7 @@
       extraSpecialArgs = { inherit inputs; };
     };
 
-    "oca@portable" = inputs.home-manager.lib.homeManagerConfiguration {
+    "user@portable" = inputs.home-manager.lib.homeManagerConfiguration {
       pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
       modules = [
         inputs.caelestia.homeManagerModules.default
