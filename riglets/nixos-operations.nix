@@ -36,24 +36,25 @@ in
       description = "Target NixOS hostname (empty = current host)";
       default = "";
     };
-  };
-
-  config.nixos-operations = {
-    rebuildModes = [
-      "dry-build"
-      "build"
-      "dry-activate"
-      "test"
-      "boot"
-      "switch"
-    ];
+    rebuildModes = mkOption {
+      type = types.listOf types.str;
+      description = "`nixos-rebuild` modes this riglet documents";
+      default = [
+        "dry-build"
+        "build"
+        "dry-activate"
+        "test"
+        "boot"
+        "switch"
+      ];
+    };
   };
 
   config.riglets.nixos-operations = {
     meta = {
       description = "NixOS system operations: rebuild modes, generations, rollback, upgrades, store cleaning, boot debugging, and service management";
       intent = "sourcebook";
-      disclosure = mkDefault "lazy";
+      disclosure = lib.mkDefault "lazy";
       status = "stable";
       version = "0.1.0";
       keywords = [
@@ -77,7 +78,7 @@ in
     tools.wrapped = [ ];
     tools.unwrapped = [
       pkgs.nix
-      pkgs.nix-locate
+      pkgs.nix-index # provides `nix-locate`
     ];
   };
 }

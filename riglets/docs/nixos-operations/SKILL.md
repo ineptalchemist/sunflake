@@ -26,7 +26,7 @@ system between channels and flakes.
 `--flake .#HOST` for flake systems.
 
 | Mode | Effect | Changes the running system |
-|------|--------|---------------------------|
+|---|---|---|
 | `dry-build` | Show what would be built or fetched | No |
 | `build` | Build into `./result` | No |
 | `dry-activate` | Build and show what activation would change | No |

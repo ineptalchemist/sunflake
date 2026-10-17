@@ -32,7 +32,25 @@
       url = "github:caelestia-dots/shell";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Agent skills as flake outputs: riglets/ + rigup.toml define a "rig" that
+    # packages documentation and tools for an agent harness. Purely additive —
+    # it builds a separate artifact and changes no existing output.
+    #
+    # Two things it brings that are worth knowing: its own nixpkgs-unstable, and
+    # a nixConfig asking to trust cache.numtide.com as an extra substituter (nix
+    # prompts before honouring that).
+    rigup.url = "github:YPares/rigup.nix";
   };
 
-  outputs = inputs: inputs.flake-parts.lib.mkFlake { inherit inputs; } (inputs.import-tree ./modules);
+  outputs = inputs:
+    let
+      # rigup is a flake-as-function: calling it resolves riglets/ and
+      # rigup.toml and contributes `riglets` and `rigs.<system>.<name>`.
+      rig = inputs.rigup {
+        inherit inputs;
+        projectUri = "ineptalchemist/sunflake";
+      };
+    in
+    inputs.nixpkgs.lib.recursiveUpdate rig
+      (inputs.flake-parts.lib.mkFlake { inherit inputs; } (inputs.import-tree ./modules));
 }
