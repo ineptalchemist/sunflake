@@ -208,6 +208,13 @@ sandboxed builds):
   run, and the `networkmanager` group its kill-switch connection needs (NixOS's
   own NM module grants those polkit actions to that group) was already on both
   hosts. None of the three is unfree.
+- **Zen has run on `portable`** (2026-10-17), not merely built: the profile was
+  created, and all four extensions are registered in `extensions.json` with
+  `"active":true` and `"userDisabled":false` — so the packed, signed XPIs at the
+  path Home Manager reads do load, and `autoDisableScopes = 0` does what it was
+  added for. The run also showed the one file that is not ours once the browser
+  starts: Firefox replaces `search.json.mozlz4` on every launch, which is why
+  that option carries `force = true`.
 - **Nothing has booted.** The first rebuild on each machine is the real test —
   including whether the shell appears at all, which depends on UWSM reaching
   `graphical-session.target`.

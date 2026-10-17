@@ -128,6 +128,16 @@ in
       };
 
       search = {
+        # Firefox replaces `search.json.mozlz4` on every launch: Home Manager
+        # installs a symlink and Firefox unlinks it and writes its own state in
+        # its place, so the *next* switch finds a foreign file where its link was
+        # and refuses to clobber it — which is how this was noticed, after Zen
+        # had run once. `force` re-asserts the declared file instead, which is
+        # what Home Manager's own note recommends for exactly this reason. The
+        # cost is stated plainly there too: engines added from inside the browser
+        # do not survive a switch.
+        force = true;
+
         # Engines are keyed by *id*, not display name — 26.05 warns about the
         # old name form. `ddg` is DuckDuckGo.
         default = "ddg";
