@@ -32,6 +32,20 @@
       url = "github:caelestia-dots/shell";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Zen Browser, which nixpkgs does not carry — the init PR,
+    # NixOS/nixpkgs#363992, is still open — so the browser comes from a flake.
+    # Its home-manager module wraps *our* home-manager's own Firefox module, and
+    # the package is wrapped with *our* nixpkgs' wrapFirefox, hence both
+    # `follows`: one closure, and no version skew between the wrapper and the
+    # module it is built against. If a bump breaks the build, drop the
+    # home-manager follows first (it is the version-sensitive one), then nixpkgs.
+    zen-browser = {
+      url = "github:0xc000022070/zen-browser-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
+
     # Agent skills as flake outputs: riglets/ + rigup.toml define a "rig" that
     # packages documentation and tools for an agent harness. Purely additive —
     # it builds a separate artifact and changes no existing output.

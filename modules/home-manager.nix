@@ -21,6 +21,7 @@
         ../home/common.nix
         ../home/hyprland.nix
         ../home/caelestia.nix
+        ../home/browser.nix
         ../home/tower.nix
       ];
       extraSpecialArgs = { inherit inputs; };
@@ -33,6 +34,7 @@
         ../home/common.nix
         ../home/hyprland.nix
         ../home/caelestia.nix
+        ../home/browser.nix
         ../home/portable.nix
       ];
       extraSpecialArgs = { inherit inputs; };

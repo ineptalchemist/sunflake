@@ -68,6 +68,9 @@ in
       hl.layer_rule({ match = { namespace = "selection" }, animation = "fade" })
 
       hl.bind(mod .. " + Return", hl.dsp.exec_cmd("${terminal}"))
+      -- Zen, from home/browser.nix. The `-beta` suffix is Zen's release
+      -- channel, not a prerelease (`twilight` is the nightly).
+      hl.bind(mod .. " + B",      hl.dsp.exec_cmd("zen-beta"))
       hl.bind(mod .. " + Q",      hl.dsp.window.close())
       hl.bind(mod .. " + V",      hl.dsp.window.float({ action = "toggle" }))
       hl.bind(mod .. " + F",      hl.dsp.window.fullscreen({ action = "toggle" }))

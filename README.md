@@ -39,7 +39,7 @@ modules/
     configuration.nix         host-specific NixOS module
     _hardware-configuration.nix   PLACEHOLDER — regenerate per machine
 home/                         standalone home-manager configs (NOT under modules/)
-  common.nix  hyprland.nix  caelestia.nix  tower.nix  portable.nix
+  common.nix  hyprland.nix  caelestia.nix  browser.nix  tower.nix  portable.nix
 ```
 
 Three conventions worth knowing:
@@ -191,6 +191,12 @@ sandboxed builds):
   server. Verified running from the built closure. It ships no credentials — the
   first run needs `opencode auth login`, or a local model. LSP is configured off,
   deliberately: see "LSP" below.
+- **Zen Browser is on `tower` and `portable`** (`home/browser.nix`), with a pinned
+  uBlock Origin, Dark Reader, Vimium and Proton Pass, Betterfox and a Catppuccin
+  Mocha theme, DuckDuckGo by default plus `@np`/`@no`/`@nw`/`@ng` aliases, and
+  `mod + B` to launch it. It is **not in nixpkgs** (PR #363992 is unmerged), so it
+  comes from a third-party flake input; `nix flake update zen-browser` is how it
+  updates, since a store path cannot update itself.
 - **Nothing has booted.** The first rebuild on each machine is the real test —
   including whether the shell appears at all, which depends on UWSM reaching
   `graphical-session.target`.
@@ -222,9 +228,9 @@ Chosen rather than blocked:
 - **Timezone still UTC** on all three hosts.
 - **No password in Nix** — set with `passwd` at install time; `sops-nix` is the
   intended end state.
-- **No app-layer conveniences yet**: no browser or editor, and `services.gvfs`,
-  `avahi`, `printing`, `thermald` and `fwupd` are all absent until something
-  wants them.
+- **No editor** — the browser is `home/browser.nix` now, but nothing edits; and
+  `services.gvfs`, `avahi`, `printing`, `thermald` and `fwupd` are all absent
+  until something wants them.
 - **No LSP servers**, although the rig is wired for them (`lspServersEnabled`
   is true on the entrypoint). OpenCode's own docs argue against enabling them —
   servers desync, use memory and slow the agent loop — and for a Nix repo
