@@ -15,6 +15,7 @@ experiment, which is a separate directory.
 ```
 flake.nix                     inputs + `import-tree ./modules`
 flake.lock                    pinned inputs
+AGENTS.md                     agent entry point: points at README + the rig
 rigup.toml                    rigup rig: agent skills as a flake output
 riglets/                      the riglets that rig bundles
 modules/
