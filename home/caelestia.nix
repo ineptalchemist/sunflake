@@ -16,6 +16,59 @@
     # settings GUI (both write shell.json), or add the wiki's
     # `hl.on("hyprland.start", exec_cmd("caelestia shell -d"))` — with the
     # service on that starts a second shell.
+
+    settings = {
+      # Without this the shell opens its default `foot`, which is not installed
+      # here — home/hyprland.nix binds ghostty as the terminal.
+      general.apps.terminal = [ "ghostty" ];
+
+      # A Nix list REPLACES the shell's default list rather than merging into
+      # it: the loader deletes every element and rebuilds from the array, and
+      # elements parsed from JSON carry no fallback. So this has to name all
+      # seven icons in the order they should appear — omit one and it is gone
+      # from the bar entirely, not reset to its default.
+      #
+      # The seven valid ids are the `roleValue`s in the bar's StatusIcons.qml.
+      # An id outside that set renders nothing, silently.
+      #
+      # audio and microphone ship disabled; microphone needs a PipeWire capture
+      # source to show anything but a muted icon. kbLayout shows the active
+      # layout as text, and no input layout is configured in home/hyprland.nix,
+      # so it reads as the XKB default — drop it if that is noise to you.
+      #
+      # battery is kept on for `tower` too: with no battery present the icon
+      # falls back to the active power profile.
+      bar.statusIcons = [
+        {
+          id = "lockStatus";
+          enabled = true;
+        }
+        {
+          id = "audio";
+          enabled = true;
+        }
+        {
+          id = "microphone";
+          enabled = true;
+        }
+        {
+          id = "kbLayout";
+          enabled = true;
+        }
+        {
+          id = "network";
+          enabled = true;
+        }
+        {
+          id = "bluetooth";
+          enabled = true;
+        }
+        {
+          id = "battery";
+          enabled = true;
+        }
+      ];
+    };
   };
 
   # Upstream's unit says `Restart=on-failure`, which does not cover a *clean*
