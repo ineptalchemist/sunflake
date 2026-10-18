@@ -1,0 +1,125 @@
+-- Hyprland's entry config. This tree (home/hypr/ in sunflake) is deployed by
+-- Home Manager; home/hyprland.nix explains the wiring and the ownership split.
+--
+-- Lua because that is Hyprland 0.55's config language. API names come from
+-- Hyprland 0.55.4's own example/hyprland.lua, and the Caelestia ones from the
+-- dots' keybinds.lua and rules.lua — a guessed name does not error, it
+-- silently does nothing.
+
+-- One output, preferred mode, auto position and scale. Multi-monitor
+-- replaces this with one call per output.
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
+
+hl.env("XCURSOR_SIZE", "24")
+hl.env("HYPRCURSOR_SIZE", "24")
+
+hl.config({
+  general = {
+    gaps_in = 5,
+    gaps_out = 10,
+    border_size = 2,
+  },
+
+  -- Hyprland keeps the session locked when a lock client dies (the
+  -- protocol requires it), and with the upstream default refuses every
+  -- later lock request — which also crashes the requester. Allow a new
+  -- client to take over instead, which is both the sanctioned recovery
+  -- path and what makes the shell's restart-after-crash fix recoverable.
+  misc = {
+    allow_session_lock_restore = true,
+  },
+})
+
+-- Nothing is autostarted here: the session's services are systemd user
+-- units on graphical-session.target, which UWSM brings up.
+
+local mod = "SUPER"
+
+-- Caelestia's surfaces, from the dots' rules.lua. Without these the shell
+-- runs but draws oddly.
+hl.layer_rule({ match = { namespace = "caelestia-(border-exclusion|area-picker)" }, no_anim = true })
+hl.layer_rule({ match = { namespace = "caelestia-(drawers|background)" }, animation = "fade" })
+hl.window_rule({ match = { class = "org.quickshell" }, opaque = true, float = true })
+
+hl.layer_rule({ match = { namespace = "hyprpicker" }, animation = "fade" })
+hl.layer_rule({ match = { namespace = "selection" }, animation = "fade" })
+
+hl.bind(mod .. " + Return", hl.dsp.exec_cmd("ghostty"))
+-- Zen, from home/browser.nix. The `-beta` suffix is Zen's release
+-- channel, not a prerelease (`twilight` is the nightly).
+hl.bind(mod .. " + B",      hl.dsp.exec_cmd("zen-beta"))
+hl.bind(mod .. " + Q",      hl.dsp.window.close())
+hl.bind(mod .. " + V",      hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mod .. " + F",      hl.dsp.window.fullscreen({ action = "toggle" }))
+hl.bind(mod .. " + P",      hl.dsp.window.pseudo())
+
+hl.bind(mod .. " + left",  hl.dsp.focus({ direction = "left" }))
+hl.bind(mod .. " + right", hl.dsp.focus({ direction = "right" }))
+hl.bind(mod .. " + up",    hl.dsp.focus({ direction = "up" }))
+hl.bind(mod .. " + down",  hl.dsp.focus({ direction = "down" }))
+
+for i = 1, 5 do
+  hl.bind(mod .. " + " .. i,         hl.dsp.focus({ workspace = i }))
+  hl.bind(mod .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))
+end
+
+hl.bind(mod .. " + SHIFT + left",  hl.dsp.window.move({ direction = "left" }))
+hl.bind(mod .. " + SHIFT + right", hl.dsp.window.move({ direction = "right" }))
+hl.bind(mod .. " + SHIFT + up",    hl.dsp.window.move({ direction = "up" }))
+hl.bind(mod .. " + SHIFT + down",  hl.dsp.window.move({ direction = "down" }))
+
+-- The third argument is what makes these mouse bindings.
+hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
+hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+-- The shell's interface. `caelestia:*` names are its global shortcuts
+-- (from the dots' keybinds.lua); the keys are ours.
+hl.bind(mod .. " + SUPER_L", hl.dsp.global("caelestia:launcher"), { release = true })
+-- Upstream's default is the bare Super key on release; bound to a second,
+-- ordinary key too, because a launcher is not something to be without.
+hl.bind(mod .. " + R",       hl.dsp.global("caelestia:launcher"))
+
+hl.bind(mod .. " + X",         hl.dsp.global("caelestia:session"))
+hl.bind(mod .. " + N",         hl.dsp.global("caelestia:sidebar"))
+hl.bind(mod .. " + SHIFT + N", hl.dsp.global("caelestia:clearNotifs"))
+hl.bind(mod .. " + SHIFT + A", hl.dsp.global("caelestia:showall"))
+-- Locked too: a dead lock client leaves the compositor holding the lock,
+-- where only `locked` binds fire — this is how the restarted shell takes
+-- the lock back (see misc:allow_session_lock_restore above).
+hl.bind(mod .. " + L",         hl.dsp.global("caelestia:lock"), { locked = true })
+
+-- CLI subcommands rather than shortcuts.
+hl.bind(mod .. " + C", hl.dsp.exec_cmd("pkill fuzzel || caelestia clipboard"))
+hl.bind(mod .. " + E", hl.dsp.exec_cmd("pkill fuzzel || caelestia emoji -p"))
+hl.bind("PRINT",       hl.dsp.exec_cmd("caelestia screenshot"))
+hl.bind(mod .. " + SHIFT + P", hl.dsp.exec_cmd("hyprpicker -a"))
+
+-- Restart via systemd, which is how the shell runs here — not the dots'
+-- `qs -c caelestia kill`, which would need `qs` on the user's PATH.
+hl.bind(mod .. " + CTRL + SHIFT + R", hl.dsp.exec_cmd("systemctl --user restart caelestia"))
+
+-- Hardware keys; `locked` so they work on the lock screen. Volume goes
+-- straight to PipeWire via wpctl, as the dots do.
+hl.bind("XF86MonBrightnessUp",   hl.dsp.global("caelestia:brightnessUp"),   { locked = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.global("caelestia:brightnessDown"), { locked = true })
+
+hl.bind("XF86AudioPlay",  hl.dsp.global("caelestia:mediaToggle"), { locked = true })
+hl.bind("XF86AudioPause", hl.dsp.global("caelestia:mediaToggle"), { locked = true })
+hl.bind("XF86AudioNext",  hl.dsp.global("caelestia:mediaNext"),   { locked = true })
+hl.bind("XF86AudioPrev",  hl.dsp.global("caelestia:mediaPrev"),   { locked = true })
+hl.bind("XF86AudioStop",  hl.dsp.global("caelestia:mediaStop"),   { locked = true })
+
+hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true })
+hl.bind("XF86AudioRaiseVolume",
+  hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+"),
+  { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume",
+  hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),
+  { locked = true, repeating = true })
+
+-- Deliberately not wired, in each case for want of a dependency:
+--   * `caelestia record` — gpu-screen-recorder (see home.packages);
+--   * clipboard-paste-latest — ydotool and its root daemon;
+--   * the interactive region picker — `qs`, Quickshell's CLI, which lives
+--     inside the shell package's own PATH. PRINT is unaffected: the
+--     fullscreen screenshot path uses grim, wl-copy and notify-send.
