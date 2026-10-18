@@ -1,6 +1,6 @@
 # Caelestia, the desktop shell (Quickshell/QML), run inside the Hyprland
 # session. Its module comes from upstream's flake, not nixpkgs — see flake.nix.
-{ lib, ... }: {
+{ config, lib, ... }: {
   programs.caelestia = {
     enable = true;
 
@@ -113,7 +113,15 @@
   # The consequence is worth stating: the file becomes a symlink into the
   # read-only store, so a GUI save fails rather than persisting. That is the
   # declarative trade — edit `settings` above and switch, never open the GUI.
-  xdg.configFile."caelestia/shell.json".force = true;
+  #
+  # Guarded by the same condition the module uses to generate the file: with
+  # `settings` and `extraConfig` both empty it drops the entry, and a bare
+  # `force` would then leave one with no source, which fails evaluation.
+  xdg.configFile =
+    lib.mkIf (config.programs.caelestia.settings != { } || config.programs.caelestia.extraConfig != "")
+      {
+        "caelestia/shell.json".force = true;
+      };
 
   # Upstream's module adds X-Restart-Triggers the moment `settings` is non-empty,
   # so every `home-manager switch` restarted the shell inside the activation
