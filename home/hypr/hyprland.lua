@@ -38,18 +38,33 @@ end
 
 maybe_copy(hypr .. "/scheme/default.lua", hypr .. "/scheme/current.lua")
 
--- Theming: window colours, rounding, blur and shadow come from the scheme.
+-- Sunflake's deltas from the defaults. The override file lives with the CLI's
+-- config (hypr-vars.lua, deployed by home-manager); the merge is shallow, so
+-- a key named there replaces the whole default value.
+package.path = package.path .. ";" .. home .. "/.config/caelestia/?.lua"
+local vars = require("variables")
+local overrides = require("hypr-vars")
+if type(overrides) == "table" then
+  for k, v in pairs(overrides) do
+    vars[k] = v
+  end
+end
+
+-- Theming and behaviour, from the dots' modules: colours, rounding, blur and
+-- shadow (which follow the scheme), the environment, input, animations and
+-- gestures.
+require("hyprland.env")
 require("hyprland.general")
 require("hyprland.decoration")
 require("hyprland.group")
 require("hyprland.misc")
+require("hyprland.input")
+require("hyprland.animations")
+require("hyprland.gestures")
 
 -- One output, preferred mode, auto position and scale. Multi-monitor
 -- replaces this with one call per output.
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
-
-hl.env("XCURSOR_SIZE", "24")
-hl.env("HYPRCURSOR_SIZE", "24")
 
 -- Nothing is autostarted here: the session's services are systemd user
 -- units on graphical-session.target, which UWSM brings up.

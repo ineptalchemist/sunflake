@@ -10,6 +10,7 @@
 #   ~/.config/hypr/{hyprland.lua,...}   Home Manager, from home/hypr/
 #   ~/.config/hypr/scheme/current.lua   the CLI, at runtime
 #   ~/.config/hypr/.luarc.json          the home-manager hyprland module
+#   ~/.config/caelestia/hypr-vars.lua   Home Manager (sunflake's deltas)
 #
 # `configType` is set explicitly so a stateVersion bump cannot silently change
 # the format.
@@ -78,4 +79,8 @@ in
     recursive = true;
     onChange = lib.mkIf (hyprland != null) reloadHyprland;
   };
+
+  # Sunflake's deltas from the dots' defaults, deployed next to the CLI's own
+  # config because that is where the tree's entry looks for it.
+  xdg.configFile."caelestia/hypr-vars.lua".source = ./hypr-vars.lua;
 }
