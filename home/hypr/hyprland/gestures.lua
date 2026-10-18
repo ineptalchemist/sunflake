@@ -16,11 +16,12 @@ hl.gesture({ fingers = vars.workspaceSwipeFingers, direction = "horizontal", act
 
 -- sunflake delta: upstream toggles the special workspace on a three-finger
 -- down swipe, shows it on a three-finger up swipe, and suspends on a
--- four-finger down swipe. Here the vertical swipes park windows instead:
+-- four-finger down swipe. Here the four vertical swipes park windows instead:
 --
 --   * three down: the active window;
---   * three up:   the most recently parked window comes back and takes focus;
---   * four down:  everything on the current workspace, or all of it back.
+--   * three up:   the most recently parked window back — to the top, focused;
+--   * four down:  everything on the current workspace;
+--   * four up:    everything parked, back.
 --
 -- Hyprland 0.55 has no minimize dispatcher (checked against its Lua stubs and
 -- the live API), so "park" means a dedicated special workspace: out of the
@@ -30,9 +31,9 @@ local minimize_ws = "special:minimized"
 
 -- Parking order, most recent last. Ids, not window objects: a reload re-runs
 -- this config and clears the table, and an id that no longer resolves (the
--- window closed) is simply skipped. The four-finger restore does not depend on
--- this table — it scans the workspace — so nothing becomes unreachable when it
--- is reset.
+-- window closed) is simply skipped. The four-finger gestures do not depend on
+-- this table — they scan the workspace — so nothing becomes unreachable when
+-- it is reset.
 local parked_order = {}
 
 local function windows()
@@ -68,7 +69,7 @@ local function raise(win)
     hl.dispatch(hl.dsp.focus({ window = win }))
 end
 
--- Three fingers down: the active window.
+-- Three fingers down: park the active window.
 hl.gesture({
     fingers   = vars.gestureFingers,
     direction = "down",
@@ -104,27 +105,11 @@ hl.gesture({
     end,
 })
 
--- Four fingers down: park everything on the current workspace, or bring it all
--- back — a show-desktop toggle, so the gesture is its own way home.
+-- Four fingers down: park everything on the current workspace.
 hl.gesture({
     fingers   = vars.gestureFingersMore,
     direction = "down",
     action    = function()
-        local parked = {}
-        for _, win in ipairs(windows()) do
-            if is_parked(win) then
-                parked[#parked + 1] = win
-            end
-        end
-
-        if #parked > 0 then
-            for _, win in ipairs(parked) do
-                return_to_workspace(win)
-            end
-            parked_order = {}
-            return
-        end
-
         local active = hl.get_active_workspace()
         if not active then return end
 
@@ -132,6 +117,26 @@ hl.gesture({
             if win.workspace and win.workspace.id == active.id then
                 park(win)
             end
+        end
+    end,
+})
+
+-- Four fingers up: bring everything parked back. Move only — showing the
+-- desktop back should not steal focus.
+hl.gesture({
+    fingers   = vars.gestureFingersMore,
+    direction = "up",
+    action    = function()
+        local restored = false
+        for _, win in ipairs(windows()) do
+            if is_parked(win) then
+                return_to_workspace(win)
+                restored = true
+            end
+        end
+
+        if restored then
+            parked_order = {}
         end
     end,
 })
