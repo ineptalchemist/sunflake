@@ -27,4 +27,32 @@
   };
 
   services.cliphist.enable = true; # clipboard history; wl-clipboard is system-side
+
+  # Qt applications follow the shell's colour scheme through qtengine — the
+  # platform theme the caelestia CLI rewrites ~/.config/qtengine/ for on every
+  # scheme change. Three things make that work here:
+  #
+  #   * `qtengine` provides the plugin; it is in no Qt app's closure, so it has
+  #     to be named explicitly on QT_PLUGIN_PATH. A *session* variable is the
+  #     right place: nixpkgs' Qt wrappers append to an inherited
+  #     QT_PLUGIN_PATH rather than replacing it, so every app picks it up.
+  #   * `darkly` is the widget style the CLI's generated config names, and
+  #     Papirus the icon theme.
+  #   * `papirus-folders` is deliberately absent: it recolours the icon theme in
+  #     place, which the read-only store forbids, and the CLI skips it when the
+  #     theme is not under one of the paths it looks at.
+  #
+  # `systemd.user.sessionVariables` (not `home.sessionVariables`) is what puts
+  # these in `environment.d`, which the user manager — and so the whole session
+  # — reads at login. GUI apps do not read shell profiles.
+  home.packages = with pkgs; [
+    qtengine
+    darkly
+    papirus-icon-theme
+  ];
+
+  systemd.user.sessionVariables = {
+    QT_QPA_PLATFORMTHEME = "qtengine";
+    QT_PLUGIN_PATH = "${pkgs.qtengine}/lib/qt-6/plugins:${pkgs.darkly}/lib/qt-6/plugins";
+  };
 }
