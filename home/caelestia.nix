@@ -115,6 +115,24 @@
   # declarative trade — edit `settings` above and switch, never open the GUI.
   xdg.configFile."caelestia/shell.json".force = true;
 
+  # Upstream's module adds X-Restart-Triggers the moment `settings` is non-empty,
+  # so every `home-manager switch` restarted the shell inside the activation
+  # window. That is a bad time to restart it: the outgoing instance still holds
+  # the session lock until it has actually exited (TimeoutStopSec is 5s), and a
+  # new instance reaching for a lock the old one has not released leaves the
+  # screen stuck behind a lock screen with no shell behind it. On 2026-10-18
+  # that needed a forced power off to recover.
+  #
+  # Nothing is lost by dropping it. SettingsFile watches shell.json with a
+  # QFileSystemWatcher and reloads on change — 50ms debounce, retries for a
+  # half-written file, and explicit handling for the file being replaced, which
+  # is what activation does to it. The shell applies configuration live; it
+  # never needed the restart.
+  #
+  # To pick up a config change after a switch, restart the shell deliberately:
+  # SUPER + CTRL + SHIFT + R, or log out and back in.
+  systemd.user.services.caelestia.Unit.X-Restart-Triggers = lib.mkForce [ ];
+
   # Upstream's unit says `Restart=on-failure`, which does not cover a *clean*
   # exit — and a clean exit is what a second shell invocation produces when it
   # asks the running instance to quit over IPC ("Exiting due to IPC request",
