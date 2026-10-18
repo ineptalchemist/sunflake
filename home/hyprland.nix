@@ -51,6 +51,15 @@ in
           gaps_out = 10,
           border_size = 2,
         },
+
+        -- Hyprland keeps the session locked when a lock client dies (the
+        -- protocol requires it), and with the upstream default refuses every
+        -- later lock request — which also crashes the requester. Allow a new
+        -- client to take over instead, which is both the sanctioned recovery
+        -- path and what makes the shell's restart-after-crash fix recoverable.
+        misc = {
+          allow_session_lock_restore = true,
+        },
       })
 
       -- Nothing is autostarted here: the session's services are systemd user
@@ -106,7 +115,10 @@ in
       hl.bind(mod .. " + N",         hl.dsp.global("caelestia:sidebar"))
       hl.bind(mod .. " + SHIFT + N", hl.dsp.global("caelestia:clearNotifs"))
       hl.bind(mod .. " + SHIFT + A", hl.dsp.global("caelestia:showall"))
-      hl.bind(mod .. " + L",         hl.dsp.global("caelestia:lock"))
+      -- Locked too: a dead lock client leaves the compositor holding the lock,
+      -- where only `locked` binds fire — this is how the restarted shell takes
+      -- the lock back (see misc:allow_session_lock_restore above).
+      hl.bind(mod .. " + L",         hl.dsp.global("caelestia:lock"), { locked = true })
 
       -- CLI subcommands rather than shortcuts.
       hl.bind(mod .. " + C", hl.dsp.exec_cmd("pkill fuzzel || caelestia clipboard"))
