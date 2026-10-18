@@ -71,6 +71,16 @@
     };
   };
 
+  # Home Manager will not overwrite a file it did not create: `checkLinkTargets`
+  # aborts the whole activation with "would be clobbered". `force` is what makes
+  # the ownership unambiguous here — this path belongs to Nix, and the shell's
+  # own settings GUI writing to it is exactly what we decided against.
+  #
+  # The consequence is worth stating: the file becomes a symlink into the
+  # read-only store, so a GUI save fails rather than persisting. That is the
+  # declarative trade — edit `settings` above and switch, never open the GUI.
+  xdg.configFile."caelestia/shell.json".force = true;
+
   # Upstream's unit says `Restart=on-failure`, which does not cover a *clean*
   # exit — and a clean exit is what a second shell invocation produces when it
   # asks the running instance to quit over IPC ("Exiting due to IPC request",
