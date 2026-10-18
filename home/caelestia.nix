@@ -27,6 +27,19 @@
       # defaults true). Reveals at `dragThreshold` pixels of movement.
       bar.persistent = false;
 
+      # The corner radius of the border drawn around every window, in pixels —
+      # upstream's 25 is a pronounced curve. Drawn by the `drawers` layer as a
+      # blob-inverted rect, and animated to zero while a window is fullscreen,
+      # so this is the screen-edge radius, not a panel's.
+      #
+      # This is NOT `appearance.rounding`, which is a unitless multiplier on the
+      # token scale and a different axis entirely — see the note there.
+      #
+      # `thickness` (10) and `smoothing` (20) are left alone: `smoothing` is the
+      # blob blend that keeps the border meeting the bar and the drawers cleanly,
+      # which is still doing work at a small radius.
+      border.rounding = 2;
+
       # Without this the shell opens its default `foot`, which is not installed
       # here — home/hyprland.nix binds ghostty as the terminal.
       general.apps.terminal = [ "ghostty" ];
