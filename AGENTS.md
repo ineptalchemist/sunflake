@@ -13,6 +13,11 @@ a module.
   context, so the detail is not repeated here: `sunflake-conventions` carries this
   tree's rules and the check loop, and `sunflake-install` carries the install
   sequence. Read them before changing anything.
+- `home/hypr/` + `home/hypr-vars.lua` / `home/hypr-user.lua` — the compositor's
+  Lua config and its overrides. `~/.config/hypr/` belongs to Home Manager except
+  `scheme/current.lua`, which the caelestia CLI rewrites at runtime; the
+  `sunflake-conventions` riglet has the ownership table and says where a change
+  belongs.
 - `modules/features/ricebuddy/` — the instantiation of `ricebuddy`
   (`github:ineptalchemist/ricebuddy`, a private repository): the bubblewrap
   sandbox the harness runs in, scoped to this repository (rig `sandbox-rig` in
@@ -21,7 +26,7 @@ a module.
   without a copy. On `tower` and `portable`; its state lives in
   `~/.local/state/ricebuddy`.
 
-## Two traps that do not error
+## Traps that do not error
 
 - **A file under `modules/` must be a flake-parts module**, or carry a `_` prefix
   so import-tree skips it. A plain NixOS module imported as flake-parts takes
@@ -29,10 +34,14 @@ a module.
 - **A flake in a git working tree is read as the tracked tree**, so an unstaged
   file is invisible: `nix eval` and rebuilds quietly use the old tree. `git add`
   first, then evaluate.
+- **`home.sessionVariables` only reaches login shells.** Anything a GUI app or a
+  session service must see — Qt plugin paths, portal environment — goes in
+  `systemd.user.sessionVariables`, which writes `environment.d`.
 
 ## Ground rules
 
-- **Nothing here has booted.** The hosts evaluate and build; treat runtime
-  behaviour as unverified, and prefer building to reasoning.
+- **Only `portable` has booted.** `tower` and `server` are still build-only (the
+  placeholder hardware configs), so treat their runtime behaviour as unverified —
+  and prefer checking the running machine to reasoning.
 - **No secrets in this repository.** It is private, but it ships no credentials —
   including no account password, which is set on the machine at install time.

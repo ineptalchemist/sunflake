@@ -35,6 +35,8 @@ modules/
   features/<app>/          one application plus the requirements it brings
   hosts/<host>/            default.nix (the flake output) + configuration.nix
 home/                      standalone home-manager configs — NOT under modules/
+  hypr/                    the compositor's Lua config tree → ~/.config/hypr/
+  hypr-vars.lua hypr-user.lua   compositor overrides → ~/.config/caelestia/
 riglets/                   this rig's riglets
 ```
 
@@ -72,6 +74,64 @@ That last one is the real test: it builds the system closure and runs NixOS's
 riglet that crashed on its first evaluation, a package attribute that does not
 exist, a TOML array — was invisible to reading and obvious to the first build.
 
+### Checking the compositor's Lua
+
+`nix fmt` does not touch `.lua` — the compositor's tree keeps upstream's
+formatting. Checking a change to it:
+
+- `luac -p` (Lua ≥ 5.4; Hyprland embeds 5.4) parses every file.
+- Load the whole tree against a stub `hl`: a table whose `__index` and `__call`
+  both return itself, with `config`/`gesture` recorded, and `dofile` the entry
+  from a copy of the tree that also carries `~/.config/caelestia/hypr-*.lua`.
+  That catches a missing require, a scheme key the CLI does not write, and a
+  broken gesture action — the recorded actions can be called with fake windows
+  and their dispatches asserted.
+- On the machine, `hyprctl eval '<lua>'` runs Lua in the live config VM:
+  `assert(hl.dsp.window.<name>)` probes a dispatcher without side effects, and
+  `hyprctl getoption <key>` shows what a reload actually applied. Hyprland 0.55
+  has **no minimize dispatcher** — parking on a special workspace is the idiom.
+
+## The desktop layer
+
+`~/.config/hypr/` is the repo's `home/hypr/` tree, linked recursively, with the
+self-describing header in `home/hypr/hyprland.lua`. Exactly one file in it is not
+Home Manager's:
+
+| path | writer |
+| --- | --- |
+| `~/.config/hypr/{hyprland.lua,hyprland/**,utils/**,variables.lua,scheme/default.lua}` | Home Manager, from `home/hypr/` |
+| `~/.config/hypr/scheme/current.lua` | the **caelestia CLI**, on every scheme change |
+| `~/.config/hypr/.luarc.json` | the home-manager hyprland module |
+| `~/.config/caelestia/{hypr-vars,hypr-user}.lua` | Home Manager, from `home/` |
+| `~/.config/caelestia/shell.json` | Home Manager, `force`d; a GUI save fails, by design |
+
+- **Never ship `scheme/current.lua` and never `force` it.** The CLI replaces the
+  file at runtime; a store link there would be clobbered, then reverted by the
+  next switch. The entry seeds it from the shipped default when missing.
+- **Change it in this order**: `hypr-vars.lua` (the dots' variables, shallow
+  merged over `variables.lua`) → `hypr-user.lua` (what the variables do not
+  expose) → a `-- sunflake delta:` marked edit to the ported file. The ported
+  files come from `github.com/caelestia-dots/caelestia` (GPL-3.0-only, synced at
+  `639dd6e`); kept close to verbatim so a re-sync is mostly copying.
+- **Do not run `caelestia install`/`update`** — Arch installers that copy over
+  `~/.config/`, Home Manager's links included (`install --help` even clones the
+  dots repo as a side effect). The subcommands that only write
+  `~/.local/state/caelestia/` — `scheme`, `wallpaper`, `screenshot`, `clipboard`,
+  `emoji` — are the usable ones.
+- **`qs` is not on the user's PATH**, so `caelestia shell`/`toggle`/`resizer` do
+  not work here; the shell restarts through its systemd unit instead.
+- **Qt apps** follow the scheme through `qtengine`. The plugin is in no Qt app's
+  closure, so `QT_PLUGIN_PATH` names it, and that variable lives in
+  `systemd.user.sessionVariables` (`environment.d`) — `home.sessionVariables`
+  only reaches login shells. nixpkgs' Qt wrappers append to an inherited
+  `QT_PLUGIN_PATH`, which is why a session variable suffices. Papirus folder
+  recolouring cannot work (read-only store) and the CLI skips it.
+
+A switch reloads Hyprland itself: the tree's `onChange` runs
+`hyprctl -i <instance> reload config-only` for every instance. The comparison is
+per entry and the entry is the whole directory, so it fires on every switch —
+which is also what picks up a `current.lua` the CLI rewrote.
+
 ## Traps
 
 - **`_hardware-configuration.nix` is a placeholder**, with invented device paths
@@ -91,8 +151,21 @@ exist, a TOML array — was invisible to reading and obvious to the first build.
     modules just stay off;
   - since xdg-desktop-portal 1.17 an explicit `xdg.portal.config` is required, or
     portals do nothing (nixpkgs does warn about this one).
-- **Nothing in this repository has booted.** The hosts evaluate and build; treat
-  all runtime behaviour as unverified.
+- **`home.sessionVariables` only reaches login shells.** A GUI app or a session
+  service never reads them; what those need — Qt plugin paths, portal
+  environment — goes in `systemd.user.sessionVariables`, which writes
+  `environment.d` and is read by the user manager at login.
+- **A path with two writers fails late.** Before owning one, check who else
+  writes it. `hyprland.lua` is generated by the home-manager hyprland module
+  only while `systemd.enable`, `settings`, `extraConfig` or `plugins` are
+  non-empty — they are all empty here, which is how `home/hypr/` can own that
+  file. The other writers in this tree are the caelestia CLI
+  (`scheme/current.lua`) and the shell's settings GUI (`shell.json`). The
+  failure surfaces on the next reload or switch, not at evaluation.
+- **Only `portable` has booted.** Its hardware config is regenerated and the
+  laptop runs this tree; `tower` and `server` still carry the placeholder, so on
+  those two runtime behaviour is unverified. Where a live machine exists, prefer
+  checking it (`hyprctl`, `journalctl`, `systemctl --user`) to reasoning.
 
 ## Changing things
 
@@ -107,3 +180,10 @@ exist, a TOML array — was invisible to reading and obvious to the first build.
   `nixos-rebuild`.
 - **Secrets never go in this repository** — it ships no credentials, and neither
   does this rig. The account password is set on the machine at install time.
+
+## Committing
+
+The rig denies `git push`, `git pull`, `git reset` and `git commit --amend`:
+commits are local, authored as the agent identity (`rigup.toml`'s
+`agent.identity`), and the human pushes. Write the message for the human, then
+stop — retrying the push is a dead end.

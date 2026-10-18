@@ -42,6 +42,8 @@ modules/
     _hardware-configuration.nix   PLACEHOLDER — regenerate per machine
 home/                         standalone home-manager configs (NOT under modules/)
   common.nix  hyprland.nix  caelestia.nix  browser.nix  proton.nix  tower.nix  portable.nix
+  hypr/                       the compositor's Lua config tree — deployed to ~/.config/hypr/
+  hypr-vars.lua hypr-user.lua the compositor overrides — deployed to ~/.config/caelestia/
 ```
 
 Three conventions worth knowing:
@@ -66,9 +68,14 @@ Each layer assumes only the ones below it:
    fonts, XDG session plumbing. `tower` and `portable`.
 3. **`power`** — laptops only. `portable`.
 4. **The compositor** — Hyprland: `modules/features/hyprland` system-side, and
-   `home/hyprland.nix` for the session's own Lua configuration. Enabling it also
-   brings the compositor's `xdg.portal` entry and portal config. A display
-   manager — greetd + ReGreet, in `modules/features/greetd` — starts it.
+   `home/hyprland.nix` plus the `home/hypr/` tree for the session's own Lua
+   configuration — Caelestia's modules, kept close to upstream, with this tree's
+   deltas in `hypr-vars.lua` / `hypr-user.lua`. Window borders, blur, shadow and
+   rounding follow the shell's colour scheme through
+   `~/.config/hypr/scheme/current.lua` — the one file in that directory the
+   caelestia CLI owns rather than Home Manager. Enabling it also brings the
+   compositor's `xdg.portal` entry and portal config. A display manager — greetd
+   + ReGreet, in `modules/features/greetd` — starts it.
 5. **The desktop shell** — Caelestia, in `home/caelestia.nix`, through upstream's
    own home-manager module. It installs the shell and runs it as a systemd user
    service. It is *not* the Caelestia dotfiles: no Hyprland config, fonts or
@@ -231,8 +238,17 @@ sandboxed builds):
   added for. The run also showed the one file that is not ours once the browser
   starts: Firefox replaces `search.json.mozlz4` on every launch, which is why
   that option carries `force = true`.
-- **Nothing has booted.** The first rebuild on each machine is the real test —
-  including whether the shell appears at all, which depends on UWSM reaching
+- **The desktop layer is live on `portable`** (2026-10-18): the compositor's
+  config is the `home/hypr/` tree — Caelestia's modules, GPL-3.0-only, with this
+  repo's deviations marked — and each switch reloads Hyprland itself. Window
+  borders, blur, shadow and rounding follow the shell's colour scheme; touchpad
+  scrolling is smoothed; three- and four-finger swipes park and recall windows;
+  and `qtengine` themes Qt apps from the next login (its environment lands in
+  `environment.d`).
+- **Only `portable` has booted.** Its hardware config is regenerated and the
+  laptop runs this tree end to end; `tower` and `server` still carry placeholder
+  hardware configs, so their first rebuilds are their real tests — including
+  whether the shell appears at all, which depends on UWSM reaching
   `graphical-session.target`.
 
 ## Deferred

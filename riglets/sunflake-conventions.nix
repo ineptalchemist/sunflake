@@ -26,11 +26,14 @@ self:
         "import-tree"
         "flake-parts"
         "nixos"
+        "caelestia"
+        "hyprland"
         "conventions"
       ];
       whenToUse = [
         "editing the sunflake NixOS configuration"
         "adding a module, host, bundle or feature to sunflake"
+        "changing the Hyprland or Caelestia configuration"
         "a change to sunflake does not appear to take effect"
         "installing sunflake on a machine for the first time"
       ];
