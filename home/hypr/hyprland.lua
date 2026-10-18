@@ -3,8 +3,9 @@
 --
 -- The sibling modules — variables.lua, hyprland/*.lua, scheme/default.lua —
 -- are from the Caelestia dots (github.com/caelestia-dots/caelestia, GPL-3.0-
--- only), synced at 639dd6e and kept verbatim so upstream re-syncs stay
--- mechanical. This file is the sunflake-specific entry.
+-- only), synced at 639dd6e. They are kept verbatim except where a "sunflake
+-- delta" comment marks a change, so upstream re-syncs stay mechanical. This
+-- file is the sunflake-specific entry.
 --
 -- Lua because that is Hyprland 0.55's config language. API names come from
 -- Hyprland 0.55.4's own example/hyprland.lua, and the Caelestia ones from the
