@@ -1,10 +1,48 @@
 -- Hyprland's entry config. This tree (home/hypr/ in sunflake) is deployed by
 -- Home Manager; home/hyprland.nix explains the wiring and the ownership split.
 --
+-- The sibling modules — variables.lua, hyprland/*.lua, scheme/default.lua —
+-- are from the Caelestia dots (github.com/caelestia-dots/caelestia, GPL-3.0-
+-- only), synced at 639dd6e and kept verbatim so upstream re-syncs stay
+-- mechanical. This file is the sunflake-specific entry.
+--
 -- Lua because that is Hyprland 0.55's config language. API names come from
 -- Hyprland 0.55.4's own example/hyprland.lua, and the Caelestia ones from the
 -- dots' keybinds.lua and rules.lua — a guessed name does not error, it
 -- silently does nothing.
+
+local home = os.getenv("HOME")
+local hypr = home .. "/.config/hypr"
+
+-- The colours come from scheme/current.lua, which the caelestia CLI rewrites
+-- on every scheme change and which is deliberately not in this tree. On a
+-- machine that has never set a scheme it does not exist yet, so seed it from
+-- the shipped default: variables.lua requires it unconditionally.
+local function maybe_copy(src, dst)
+  local out = io.open(dst)
+  if out then
+    out:close()
+    return
+  end
+
+  local input = io.open(src, "r")
+  if not input then return end
+
+  out = io.open(dst, "w")
+  if out then
+    out:write(input:read("*a"))
+    out:close()
+  end
+  input:close()
+end
+
+maybe_copy(hypr .. "/scheme/default.lua", hypr .. "/scheme/current.lua")
+
+-- Theming: window colours, rounding, blur and shadow come from the scheme.
+require("hyprland.general")
+require("hyprland.decoration")
+require("hyprland.group")
+require("hyprland.misc")
 
 -- One output, preferred mode, auto position and scale. Multi-monitor
 -- replaces this with one call per output.
@@ -12,23 +50,6 @@ hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" 
 
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
-
-hl.config({
-  general = {
-    gaps_in = 5,
-    gaps_out = 10,
-    border_size = 2,
-  },
-
-  -- Hyprland keeps the session locked when a lock client dies (the
-  -- protocol requires it), and with the upstream default refuses every
-  -- later lock request — which also crashes the requester. Allow a new
-  -- client to take over instead, which is both the sanctioned recovery
-  -- path and what makes the shell's restart-after-crash fix recoverable.
-  misc = {
-    allow_session_lock_restore = true,
-  },
-})
 
 -- Nothing is autostarted here: the session's services are systemd user
 -- units on graphical-session.target, which UWSM brings up.
