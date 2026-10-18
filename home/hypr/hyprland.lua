@@ -159,3 +159,7 @@ hl.bind("XF86AudioLowerVolume",
 --   * the interactive region picker — `qs`, Quickshell's CLI, which lives
 --     inside the shell package's own PATH. PRINT is unaffected: the
 --     fullscreen screenshot path uses grim, wl-copy and notify-send.
+
+-- Loaded last, as upstream intends: sunflake's overrides for options the dots
+-- do not expose as variables. See hypr-user.lua in the repo.
+require("hypr-user")
