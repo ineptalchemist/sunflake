@@ -18,6 +18,15 @@
     # service on that starts a second shell.
 
     settings = {
+      # `base` and `layers` are left at their defaults (0.85 and 0.4): they are
+      # tuned through the shell's own appearance controls, and `enabled` is the
+      # only thing that was flipped here.
+      appearance.transparency.enabled = true;
+
+      # An auto-hiding bar, shown while the pointer is over it (`showOnHover`
+      # defaults true). Reveals at `dragThreshold` pixels of movement.
+      bar.persistent = false;
+
       # Without this the shell opens its default `foot`, which is not installed
       # here — home/hyprland.nix binds ghostty as the terminal.
       general.apps.terminal = [ "ghostty" ];
