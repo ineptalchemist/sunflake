@@ -1,9 +1,16 @@
 ---
 name: sunflake-hyprland
-description: A map of Hyprland's Lua config tree — which file owns which setting, ours versus the Caelestia dots'. Read before editing home/hypr/.
+description: A map of the desktop layer — Hyprland's Lua config and the Caelestia shell's settings: which file or key owns which visual, ours versus the dots'. Read before editing home/hypr/ or home/caelestia.nix.
 ---
 
-# The compositor's config, file by file
+# The desktop layer
+
+Two programs draw what is on screen, and they read two different config
+surfaces. **Hyprland** draws the windows — outlines, corners, gaps, shadows,
+blur. The **Caelestia shell** draws everything over them: the bar, drawers,
+panels, notifications, OSD, lock screen, and the screen-edge band. Its settings
+are JSON generated from Nix, not Lua. Which surface owns a setting is the first
+question to answer.
 
 Hyprland's config here is **Lua in its own directory tree**, `home/hypr/`, deployed
 to `~/.config/hypr/`. It is *not* a `settings`/`extraConfig` block in Nix —
@@ -14,7 +21,7 @@ This is a **map**. The rules — who owns `~/.config/hypr/`, the order a change
 belongs in, the `hypr-lua` check, the traps that do not error — are in
 `sunflake-conventions`. Read those there, not here.
 
-## Ours vs. theirs
+## The Lua tree: ours vs. theirs
 
 Every file in `home/hypr/` is one of two things:
 
@@ -64,7 +71,7 @@ setting by the section name, not the file name:
 call; `utils/json.lua` is vendored rxi json.lua. Neither is a place to make
 settings changes.
 
-## Where a change belongs
+## Where a Hyprland change belongs
 
 Two questions, in order:
 
@@ -78,6 +85,93 @@ Two questions, in order:
 
 Neither file exists under `home/hypr/` — both deploy to `~/.config/caelestia/`,
 beside the CLI's own config, because that is where the entry looks for them.
+
+## The shell: `home/caelestia.nix`
+
+The shell's own configuration — the bar, drawers, dashboard, launcher,
+notifications, OSD, lock, sidebar, and the screen-edge band — is one Nix
+attribute set:
+
+```nix
+programs.caelestia.settings.<path> = <value>;
+```
+
+Upstream's home-manager module turns it into JSON at
+`~/.config/caelestia/shell.json`. This tree forces the file: the shell's own
+GUI would otherwise be a second writer, and a GUI save fails by design. The
+shell watches it and reloads live — a 50 ms debounce, retries for a
+half-written file, and explicit handling for the file being replaced. Home
+Manager deliberately does **not** restart the shell (`X-Restart-Triggers` is
+cleared in `home/caelestia.nix`); see *Applying a change* below.
+
+Only overrides belong in `settings`. Upstream's defaults are in the shell
+source, and the reason for each value this tree sets is in the comment above
+the key in `home/caelestia.nix`. That file is the source of truth for the
+values; this section is the map of which surface owns them.
+
+### Who draws what
+
+| what is on screen | drawn by | controlled by | live probe |
+| --- | --- | --- | --- |
+| window outline, focus ring | Hyprland | `general:border_size` ← `windowBorderSize` (`home/hypr/variables.lua`, the dots' 1) | `hyprctl getoption general:border_size` |
+| window corners | Hyprland | `decoration:rounding` ← `windowRounding` (the dots' 15; 8 in `home/hypr-vars.lua`) | `hyprctl getoption decoration:rounding` |
+| screen-edge band width, and the space it reserves | the shell | `border.thickness` in `settings` (unset → upstream's 10; floor 2) | `hyprctl monitors` (`reserved:`), `hyprctl layers` (`caelestia-border-exclusion`) |
+| screen-edge band corner and blend | the shell | `border.rounding` (8), `border.smoothing` (unset → upstream's 20) | visual; the layer is `caelestia-drawers` |
+| panels, cards, buttons corners | the shell | `appearance.rounding.scale` (0.4; a multiplier over the shell's token ladder, not a pixel value) | visual; not `decoration:rounding` |
+| bar hide and reveal | the shell | `bar.persistent` (false; `showOnHover` defaults true) | visual |
+| terminal the shell launches | the shell | `general.apps.terminal` (`[ "ghostty" ]`) | not a Hyprland keybind |
+| status icons | the shell | `bar.statusIcons` (the whole list; see below) | visual |
+
+The first two rows are Hyprland's. The third is the one that looks like "the
+border" and is not a window border. `windowBorderSize` is a dots variable; if
+it ever needs a new value, add it to `home/hypr-vars.lua` — never edit
+`variables.lua`.
+
+### Traps
+
+- **`border.*` is not the window border.** `border.thickness` is the shell's
+  screen-edge band, and it is also an exclusive zone on every edge: raising it
+  reserves screen space and moves windows. Hyprland's per-window outline is
+  `general:border_size`, fed by `windowBorderSize`. A past attempt set the
+  shell's band to 4 and then 18 expecting a bolder window outline; it only
+  changed the band's width and moved the windows.
+- **A key the shell does not know does nothing.** `settings` is
+  `attrsOf anything`, so a typo or an invented key evaluates and switches
+  cleanly; the shell logs `Unknown option <path>`, quarantines it, and carries
+  on. `border.color` is the cautionary example: it existed only under a local
+  patch, reverted in `a4fd726`. Check the key against the locked shell's schema
+  before adding it.
+- **Lists replace; they do not merge.** Elements parsed from `shell.json` have
+  no fallback, so `bar.statusIcons` must name every icon wanted, in order. Omit
+  one and it disappears from the bar; an id outside the bar's set renders
+  nothing. `general.apps.terminal` is a list for the same reason.
+- **The three roundings are independent.** `decoration:rounding` rounds
+  windows, `border.rounding` rounds the screen-edge band, and
+  `appearance.rounding.scale` multiplies the shell's internal token radii. The
+  first two are kept equal at 8 here; the third is 0.4.
+- **`border.thickness` is clamped.** Upstream's 10 is the default, the floor is
+  2 (`BorderConfig::minThickness`), and fullscreen animates the band to zero.
+  The band is painted inward from the screen edge, so a width past the
+  workspace gap reads as a frame under the windows rather than a bolder band.
+
+### Finding a setting
+
+Upstream's README has a **Configuring** section and an **Example
+configuration** that lists every option with its default. The headers in the
+shell source are the schema the running build actually uses — defaults, types
+and clamps (`plugin/src/Caelestia/Config/borderconfig.hpp`,
+`appearanceconfig.hpp`, `barconfig.hpp`, `generalconfig.hpp`, ...). Use the
+revision pinned in `flake.lock`'s `caelestia` input; the README is the readable
+list, the headers settle an edge case.
+
+### Applying a change
+
+A `shell.json` change is live: the shell watches the file and reloads. Home
+Manager clears the service's `X-Restart-Triggers` so a switch never restarts the
+shell inside the activation window — a restart while the session was locked has
+wedged the screen before, needing a forced power-off. Restart deliberately if
+the **package** changed: `SUPER + CTRL + SHIFT + R`, or log out and back in.
+Inside the sandbox there is no user systemd bus, so that is the human's action.
 
 ## Keybinds
 
@@ -108,6 +202,22 @@ key changes nothing.
 nix build .#checks.x86_64-linux.hypr-lua   # parses the tree, loads it, drives the gestures
 nix run .#home-manager -- switch --flake .#user@<host>   # on the host; the human runs this
 ```
+
+The compositor can also be probed live, from the sandbox too:
+
+```sh
+hyprctl getoption general:border_size    # 1
+hyprctl getoption decoration:rounding    # 8
+hyprctl monitors                         # reserved: 10 10 10 10
+hyprctl layers                           # caelestia-border-exclusion, caelestia-drawers
+```
+
+`hyprctl layers` is the shell-side probe: the four `caelestia-border-exclusion`
+surfaces are the exclusive zone `border.thickness` reserves, and
+`caelestia-drawers` paints the band. The sandbox cannot read the host's
+`~/.config/caelestia/shell.json` — its `$HOME` is not the host's home — so
+check the deployed JSON after a switch on the host:
+`grep border ~/.config/caelestia/shell.json`.
 
 `nix fmt` does not touch `.lua`. What the check cannot catch is a **dispatcher
 that does not exist** — the stub `hl` accepts anything, and a wrong API name in

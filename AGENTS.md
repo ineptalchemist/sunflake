@@ -18,6 +18,10 @@ a module.
   `scheme/current.lua`, which the caelestia CLI rewrites at runtime; the
   `sunflake-conventions` riglet has the ownership table and says where a change
   belongs.
+- `home/caelestia.nix` — the Caelestia shell's settings
+  (`programs.caelestia.settings` → `~/.config/caelestia/shell.json`) and its
+  screen-edge band. The `sunflake-hyprland` riglet says which parts of the
+  desktop the shell draws and which belong to Hyprland.
 - `modules/features/ricebuddy/` — the instantiation of `ricebuddy`
   (`github:ineptalchemist/ricebuddy`, a private repository): the bubblewrap
   sandbox the harness runs in, scoped to this repository (rig `sandbox-rig` in

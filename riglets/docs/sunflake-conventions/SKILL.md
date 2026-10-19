@@ -111,7 +111,7 @@ Home Manager's:
 | `~/.config/hypr/scheme/current.lua` | the **caelestia CLI**, on every scheme change |
 | `~/.config/hypr/.luarc.json` | the home-manager hyprland module |
 | `~/.config/caelestia/{hypr-vars,hypr-user}.lua` | Home Manager, from `home/` |
-| `~/.config/caelestia/shell.json` | Home Manager, `force`d; a GUI save fails, by design |
+| `~/.config/caelestia/shell.json` | Home Manager, from `programs.caelestia.settings` in `home/caelestia.nix`; `force`d, so a GUI save fails, by design |
 
 - **Never ship `scheme/current.lua` and never `force` it.** The CLI replaces the
   file at runtime; a store link there would be clobbered, then reverted by the
@@ -170,6 +170,13 @@ which is also what picks up a `current.lua` the CLI rewrote.
   file. The other writers in this tree are the caelestia CLI
   (`scheme/current.lua`) and the shell's settings GUI (`shell.json`). The
   failure surfaces on the next reload or switch, not at evaluation.
+- **A Caelestia setting the shell does not know is accepted by Nix and ignored
+  at runtime.** `programs.caelestia.settings` is `attrsOf anything`, so a typo
+  or an invented key evaluates and switches cleanly; the shell logs
+  `Unknown option <path>`, quarantines it, and changes nothing. Lists are the
+  same shape of trap: they replace, so a partial `bar.statusIcons` drops the
+  icons it does not name. `sunflake-hyprland` has the map and the schema
+  pointers.
 - **Only `portable` has booted.** Its hardware config is regenerated and the
   laptop runs this tree; `tower` and `server` still carry the placeholder, so on
   those two runtime behaviour is unverified. Where a live machine exists, prefer

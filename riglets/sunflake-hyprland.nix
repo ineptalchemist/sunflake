@@ -1,4 +1,4 @@
-# Riglet: the compositor's Lua config — a map of it.
+# Riglet: the desktop layer — a map of it.
 #
 # Deliberately narrow, and deliberately not a sourcebook of rules. The
 # sunflake-conventions riglet already owns: the `~/.config/hypr/` ownership
@@ -6,10 +6,12 @@
 # a marked delta), the `hypr-lua` check, and every trap that does not error.
 # Repeating any of it here would be a second copy to keep in sync.
 #
-# What was missing is the *shape of the tree*. `sunflake-conventions` lists
-# `hypr/` as one line; nothing said which of the twelve Lua files owns which
-# setting, and half of them are upstream's, kept verbatim for re-syncs. So:
-# one line per file, and the two questions that decide where an edit goes.
+# What was missing is the *shape of the desktop*. `sunflake-conventions` lists
+# `hypr/` as one line and `shell.json` as one row; nothing said which of the
+# twelve Lua files owns which setting, or that the Caelestia shell's `border`
+# is a screen-edge band and an exclusive zone rather than a window border. So:
+# one line per Lua file, one row per visual for the shell's settings, and the
+# questions that decide which surface an edit belongs to.
 #
 # No tools. This is a map, not a toolbelt — `hyprctl` is already on the
 # sandbox's PATH (modules/features/ricebuddy) and `statix`/`deadnix` come from
@@ -19,11 +21,11 @@ self:
 {
   config.riglets.sunflake-hyprland = {
     meta = {
-      description = "Map of Hyprland's Lua config: which file owns which setting, and whether it is ours or the Caelestia dots'";
+      description = "Map of the desktop layer: Hyprland's Lua config and the Caelestia shell's settings — which file or key owns which visual, and ours versus upstream";
       intent = "sourcebook";
       disclosure = lib.mkDefault "lazy";
       status = "stable";
-      version = "0.1.0";
+      version = "0.2.0";
       keywords = [
         "hyprland"
         "lua"
@@ -32,9 +34,16 @@ self:
         "keybind"
         "config"
         "desktop"
+        "settings"
+        "shell.json"
+        "border"
+        "bar"
+        "appearance"
       ];
       whenToUse = [
         "changing the compositor's config"
+        "changing the shell's border, bar, appearance or built-in apps"
+        "a visual change did nothing, or changed the wrong layer"
         "adding or moving a keybind, window rule or layer rule"
         "a setting looks like it should be there and is not"
         "an edit to home/hypr/ and you need to know which file owns it"
