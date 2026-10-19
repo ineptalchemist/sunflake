@@ -56,7 +56,7 @@
       # `thickness` (10) and `smoothing` (20) are left alone: `smoothing` is the
       # blob blend that keeps the border meeting the bar and the drawers cleanly,
       # which is still doing work at a small radius.
-      border.rounding = 6;
+      border.rounding = 8;
 
       # Without this the shell opens its default `foot`, which is not installed
       # here — home/hyprland.nix binds ghostty as the terminal.

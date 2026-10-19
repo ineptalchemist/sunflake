@@ -21,7 +21,7 @@ print("config loaded")
 local vars = require("variables")
 assert(vars.sleepGestureCmd == "systemctl suspend", "sleepGestureCmd override not applied")
 assert(vars.cursorTheme == "Adwaita", "cursorTheme override not applied")
-assert(vars.windowRounding == 6, "windowRounding override not applied")
+assert(vars.windowRounding == 8, "windowRounding override not applied")
 print("hypr-vars applied")
 
 local smooth, alpha = false, false
