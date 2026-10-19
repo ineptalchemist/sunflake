@@ -10,8 +10,9 @@ a module.
   the Deferred list (what is deliberately absent, and why).
 - `riglets/` and `rigup.toml` — a [rigup](https://github.com/YPares/rigup.nix)
   rig. Launching `opencode` on a sunflake host already runs with these riglets as
-  context, so the detail is not repeated here: `sunflake-conventions` carries this
-  tree's rules and the check loop, and `sunflake-install` carries the install
+  context, so the detail is not repeated here: `sunflake-architecture` carries the
+  declaration model (system vs home vs Flatpak), `sunflake-conventions` carries
+  this tree's rules and the check loop, and `sunflake-install` carries the install
   sequence. Read them before changing anything.
 - `home/hypr/` + `home/hypr-vars.lua` / `home/hypr-user.lua` — the compositor's
   Lua config and its overrides. `~/.config/hypr/` belongs to Home Manager except

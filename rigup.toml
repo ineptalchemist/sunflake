@@ -7,6 +7,7 @@ self = [
   "nixos-operations",
   "opencode",
   "mcp-nixos",
+  "sunflake-architecture",
   "sunflake-conventions",
   "sunflake-hyprland",
   "sunflake-install",
