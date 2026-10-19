@@ -30,9 +30,9 @@
       # Ricebuddy: the harness in a bubblewrap sandbox, scoped to this repo.
       self.nixosModules.ricebuddy
 
-      # The Proton apps' system side: NetworkManager's OpenVPN plugin and the
-      # reverse-path setting the VPN's routing needs (user packages:
-      # home/proton.nix).
+      # The Proton VPN's system side: NetworkManager's OpenVPN plugin and the
+      # reverse-path setting its routing needs (the app itself is a Flatpak,
+      # declared in modules/features/flatpak).
       self.nixosModules.proton
 
       # Flatpak apps (declared in modules/features/flatpak), system-wide. A

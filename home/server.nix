@@ -1,6 +1,6 @@
 # Home config for `server` only. No graphical half: `home/common.nix`,
-# `home/hyprland.nix`, `home/caelestia.nix`, `home/browser.nix` and
-# `home/proton.nix` are all imported by the graphical hosts instead.
+# `home/hyprland.nix`, `home/caelestia.nix` and `home/browser.nix` are all
+# imported by the graphical hosts instead.
 #
 # The server is not exclusively root's shell box — it gets `home/shell.nix`
 # like the laptops, via the `user@server` entry in modules/home-manager.nix.

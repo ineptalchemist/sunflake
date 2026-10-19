@@ -28,7 +28,24 @@
       # nixpkgs has no package for it, or when it must track upstream releases.
       # Apps installed by hand are left alone (`uninstallUnmanaged` defaults
       # false), so this can still be used as a package manager directly.
-      packages = [ ];
+      #
+      # The three Proton apps are the first entries because `nixos-26.05` does
+      # not carry their releases: at the 2026-10-15 pin it had Pass 1.36.1
+      # against 1.42.0, Mail 1.13.0 against 1.15.1 and VPN 4.15.3 against
+      # 4.18.7. Mail and Pass are self-contained Electron apps; the VPN is a GTK
+      # app whose only system-side need is NetworkManager, which
+      # modules/features/proton supplies. That is what makes Flatpak's sandbox a
+      # good fit.
+      #
+      # Caveat: these are Flathub community builds, not Flathub-verified, and
+      # the VPN listing says outright that it is not an official Proton app.
+      # Flathub is their update channel — the weekly timer below — not this
+      # repository.
+      packages = [
+        "me.proton.Mail"
+        "me.proton.Pass"
+        "com.protonvpn.www"
+      ];
 
       # A rebuild installs what is missing, but never upgrades. Upgrading at
       # activation would make `nixos-rebuild switch` network-dependent and
@@ -56,17 +73,30 @@
       #
       # GTK/Qt colour parity is deliberately not attempted: the shell's
       # gtk.css and qtengine do not cross the sandbox boundary.
-      overrides.settings.global = {
-        Context.sockets = [
-          "wayland"
-          "!x11"
-          "!fallback-x11"
-        ];
-        Environment = {
-          XCURSOR_THEME = "BreezeX-RosePine-Linux";
-          XCURSOR_SIZE = "24";
-          XCURSOR_PATH = "/run/host/user-share/icons:/run/host/share/icons";
+      overrides.settings = {
+        global = {
+          Context.sockets = [
+            "wayland"
+            "!x11"
+            "!fallback-x11"
+          ];
+          Environment = {
+            XCURSOR_THEME = "BreezeX-RosePine-Linux";
+            XCURSOR_SIZE = "24";
+            XCURSOR_PATH = "/run/host/user-share/icons:/run/host/share/icons";
+          };
         };
+
+        # Proton Pass is the one exception to the Wayland-only rule: its
+        # manifest asks for the X11 socket for arboard, the clipboard library,
+        # even though Electron renders on Wayland. Without it, copying
+        # credentials fails. App overrides win over `global` in flatpak's
+        # permission merge, so this re-adds x11 for Pass alone — Mail and the
+        # VPN do not get it.
+        "me.proton.Pass".Context.sockets = [
+          "wayland"
+          "x11"
+        ];
       };
     };
 

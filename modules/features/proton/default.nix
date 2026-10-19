@@ -1,12 +1,11 @@
-# What the Proton apps need from the system — all of it for the VPN: Mail and
-# Pass are self-contained besides the session plumbing every graphical host
-# already has.
+# What the Proton VPN needs from the system. Mail and Pass are self-contained
+# Flatpaks besides the session plumbing every graphical host already has.
 #
-# Proton VPN's GTK app (`proton-vpn`, installed in home/proton.nix) is the
-# "local agent" build. A Rust agent inside the app negotiates the tunnel and
-# drives NetworkManager, so there is no system daemon and nothing to enable —
-# but two things have to be right or a connection fails in ways that do not
-# name their cause.
+# Proton VPN's GTK app (`com.protonvpn.www`, declared in
+# modules/features/flatpak) is the "local agent" build. A Rust agent inside the
+# app negotiates the tunnel and drives NetworkManager, so there is no system
+# daemon and nothing to enable — but two things have to be right or a
+# connection fails in ways that do not name their cause.
 { ... }: {
   flake.nixosModules.proton = { pkgs, ... }: {
     key = "sunflake:proton";
@@ -15,9 +14,10 @@
     # ships the plugin: `enableDefaultPlugins` was removed and this list
     # defaults to empty, so the connection fails with a bare "an unexpected
     # error occurred". The app that needs it cannot declare it — a plugin has to
-    # be in NM's own plugin directory — which is why this is here and not in
-    # home/proton.nix. WireGuard needs no plugin: its support is compiled into
-    # NetworkManager and its kernel module is in-tree.
+    # be in NM's own plugin directory, which a Flatpak cannot write — which is
+    # why this is here and not in the app's own declaration. WireGuard needs no
+    # plugin: its support is compiled into NetworkManager and its kernel module
+    # is in-tree.
     networking.networkmanager.plugins = [ pkgs.networkmanager-openvpn ];
 
     # Packets arriving on the tunnel come from addresses the default route would

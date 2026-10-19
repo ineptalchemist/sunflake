@@ -38,7 +38,7 @@ modules/
     opencode/                 the harness, launched with the rig as context
     rebuild/                  `rebuild` — the two switches, plus launcher entries
     ricebuddy/                instantiation of the sandbox flake input
-    proton/                   the Proton apps' system side (VPN: NM plugin, rp_filter)
+    proton/                   the Proton VPN's system side (NM plugin, rp_filter)
     flatpak/                  declared Flatpak apps + weekly auto-update (desktop hosts)
   hosts/<host>/
     default.nix               the `flake.nixosConfigurations.<host>` output
@@ -47,7 +47,7 @@ modules/
   checks/                     flake checks for what a build cannot observe
     hypr-lua/                 parses and loads the compositor's tree, drives the gestures
 home/                         standalone home-manager configs (NOT under modules/)
-  common.nix  shell.nix  hyprland.nix  caelestia.nix  browser.nix  proton.nix
+  common.nix  shell.nix  hyprland.nix  caelestia.nix  browser.nix
   tower.nix  portable.nix  server.nix
   hypr/                       the compositor's Lua config tree — deployed to ~/.config/hypr/
   hypr-vars.lua hypr-user.lua the compositor overrides — deployed to ~/.config/caelestia/
@@ -264,16 +264,22 @@ sandboxed builds):
   `mod + B` to launch it. It is **not in nixpkgs** (PR #363992 is unmerged), so it
   comes from a third-party flake input; `nix flake update zen-browser` is how it
   updates, since a store path cannot update itself.
-- **The Proton apps are on `tower` and `portable`** — Mail (`protonmail-desktop`,
-  upstream's Electron build, which does Mail and Calendar), Pass (`proton-pass`)
-  and VPN (`proton-vpn`, binary `protonvpn-app`) — as user packages in
-  `home/proton.nix`, with the system side in `modules/features/proton`: the
-  NetworkManager OpenVPN plugin, which NM no longer ships, and
-  `checkReversePath = "loose"`, without which the tunnel reports success and
-  routes nothing. The VPN is the local-agent build, so there is no daemon to
-  run, and the `networkmanager` group its kill-switch connection needs (NixOS's
-  own NM module grants those polkit actions to that group) was already on both
-  hosts. None of the three is unfree.
+- **The three Proton apps are on `tower` and `portable` as Flatpaks** — Mail
+  (`me.proton.Mail`, Electron, Mail and Calendar), Pass (`me.proton.Pass`) and
+  VPN (`com.protonvpn.www`, binary `protonvpn-app`) — declared in
+  `modules/features/flatpak` because `nixos-26.05` does not carry their
+  releases: at the 2026-10-15 pin it had Mail 1.13.0 against 1.14.0, Pass
+  1.36.1 against 1.42.0 and VPN 4.15.3 against 4.18.7, and they update faster
+  than a rebuild. They are Flathub **community** builds, not Flathub-verified;
+  the VPN listing says outright that it is not an official Proton app. The
+  system side stays in `modules/features/proton`: the NetworkManager OpenVPN
+  plugin, which NM no longer ships, and `checkReversePath = "loose"`, without
+  which the tunnel reports success and routes nothing. The VPN is the
+  local-agent build, so there is no daemon to run, and the `networkmanager`
+  group its kill-switch connection needs (NixOS's own NM module grants those
+  polkit actions to that group) was already on both hosts. The browser extension
+  stays pinned separately in `home/browser.nix`; it and the desktop app are
+  separate releases.
 - **Zen has run on `portable`** (2026-10-17), not merely built: the profile was
   created, and all four extensions are registered in `extensions.json` with
   `"active":true` and `"userDisabled":false` — so the packed, signed XPIs at the
@@ -300,10 +306,11 @@ sandboxed builds):
 - **Flatpak is a declared second package manager on the desktop hosts**
   (2026-10-19; builds only, not yet run): `modules/features/flatpak` enables
   `services.flatpak` system-wide and imports `nix-flatpak` (pinned at v0.8.0)
-  for the app list, the Flathub remote and the global overrides. The list starts
-  empty on purpose — an app earns a place there when nixpkgs has no package for
-  it, or when it must track upstream releases; anything else stays a Nix package
-  or a flake input. A weekly systemd timer updates the whole installation,
+  for the app list, the Flathub remote and the global overrides. The list holds
+  the three Proton apps and starts from there — an app earns a place when
+  nixpkgs has no package for it, or when it must track upstream releases;
+  anything else stays a Nix package or a flake input. A weekly systemd timer
+  updates the whole installation,
   including apps installed by hand; `uninstallUnmanaged` stays false so those
   survive a rebuild. Only `tower` and `portable` import it.
 - **Only `portable` has booted.** Its hardware config is regenerated and the
@@ -351,8 +358,10 @@ Chosen rather than blocked:
   app's previous **version**. `uninstallUnmanaged` stays false, so the declared
   list is a floor rather than the whole installation; a weekly timer updates
   everything, hand-installed apps included. Only the cursor theme crosses the
-  sandbox boundary — the shell's GTK/Qt colours do not, and an app without
-  Wayland support needs a per-app `Context.sockets = [ "x11" ]` override.
+  sandbox boundary — the shell's GTK/Qt colours do not. The global override is
+  Wayland-only; an app without Wayland support needs a per-app
+  `Context.sockets = [ "x11" ]` override, and Pass already has one because its
+  clipboard library asks for X11 even under Wayland.
 - **No `patch`, `make`, `rsync` or `nixos-rebuild` inside the sandbox** — the
   toolbelt in `riglets/sandbox.nix` is deliberately short, and the sandbox cannot
   activate a system anyway: its check loop is `nix build` / `nix flake check`.
