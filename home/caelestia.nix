@@ -25,16 +25,17 @@
 
       # The corner radius of the shell's own elements — panels, cards, buttons.
       # A multiplier, not a pixel value: it scales a ladder of tokens
-      # (4, 8, 12, 16, 20, 28, 32, 48), so 0.5 halves every step and lands
-      # the smallest at 2px. Independent of `border.rounding` below, which is
-      # the window's own curve.
+      # (4, 8, 12, 16, 20, 28, 32, 48), so 0.4 lands the steps at 1.6, 3.2,
+      # 4.8px and up. Independent of `border.rounding` below: the two go
+      # opposite ways here — the shell's own elements squarer, the window's
+      # curve rounder.
       #
       # One step of this ladder is unreachable: `full` is INT_MAX (what "pill
       # shaped" means) and `AppearanceRounding::full()` returns it unscaled, so
       # fully-rounded things — the status icons container among them — stay
       # perfectly round at any scale. That is the one thing `scale` cannot
       # sharpen.
-      appearance.rounding.scale = 0.5;
+      appearance.rounding.scale = 0.4;
 
       # An auto-hiding bar, shown while the pointer is over it (`showOnHover`
       # defaults true). Reveals at `dragThreshold` pixels of movement.
@@ -55,7 +56,7 @@
       # `thickness` (10) and `smoothing` (20) are left alone: `smoothing` is the
       # blob blend that keeps the border meeting the bar and the drawers cleanly,
       # which is still doing work at a small radius.
-      border.rounding = 4;
+      border.rounding = 6;
 
       # Without this the shell opens its default `foot`, which is not installed
       # here — home/hyprland.nix binds ghostty as the terminal.
