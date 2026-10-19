@@ -83,12 +83,24 @@ beside the CLI's own config, because that is where the entry looks for them.
 
 All in `hyprland.lua`, near the bottom, `mod = "SUPER"`. The `caelestia:*` names
 are the **shell's** global shortcuts — its key names are ours, the shortcut names
-are upstream's. Anything a bind launches by command must also be in
-`home.packages` (`home/hyprland.nix`): a keybind runs in the user's environment,
-not the shell's wrapped PATH.
+are upstream's.
 
-`variables.lua` also carries a `kb*` table of the dots' own bindings — mostly
-unused here. The binds actually in force are the literal ones in the entry.
+A bind runs in the user's environment, not the shell's wrapped PATH, so whatever
+it launches must be on the user's PATH. Three different places supply that, and
+picking the wrong one gives a bind that silently does nothing:
+
+| command | supplied by |
+| --- | --- |
+| `ghostty`, `fuzzel`, `grim`, `slurp`, `swappy`, `hyprpicker`, `libnotify` | `home.packages` — `home/hyprland.nix` |
+| `zen-beta` | `programs.zen-browser` — `home/browser.nix` |
+| `caelestia` | `programs.caelestia.cli.enable` — `home/caelestia.nix`; without it every screenshot/clipboard/emoji bind fails with "command not found" |
+
+`pkill`, `systemctl` and `wpctl` are system-side or already on PATH.
+
+**Ignore the `kb*` table** in `variables.lua`. It holds 67 of the dots' own
+bindings and *none* of them are read here — the binds actually in force are the
+literal ones in the entry. It looks authoritative and is not; changing a `kb*`
+key changes nothing.
 
 ## Checking a change
 
