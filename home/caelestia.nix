@@ -109,7 +109,23 @@
 
       # Without this the shell opens its default `foot`, which is not installed
       # here — home/hyprland.nix binds ghostty as the terminal.
-      general.apps.terminal = [ "ghostty" ];
+      #
+      # `-e` is load-bearing, and its absence fails only at runtime. The shell
+      # does not run a `Terminal=true` entry's command itself; it builds
+      #   [...terminal, <shellDir>/assets/wrap_term_launch.sh, ...entry.command]
+      # and hands that to the terminal. foot, the upstream default, takes a
+      # command positionally; ghostty does not. Every argument that is not
+      # `--key=value`, `+action` or `-e <cmd>` is read as a command-line
+      # *config field* and reported as a diagnostic — so plain `["ghostty"]`
+      # turns the launch into `ghostty <script> yazi`, which answers
+      #   cli:1:<script>: invalid field
+      #   cli:2:yazi: invalid field
+      # and opens no window. This is also the calculator entry's path, which
+      # appends `fish -C …` the same way.
+      general.apps.terminal = [
+        "ghostty"
+        "-e"
+      ];
 
       # A Nix list REPLACES the shell's default list rather than merging into
       # it: the loader deletes every element and rebuilds from the array, and
