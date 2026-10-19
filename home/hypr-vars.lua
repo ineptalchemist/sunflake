@@ -16,9 +16,8 @@ return {
   -- dots' `cursorSize = 24` is left as it is rather than overridden.
   cursorTheme = "BreezeX-RosePine-Linux",
 
-  -- The dots round window corners at 15px; the shell draws the border around
-  -- every window at `border.rounding = 8` (home/caelestia.nix), so a window's
-  -- own curve has to match or the border's corners do not sit on the window's.
-  -- Change one, change the other.
+  -- The dots round window corners at 15px; the shell's screen-edge frame is
+  -- rounded to the same 8 (`border.rounding` in home/caelestia.nix), so the two
+  -- carry one curve. Change one, change the other.
   windowRounding = 8,
 }

@@ -1,15 +1,6 @@
 # Caelestia, the desktop shell (Quickshell/QML), run inside the Hyprland
 # session. Its module comes from upstream's flake, not nixpkgs — see flake.nix.
-# `borderColourShell` is upstream's `with-cli` package with the two border
-# patches applied — see modules/home-manager.nix, which builds it and passes
-# it in through extraSpecialArgs.
-{
-  config,
-  lib,
-  borderColourShell,
-  ...
-}:
-{
+{ config, lib, ... }: {
   programs.caelestia = {
     enable = true;
 
@@ -18,18 +9,13 @@
     # package only puts the CLI on the shell's own wrapped PATH.
     cli.enable = true;
 
+    # `package` left at upstream's default (a Quickshell source build).
+    # `systemd.enable` left on, targeting graphical-session.target.
+    #
     # Two things not to do: set `settings`/`extraConfig` *and* use the shell's
     # settings GUI (both write shell.json), or add the wiki's
     # `hl.on("hyprland.start", exec_cmd("caelestia shell -d"))` — with the
     # service on that starts a second shell.
-    package = borderColourShell;
-
-    # `package` has to be set explicitly, not left at upstream's default. That
-    # default is `self.packages.<system>.with-cli` — built from *their* flake's
-    # pkgs, so it never sees our patches and `border.color` below would be an
-    # unknown key the shell silently drops. `borderColourShell` is that same
-    # package with overlays/caelestia-border-color.nix applied, built in
-    # modules/home-manager.nix.
 
     settings = {
       # `base` and `layers` are left at their defaults (0.85 and 0.4): they are
@@ -55,7 +41,7 @@
       # defaults true). Reveals at `dragThreshold` pixels of movement.
       bar.persistent = false;
 
-      # The corner radius of the border drawn around every window, in pixels —
+      # The corner radius of the screen-edge border, in pixels —
       # upstream's 25 is a pronounced curve. Drawn by the `drawers` layer as a
       # blob-inverted rect, and animated to zero while a window is fullscreen,
       # so this is the screen-edge radius, not a panel's.
@@ -63,9 +49,8 @@
       # This is NOT `appearance.rounding.scale`, which rounds the shell's own
       # panels and cards instead — a separate axis, set above.
       #
-      # It does have to track Hyprland's `windowRounding` (home/hypr-vars.lua):
-      # the border is drawn around the window's edge, so the two curves have to
-      # agree or the border's corners sit apart from the window's.
+      # It is kept equal to Hyprland's `windowRounding` (home/hypr-vars.lua) so
+      # the frame and the windows carry one curve; change one, change the other.
       #
       # `thickness` is the border's width in px. It is not paint-only:
       # `drawers/Regions.qml` insets the drawer's layer-shell input mask by
@@ -78,39 +63,12 @@
       # reserves it as an exclusive zone), not hugging the window, so its
       # visible width is capped by `gaps_workspaces` (20, in
       # home/hypr/variables.lua) — raise this past that and the band slides
-      # under the window rather than getting bolder. 18 sits just under the cap,
-      # leaving ~2px of wallpaper as a hairline between band and window.
+      # under the window rather than getting bolder.
       #
       # `smoothing` (20) is left alone: it is the blob blend that keeps the
       # border meeting the bar and the drawers cleanly, which is still doing
       # work at a small radius.
-      # The colour the border is painted with, as a scheme TOKEN NAME, not a
-      # hex. This key does not exist upstream: it comes from
-      # overlays/caelestia-border-color.nix.
-      #
-      # Upstream paints the border with `m3surface`, which on a `dynamic`
-      # scheme comes out as the same near-black as the background — the border
-      # is then invisible over a dark wallpaper at any width, which is what
-      # "very thin or not showing up" turned out to be.
-      #
-      # Naming a token rather than a hex is what makes it follow the scheme:
-      # the value is looked up in the palette at paint time, so a wallpaper
-      # change re-tints the border along with everything else. A hex here
-      # would freeze one wallpaper's colour into the repo and go stale on the
-      # next scheme change.
-      #
-      # `m3outline` is Material's own outline role and the one token intended
-      # to contrast with the surface, so it stays sensible as the wallpaper
-      # moves lighter or darker. On the dark `dynamic` scheme it resolves to a
-      # mid-tone warm grey (#847172), which reads against a dark wallpaper.
-      # Lighter alternatives, if you want it louder: `m3onSurfaceVariant`.
-      # A name that does not resolve falls back to upstream behaviour rather
-      # than painting a transparent border, so a typo cannot look like the bug.
-      border = {
-        color = "m3outline";
-        thickness = 18;
-        rounding = 8;
-      };
+      border.rounding = 8;
 
       # Without this the shell opens its default `foot`, which is not installed
       # here — home/hyprland.nix binds ghostty as the terminal.

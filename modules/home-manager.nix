@@ -12,27 +12,7 @@
 # Caelestia's module is only available from their flake (nixpkgs carries the
 # package on nixos-unstable, never the module), so it is imported from
 # `inputs.caelestia` for the graphical hosts.
-{ inputs, ... }:
-# The shell has no border colour key upstream, and the colour it paints with is
-# invisible on a dynamic scheme. This wraps their `with-cli` package with
-# overlays/caelestia-border-color.nix, which does the `overrideAttrs` itself —
-# so the package is imported here, not handed to an `overrideAttrs` twice.
-#
-# Applied here rather than per host because the shell is a *user* package: it is
-# reached through programs.caelestia in home/caelestia.nix and no system module
-# builds it.
-#
-# A `let` binding, not a sibling attribute of the module: flake-parts reads
-# every top-level attribute here as its own flake output, so a binding beside
-# `flake` is not in scope below and fails with "undefined variable".
-let
-  system = inputs.nixpkgs.legacyPackages.x86_64-linux.stdenv.hostPlatform.system;
-
-  borderColourShell =
-    import ./../overlays/caelestia-border-color.nix
-      inputs.caelestia.packages.${system}.with-cli;
-in
-{
+{ inputs, ... }: {
   flake.homeConfigurations = {
     "user@tower" = inputs.home-manager.lib.homeManagerConfiguration {
       pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
@@ -45,9 +25,7 @@ in
         ../home/proton.nix
         ../home/tower.nix
       ];
-      extraSpecialArgs = {
-        inherit inputs borderColourShell;
-      };
+      extraSpecialArgs = { inherit inputs; };
     };
 
     "user@portable" = inputs.home-manager.lib.homeManagerConfiguration {
@@ -61,9 +39,7 @@ in
         ../home/proton.nix
         ../home/portable.nix
       ];
-      extraSpecialArgs = {
-        inherit inputs borderColourShell;
-      };
+      extraSpecialArgs = { inherit inputs; };
     };
   };
 
