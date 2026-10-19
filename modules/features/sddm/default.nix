@@ -33,8 +33,34 @@
       # out and will break loudly if the package moves its layout.
       theme = "${pkgs.catppuccin-sddm-corners}/share/sddm/themes/catppuccin-sddm-corners";
 
-      # Two things this theme asks for that the system does not have, both
-      # cosmetic and both left to fontconfig/SDDM to fall back on:
+      # Without this the greeter never renders at all, and nothing says why. The
+      # theme's three components import `Qt5Compat.GraphicalEffects`, and the
+      # greeter's QML import path carries only what is named here — Qt
+      # Declarative always, Qt Wayland because of `wayland.enable` above. So the
+      # import fails and SDDM drops the theme for its embedded one, silently:
+      #
+      #   components/PowerPanel.qml:3:1: module "Qt5Compat.GraphicalEffects" is not installed
+      #   Main.qml:45:9: Type LoginPanel unavailable
+      #   Fallback to embedded theme
+      #
+      # The theme package itself lists `qt5compat` in `propagatedBuildInputs`,
+      # which is not a thing SDDM reads: this option is the only path from a
+      # package to the greeter's `NIXPKGS_QT6_QML_IMPORT_PATH`, and it writes
+      # into both `sddm` and `sddm-greeter-qt6`.
+      #
+      # Verified before this line existed, and it is the kind of check that
+      # survives a theme upgrade — `qmllint` against the greeter's QML path:
+      #
+      #   -I <qtdeclarative>/lib/qt-6/qml                     -> Failed to import Qt5Compat.GraphicalEffects
+      #   -I <qtdeclarative>/lib/qt-6/qml -I <qt5compat>/…     -> clean
+      #
+      # What it does *not* prove is that the theme looks right. Import resolution
+      # is not rendering; the font and the corner radius below still fall back,
+      # and only a real login shows that.
+      extraPackages = [ pkgs.qt6.qt5compat ];
+
+      # The remaining two things this theme asks for that the system does not
+      # have, both cosmetic and both left to fontconfig/SDDM to fall back on:
       #   * `Font="Liga SFMono Nerd Font"` — that font is no longer in nixpkgs
       #     (removed with the whole `liga-sfmono` family). The monospace face
       #     here is `nerd-fonts.jetbrains-mono`; only the date, the time and the
@@ -61,9 +87,26 @@
     # Logging into the bare entry yields a working Hyprland with no bar, no
     # launcher and no polkit prompts, and nothing errors to say so.
     #
-    # Carried over verbatim from the greetd module this replaces. Not worked
-    # around: nixpkgs generates both entries and offers no option to drop the
-    # bare one, so hiding it would mean deleting a file out of the system path
-    # at activation — a worse trade than naming the entry here once.
+    # The two are told apart by name, and the names come from `Name`, not from
+    # `DesktopNames` — SDDM's `Session::displayName()` reads the former, and the
+    # latter is what it matches against `XDG_CURRENT_DESKTOP`. So the greeter
+    # shows "Hyprland" and "Hyprland (uwsm-managed)", and the choice above is
+    # actually offered rather than being two identical rows.
+    #
+    # Both files come from the *hyprland package*, not from nixpkgs. Its module
+    # and the Hyprland wiki both say `withUWSM` generates `hyprland-uwsm.desktop`,
+    # and in nixpkgs 26.05 it does not: the option only sets
+    # `programs.uwsm.enable`, and `programs.uwsm.waylandCompositors` — the
+    # suboption its desktop-entry generator reads — stays empty. Nothing in the
+    # store is produced by that generator.
+    #
+    # Worth knowing before "fixing" it by populating `waylandCompositors`:
+    # nixpkgs would then write a file at the same relative path the hyprland
+    # package already occupies, and a profile symlink tree holds one.
+    #
+    # Carried over from the greetd module this replaces. Not worked around:
+    # nixpkgs offers no option to drop the bare entry, so hiding it would mean
+    # editing a file out of the system path at activation — a worse trade than
+    # naming the entry here once.
   };
 }
