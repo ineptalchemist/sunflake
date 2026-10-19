@@ -44,12 +44,52 @@ let
   '';
 in
 {
+  # The terminal's own config, which it otherwise would not have at all — it is
+  # the one GUI app in this layer that carries no settings of our own, so it ran
+  # on ghostty's defaults and the compositor could only draw its ring around a
+  # window whose content was not centred in it.
+  #
+  # `window-padding-balance` is the fix, and its default is the reason the ring
+  # looked off: the cell grid very rarely divides the window exactly, and with
+  # balance off ghostty anchors the top-left cell to the edge and piles all of
+  # the leftover on the right and bottom — measured on the first ghostty window
+  # this file was written against, a 4-device-px margin at the top against 10 on
+  # the right and 16 at the bottom. Hyprland centres its 1px ring on the *window
+  # box*, so the content sat up-left inside it.
+  #
+  # `5`, not ghostty's default `2`: padding is in points, so the compositor's
+  # 1.6 scale multiplies it into device pixels — 2 lands on 3.2, which is a
+  # margin straddling two pixels, and 5 lands on 8 exactly. The arithmetic is
+  # the same as in home/hypr-vars.lua, which records it in full. Ghostty has no
+  # fractional padding: the value is an integer of points.
+  programs.ghostty = {
+    enable = true;
+
+    # No `~/.config/systemd/user/app-com.mitchellh.ghostty.service`: the
+    # module's systemd integration is a startup-speed feature, and this tree
+    # accounts for every unit it ships (the shell's is the only one behind the
+    # lock screen). Ghostty runs fine without it.
+    systemd.enable = false;
+
+    # The module would otherwise also register ghostty's syntax with bat —
+    # a change to another application's config, for a nicety nobody asked for.
+    installBatSyntax = false;
+
+    settings = {
+      window-padding-x = 5;
+      window-padding-y = 5;
+      window-padding-balance = true;
+    };
+  };
+
   # The terminal, plus the tools Caelestia's CLI shells out to. The package
   # wraps its *own* PATH, and a keybind runs in the user's environment — so
   # anything the CLI calls has to be here. gpu-screen-recorder is deliberately
   # absent: only `caelestia record` needs it.
+  #
+  # ghostty is not listed: `programs.ghostty.enable` above supplies it, and the
+  # package has exactly one owner.
   home.packages = with pkgs; [
-    ghostty
     fuzzel # clipboard and emoji pickers
     grim
     slurp

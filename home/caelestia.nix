@@ -62,17 +62,22 @@
 
       # The corner radius of the shell's own elements — panels, cards, buttons.
       # A multiplier, not a pixel value: it scales a ladder of tokens
-      # (4, 8, 12, 16, 20, 28, 32, 48), so 0.4 lands the steps at 1.6, 3.2,
-      # 4.8px and up. Independent of `border.rounding` below: the two go
-      # opposite ways here — the shell's own elements squarer, the window's
-      # curve rounder.
+      # (4, 8, 12, 16, 20, 28, 32, 48). This panel runs at scale 1.6, so a token
+      # lands on whole device pixels only when the multiplier is a multiple of
+      # 1/6.4 (= 1 / (scale × 4), the 4 being the ladder's step): 0.46875 is
+      # 3/6.4, which puts the steps at 3, 6, 9, 12, 15, 21, 24 and 36 device
+      # pixels. 0.4 — what this used to be — put them at 2.56 and up, every one
+      # of them between pixels; 0.3125 (2/6.4) is the other exact choice, and
+      # squarer: 2, 4, 6, 8, 10, 14, 16, 24. Independent of `border.rounding`
+      # below: the two go opposite ways here — the shell's own elements
+      # squarer, the window's curve rounder.
       #
       # One step of this ladder is unreachable: `full` is INT_MAX (what "pill
       # shaped" means) and `AppearanceRounding::full()` returns it unscaled, so
       # fully-rounded things — the status icons container among them — stay
       # perfectly round at any scale. That is the one thing `scale` cannot
       # sharpen.
-      appearance.rounding.scale = 0.4;
+      appearance.rounding.scale = 0.46875;
 
       # An auto-hiding bar, shown while the pointer is over it (`showOnHover`
       # defaults true). Reveals at `dragThreshold` pixels of movement.
@@ -88,6 +93,8 @@
       #
       # It is kept equal to Hyprland's `windowRounding` (home/hypr-vars.lua) so
       # the frame and the windows carry one curve; change one, change the other.
+      # 10 is the value that is exact on this panel's 1.6 scale — 16 device
+      # pixels where 8 was 12.8; home/hypr-vars.lua carries that arithmetic.
       #
       # `thickness` is the border's width in px. It is not paint-only:
       # `drawers/Regions.qml` insets the drawer's layer-shell input mask by
@@ -105,7 +112,7 @@
       # `smoothing` (20) is left alone: it is the blob blend that keeps the
       # border meeting the bar and the drawers cleanly, which is still doing
       # work at a small radius.
-      border.rounding = 8;
+      border.rounding = 10;
 
       # Without this the shell opens its default `foot`, which is not installed
       # here — home/hyprland.nix binds ghostty as the terminal.

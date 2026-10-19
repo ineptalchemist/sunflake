@@ -22,7 +22,7 @@ print("config loaded")
 local vars = require("variables")
 assert(vars.sleepGestureCmd == "systemctl suspend", "sleepGestureCmd override not applied")
 assert(vars.cursorTheme == "BreezeX-RosePine-Linux", "cursorTheme override not applied")
-assert(vars.windowRounding == 8, "windowRounding override not applied")
+assert(vars.windowRounding == 10, "windowRounding override not applied")
 print("hypr-vars applied")
 
 -- The two horizontal gestures share an axis, so their finger counts depend on

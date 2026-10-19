@@ -26,7 +26,15 @@ return {
   workspaceSwipeFingers = 3,
 
   -- The dots round window corners at 15px; the shell's screen-edge frame is
-  -- rounded to the same 8 (`border.rounding` in home/caelestia.nix), so the two
+  -- rounded to the same 10 (`border.rounding` in home/caelestia.nix), so the two
   -- carry one curve. Change one, change the other.
-  windowRounding = 8,
+  --
+  -- 10, not the 8 this carried before: geometry is in logical pixels and this
+  -- panel runs at scale 1.6, so a logical value is only exact when it is a
+  -- multiple of 0.625 (1 / 1.6). 8 lands on 12.8 device pixels — a corner whose
+  -- arc cannot be drawn on the grid — where 10 lands on 16. The same
+  -- arithmetic sets ghostty's padding in home/hyprland.nix. The values that
+  -- were already multiples of 0.625 (gaps 5 and 10, the 20px workspace gap, the
+  -- border's own 1px, which Hyprland snaps to 2 device pixels) are untouched.
+  windowRounding = 10,
 }
