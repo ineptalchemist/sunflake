@@ -29,6 +29,9 @@
       # home/proton.nix).
       self.nixosModules.proton
 
+      # `rebuild` — system + home switches, and their launcher entries.
+      self.nixosModules.rebuild
+
       # Machine-specific configuration (GPU driver, hostname, user).
       self.nixosModules.towerConfiguration
 

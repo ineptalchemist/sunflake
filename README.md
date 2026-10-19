@@ -34,6 +34,7 @@ modules/
     greetd/                   display manager (ReGreet under cage)
     hyprland/                 the compositor (its user config: home/hyprland.nix)
     opencode/                 the harness, launched with the rig as context
+    rebuild/                  `rebuild` — the two switches, plus launcher entries
     ricebuddy/                instantiation of the sandbox flake input
     proton/                   the Proton apps' system side (VPN: NM plugin, rp_filter)
   hosts/<host>/
@@ -155,6 +156,21 @@ sudo nixos-rebuild switch   --flake .#<host>
 # user config on the graphical hosts, no rebuild needed:
 nix run .#home-manager -- switch --flake .#user@<host>
 ```
+
+On `tower` and `portable`, `rebuild` (`modules/features/rebuild`) wraps both
+switches. It resolves the checkout at runtime — a run from inside the repo, else
+`SUNFLAKE_DIR`, else `~/Projects/sunflake` — so it works from any directory:
+
+```sh
+rebuild          # usage
+rebuild sys      # sudo nixos-rebuild switch
+rebuild home     # home-manager switch
+rebuild all      # system, then home
+rebuild check    # nix flake check
+```
+
+The same actions are launcher entries, each opening a terminal for the sudo
+prompt.
 
 From the workstation, to `server` — it is key-only, with no root key installed,
 so sudo goes over the wire:

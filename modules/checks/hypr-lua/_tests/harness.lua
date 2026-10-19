@@ -24,11 +24,15 @@ assert(vars.cursorTheme == "Adwaita", "cursorTheme override not applied")
 assert(vars.windowRounding == 6, "windowRounding override not applied")
 print("hypr-vars applied")
 
-local smooth = false
+local smooth, alpha = false, false
 for _, t in ipairs(recorded) do
   if t.input and t.input.emulate_discrete_scroll == 0 then
     smooth = true
   end
+  if t.decoration and t.decoration.active_opacity == 0.95 and t.decoration.inactive_opacity == 0.95 then
+    alpha = true
+  end
 end
 assert(smooth, "emulate_discrete_scroll override not applied")
+assert(alpha, "window opacity override not applied")
 print("hypr-user applied")

@@ -9,4 +9,21 @@ hl.config({
   input = {
     emulate_discrete_scroll = 0,
   },
+
+  -- Window transparency. The dots declare `windowOpacity = 0.95` in
+  -- variables.lua but never read it — their rules.lua did, and that file was
+  -- not ported into this tree — so the value sat unused and every window was
+  -- opaque. This is where it takes effect, as the two decoration keys it
+  -- actually maps to.
+  --
+  -- Not `general:window_opacity`: that option does not exist in 0.55, and
+  -- `hl.window_rule` has no per-window `opacity` field either, so focused and
+  -- unfocused are the only granularity on offer.
+  --
+  -- Composes with decoration.lua's `blur.ignore_opacity = true`, which is what
+  -- lets the blur behind these windows show through the 0.95.
+  decoration = {
+    active_opacity   = 0.95,
+    inactive_opacity = 0.95,
+  },
 })

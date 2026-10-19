@@ -30,6 +30,9 @@
       # home/proton.nix).
       self.nixosModules.proton
 
+      # `rebuild` — system + home switches, and their launcher entries.
+      self.nixosModules.rebuild
+
       self.nixosModules.portableConfiguration
 
       # nixos-hardware has NO LG profile — checked at rev 60a6244, there is no
