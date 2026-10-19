@@ -141,9 +141,15 @@ hl.bind(mod .. " + SHIFT + A", hl.dsp.global("caelestia:showall"))
 -- the lock back (see misc:allow_session_lock_restore above).
 hl.bind(mod .. " + L",         hl.dsp.global("caelestia:lock"), { locked = true })
 
+-- The file manager, on the key the dots' own table gives it (`kbFileExplorer`
+-- in variables.lua is SUPER + E). An ordinary command, like the CLI ones below.
+hl.bind(mod .. " + E", hl.dsp.exec_cmd("thunar"))
+
 -- CLI subcommands rather than shortcuts.
 hl.bind(mod .. " + C", hl.dsp.exec_cmd("pkill fuzzel || caelestia clipboard"))
-hl.bind(mod .. " + E", hl.dsp.exec_cmd("pkill fuzzel || caelestia emoji -p"))
+-- The emoji picker, moved off SUPER + E to where that same table keeps it
+-- (`kbEmoji`): the file manager took the key.
+hl.bind(mod .. " + Period", hl.dsp.exec_cmd("pkill fuzzel || caelestia emoji -p"))
 hl.bind("PRINT",       hl.dsp.exec_cmd("caelestia screenshot"))
 hl.bind(mod .. " + SHIFT + P", hl.dsp.exec_cmd("hyprpicker -a"))
 
