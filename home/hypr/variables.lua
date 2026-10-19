@@ -44,7 +44,12 @@ return {
     windowOpacity              = 0.95,
     windowRounding             = 15,
     windowRoundingPower        = 2,
-    windowBorderSize           = 1,
+    -- 0 disables Hyprland's own border. The caelestia shell already draws one
+    -- around every window (`border.rounding` in home/caelestia.nix), so a
+    -- non-zero `border_size` put two edges on the same window. The colours
+    -- below stay: hyprland/hyprland/group.lua reads them for the group
+    -- drag-preview and locked-group outlines, which the shell does not draw.
+    windowBorderSize           = 0,
     activeWindowBorderColour   = "rgba(" .. scheme.primary .. "e6)",
     inactiveWindowBorderColour = "rgba(" .. scheme.onSurfaceVariant .. "11)",
 

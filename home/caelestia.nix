@@ -53,9 +53,23 @@
       # the border is drawn around the window's edge, so the two curves have to
       # agree or the border's corners sit apart from the window's.
       #
-      # `thickness` (10) and `smoothing` (20) are left alone: `smoothing` is the
-      # blob blend that keeps the border meeting the bar and the drawers cleanly,
-      # which is still doing work at a small radius.
+      # `thickness` is the border's width in px. It is not paint-only:
+      # `drawers/Regions.qml` insets the drawer's layer-shell input mask by
+      # `clampedThickness` on every side, so each step up also shrinks the
+      # drawer's clickable area by that much. There is a floor of 2px
+      # (`BorderConfig::minThickness`), which is why a 0 here clamps rather than
+      # removing the border.
+      #
+      # The band is drawn inward from the *screen edge* (`drawers/Exclusions.qml`
+      # reserves it as an exclusive zone), not hugging the window, so its
+      # visible width is capped by `gaps_workspaces` (20, in
+      # home/hypr/variables.lua) — raise this past that and the band slides
+      # under the window rather than getting bolder.
+      #
+      # `smoothing` (20) is left alone: it is the blob blend that keeps the
+      # border meeting the bar and the drawers cleanly, which is still doing
+      # work at a small radius.
+      border.thickness = 4;
       border.rounding = 8;
 
       # Without this the shell opens its default `foot`, which is not installed

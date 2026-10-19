@@ -8,6 +8,7 @@ self = [
   "opencode",
   "mcp-nixos",
   "sunflake-conventions",
+  "sunflake-hyprland",
   "sunflake-install",
 ]
 # rigup's own riglets. Deliberately NOT the rigup input's `opencode`: it pulls a

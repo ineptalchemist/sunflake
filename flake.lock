@@ -349,11 +349,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1792375006,
-        "narHash": "sha256-waJ1fnd7i9BMpZ3sQkiejpw/JKWOgNzUn4kAyCvwOFU=",
+        "lastModified": 1792382989,
+        "narHash": "sha256-ldcr2ijXOQDTFBfb4y52QxLCy8kUSCxC7pw8uWfxYzA=",
         "owner": "ineptalchemist",
         "repo": "ricebuddy",
-        "rev": "8484a9b034f15f9b21a0adbe93bd5ecc4013748e",
+        "rev": "210e4ef79dff961a5261b2b4ddb5434b460a7d85",
         "type": "github"
       },
       "original": {
