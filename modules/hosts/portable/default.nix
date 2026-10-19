@@ -16,8 +16,9 @@
       # The compositor (user configuration: home/hyprland.nix).
       self.nixosModules.hyprland
 
-      # Display manager: greetd + ReGreet, which launches the session above.
-      self.nixosModules.greetd
+      # Display manager: SDDM and its themed greeter, which launches the
+      # session above. Replaces greetd + ReGreet.
+      self.nixosModules.sddm
 
       # OpenCode, launched with this repo's rig as context.
       self.nixosModules.opencode

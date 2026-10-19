@@ -31,7 +31,7 @@ modules/
   attrs/                      bundles: pure composition, no settings of their own
     graphical/                graphics + audio + bluetooth + fonts + session
   features/                   an application plus the requirements it brings
-    greetd/                   display manager (ReGreet under cage)
+    sddm/                     display manager (SDDM's Qt6 greeter)
     hyprland/                 the compositor (its user config: home/hyprland.nix)
     opencode/                 the harness, launched with the rig as context
     rebuild/                  `rebuild` — the two switches, plus launcher entries
@@ -77,8 +77,8 @@ Each layer assumes only the ones below it:
    rounding follow the shell's colour scheme through
    `~/.config/hypr/scheme/current.lua` — the one file in that directory the
    caelestia CLI owns rather than Home Manager. Enabling it also brings the
-   compositor's `xdg.portal` entry and portal config. A display manager — greetd
-   + ReGreet, in `modules/features/greetd` — starts it.
+   compositor's `xdg.portal` entry and portal config. A display manager — SDDM,
+   in `modules/features/sddm` — starts it.
 5. **The desktop shell** — Caelestia, in `home/caelestia.nix`, through upstream's
    own home-manager module. It installs the shell and runs it as a systemd user
    service. It is *not* the Caelestia dotfiles: no Hyprland config, fonts or
@@ -185,8 +185,7 @@ console access means booting the installer to get back in.
 
 ## Starting the session
 
-greetd runs ReGreet under cage — a graphical greeter — and that is what starts
-the session. There is nothing to type.
+SDDM's Qt6 greeter is what starts the session. There is nothing to type.
 
 **Pick "Hyprland (uwsm-managed)"** in the greeter's session list. The list also
 offers plain "Hyprland", and that one starts the compositor *without* UWSM:
@@ -195,7 +194,11 @@ shell, no polkit agent and no clipboard history. If that happens, log out and
 pick the other one — plain Hyprland is also the fallback worth knowing about
 when UWSM itself is what's broken.
 
-Ctrl-Alt-F2 still gets a console login — greetd only takes VT1.
+Ctrl-Alt-F2 still gets a console login — the greeter only takes VT1.
+
+The greeter is Catppuccin (rounded), chosen to sit with the Rosé Pine cursor and
+the rounded windows. It does **not** follow the shell's colour scheme and cannot:
+it runs before a session exists, so it will drift if the scheme changes.
 
 ## Status
 
