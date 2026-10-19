@@ -21,11 +21,11 @@ self:
 {
   config.riglets.sunflake-hyprland = {
     meta = {
-      description = "Map of the desktop layer: Hyprland's Lua config and the Caelestia shell's settings — which file or key owns which visual, and ours versus upstream";
+      description = "Map of the desktop layer: Hyprland's Lua config and the Caelestia shell's settings — the bar and edge panels included; which file or key owns which visual, and ours versus upstream";
       intent = "sourcebook";
       disclosure = lib.mkDefault "lazy";
       status = "stable";
-      version = "0.2.0";
+      version = "0.3.0";
       keywords = [
         "hyprland"
         "lua"
@@ -36,13 +36,18 @@ self:
         "desktop"
         "settings"
         "shell.json"
+        "shell-tokens.json"
         "border"
         "bar"
+        "drawers"
+        "tokens"
         "appearance"
       ];
       whenToUse = [
         "changing the compositor's config"
         "changing the shell's border, bar, appearance or built-in apps"
+        "resizing or rearranging the bar, or the drawers that slide out of the screen edges"
+        "a size that looks like it should be a setting and is not"
         "a visual change did nothing, or changed the wrong layer"
         "adding or moving a keybind, window rule or layer rule"
         "a setting looks like it should be there and is not"

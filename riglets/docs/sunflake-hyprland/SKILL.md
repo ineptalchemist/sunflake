@@ -1,6 +1,6 @@
 ---
 name: sunflake-hyprland
-description: A map of the desktop layer — Hyprland's Lua config and the Caelestia shell's settings: which file or key owns which visual, ours versus the dots'. Read before editing home/hypr/ or home/caelestia.nix.
+description: A map of the desktop layer — Hyprland's Lua config and the Caelestia shell's settings, bar and edge panels: which file or key owns which visual, ours versus the dots'. Read before editing home/hypr/ or home/caelestia.nix.
 ---
 
 # The desktop layer
@@ -28,8 +28,11 @@ Every file in `home/hypr/` is one of two things:
 - **Ours** — `hyprland.lua` (the entry) is sunflake's.
 - **The dots'** — ported verbatim from `github.com/caelestia-dots/caelestia`
   (GPL-3.0-only), synced at `639dd6e`. Every deviation is marked with a
-  `-- sunflake delta:` comment. There is exactly one marked delta today, in
-  `hyprland/gestures.lua`.
+  `-- sunflake delta:` comment. Two ported files carry deltas today:
+  `hyprland/gestures.lua` (the park/recall gestures replace upstream's
+  special-workspace toggle and suspend, and upstream's `utils.functions`
+  require goes with them) and `utils/functions.lua` (the `btop` command
+  launches `ghostty`, not upstream's `foot`).
 
 Keeping the ported files near-verbatim is what makes an upstream re-sync mostly
 copying. So: **do not "tidy" a ported file.** Change it in
@@ -67,9 +70,11 @@ setting by the section name, not the file name:
 | `hyprland/misc.lua` | `misc` | resize/drag animation, logo, DPMS, lock restore, background |
 | `hyprland/group.lua` | `group` | grouped-window borders and groupbar |
 
-`utils/functions.lua` is a helper library (`wsaction` and friends) the gestures
-call; `utils/json.lua` is vendored rxi json.lua. Neither is a place to make
-settings changes.
+`utils/functions.lua` is a helper library (`wsaction` and friends), ported for
+re-sync parity: nothing in this tree calls it — upstream's callers
+(`keybinds.lua`, `rules.lua`, `execs.lua`) were not ported, and the gestures
+delta dropped its last use. `utils/json.lua` is vendored rxi json.lua. Neither
+is a place to make settings changes.
 
 ## Where a Hyprland change belongs
 
@@ -114,18 +119,30 @@ values; this section is the map of which surface owns them.
 | what is on screen | drawn by | controlled by | live probe |
 | --- | --- | --- | --- |
 | window outline, focus ring | Hyprland | `general:border_size` ← `windowBorderSize` (`home/hypr/variables.lua`, the dots' 1) | `hyprctl getoption general:border_size` |
-| window corners | Hyprland | `decoration:rounding` ← `windowRounding` (the dots' 15; 8 in `home/hypr-vars.lua`) | `hyprctl getoption decoration:rounding` |
+| window corners | Hyprland | `decoration:rounding` ← `windowRounding` (the dots' 15; 10 in `home/hypr-vars.lua`) | `hyprctl getoption decoration:rounding` |
 | screen-edge band width, and the space it reserves | the shell | `border.thickness` in `settings` (unset → upstream's 10; floor 2) | `hyprctl monitors` (`reserved:`), `hyprctl layers` (`caelestia-border-exclusion`) |
-| screen-edge band corner and blend | the shell | `border.rounding` (8), `border.smoothing` (unset → upstream's 20) | visual; the layer is `caelestia-drawers` |
-| panels, cards, buttons corners | the shell | `appearance.rounding.scale` (0.4; a multiplier over the shell's token ladder, not a pixel value) | visual; not `decoration:rounding` |
+| screen-edge band corner and blend | the shell | `border.rounding` (10), `border.smoothing` (unset → upstream's 20) | visual; the layer is `caelestia-drawers` |
+| panels, cards, buttons corners | the shell | `appearance.rounding.scale` (0.46875; a multiplier over the shell's token ladder, not a pixel value) | visual; not `decoration:rounding` |
+| the margin *inside* a window, between the ring and the terminal grid | ghostty | `window-padding-x/y` and `window-padding-balance` (5, true) — `programs.ghostty.settings` in `home/hyprland.nix` | a `grim` capture and a pixel scan of the four margins, which should be equal; new windows only (ghostty reads this at startup) |
 | bar hide and reveal | the shell | `bar.persistent` (false; `showOnHover` defaults true) | visual |
-| terminal the shell launches | the shell | `general.apps.terminal` (`[ "ghostty" ]`) | not a Hyprland keybind |
+| bar width, and the space it reserves | the shell | `sizes.bar.innerWidth` in `shell-tokens.json` (40, plus `max(padding.small, border.thickness)` each side) — **not** a `bar.*` key | `hyprctl layers`, `hyprctl monitors` (`reserved:`) |
+| terminal the shell launches | the shell | `general.apps.terminal` (`[ "ghostty" "-e" ]`; the `-e` is load-bearing) | not a Hyprland keybind |
 | status icons | the shell | `bar.statusIcons` (the whole list; see below) | visual |
 
 The first two rows are Hyprland's. The third is the one that looks like "the
 border" and is not a window border. `windowBorderSize` is a dots variable; if
 it ever needs a new value, add it to `home/hypr-vars.lua` — never edit
 `variables.lua`.
+
+### The bar and the edge drawers
+
+The bar is a vertical strip on the **left** edge, and the "toolbars near the
+edges" are separate drawers: dashboard (top), launcher (bottom), notifications
+(top-right), sidebar / utilities / session / OSD (right). The shell's settings
+cover all of them — which keys own which panel, the sizes that live *outside*
+`shell.json` (`shell-tokens.json`, where the bar's own width is), the unwired
+per-monitor files, and the two things hardcoded in the QML (the bar's edge, and
+its entry ids) — are in [references/bar-and-drawers.md](references/bar-and-drawers.md).
 
 ### Traps
 
@@ -148,7 +165,25 @@ it ever needs a new value, add it to `home/hypr-vars.lua` — never edit
 - **The three roundings are independent.** `decoration:rounding` rounds
   windows, `border.rounding` rounds the screen-edge band, and
   `appearance.rounding.scale` multiplies the shell's internal token radii. The
-  first two are kept equal at 8 here; the third is 0.4.
+  first two are kept equal here (10); the third is 0.46875.
+- **A value that cannot land on a device pixel is a value to distrust.** This
+  panel runs at scale 1.6 (2560×1600 for a 1600×1000 logical desktop), so a
+  logical length is only exact when it is a multiple of 0.625. The roundings
+  (10, 0.46875 × 4 = 3 device px and up) and ghostty's padding (5 points → 8
+  device px) are chosen for that; a corner radius that lands mid-pixel is
+  anti-aliased rather than drawn. `windowBorderSize = 1` is the exception that
+  needs no change — Hyprland snaps it to 2 device px, which is what the ring
+  measures on screen. Re-do the arithmetic for a monitor with another scale;
+  the comments in `home/hypr-vars.lua` and `home/hyprland.nix` carry it.
+- **The ring is centred on the window *box*, not on what the client paints.**
+  Hyprland's 1px outline traces the box it laid out; anything the client leaves
+  unpainted inside that box reads as the ring being off-centre. Ghostty was the
+  offender: its `window-padding-balance` defaults to false, which anchors the
+  cell grid's top-left corner to the window edge and collects the leftover from
+  the grid not dividing the window exactly on the right and bottom (measured: a
+  4-device-px margin at the top against 10 on the right and 16 at the bottom).
+  The fix is set in `home/hyprland.nix`; a window whose content is off-centre
+  should be checked there before `border_size` is blamed.
 - **`border.thickness` is clamped.** Upstream's 10 is the default, the floor is
   2 (`BorderConfig::minThickness`), and fullscreen animates the band to zero.
   The band is painted inward from the screen edge, so a width past the
@@ -185,7 +220,8 @@ picking the wrong one gives a bind that silently does nothing:
 
 | command | supplied by |
 | --- | --- |
-| `ghostty`, `fuzzel`, `grim`, `slurp`, `swappy`, `hyprpicker`, `libnotify` | `home.packages` — `home/hyprland.nix` |
+| `ghostty` | `programs.ghostty.enable` — `home/hyprland.nix` |
+| `fuzzel`, `grim`, `slurp`, `swappy`, `hyprpicker`, `libnotify` | `home.packages` — `home/hyprland.nix` |
 | `zen-beta` | `programs.zen-browser` — `home/browser.nix` |
 | `caelestia` | `programs.caelestia.cli.enable` — `home/caelestia.nix`; without it every screenshot/clipboard/emoji bind fails with "command not found" |
 
