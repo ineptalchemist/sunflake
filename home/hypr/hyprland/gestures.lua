@@ -1,5 +1,7 @@
 local vars = require("variables")
-local fn   = require("utils.functions")
+-- sunflake delta: upstream requires `utils.functions` here for its
+-- special-workspace toggle, which the park gestures below replace. Dropped:
+-- nothing in this file calls into utils/ any more; it stays for re-sync.
 
 hl.config({
     gestures = {
