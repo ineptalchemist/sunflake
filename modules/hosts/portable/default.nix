@@ -36,6 +36,10 @@
       # home/proton.nix).
       self.nixosModules.proton
 
+      # Flatpak apps (declared in modules/features/flatpak), system-wide. A
+      # second package manager, deliberately: see the README.
+      self.nixosModules.flatpak
+
       # `rebuild` — system + home switches, and their launcher entries.
       self.nixosModules.rebuild
 

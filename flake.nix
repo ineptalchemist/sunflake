@@ -62,6 +62,14 @@
     # rig as the agent. The repository is private, so a machine evaluating this
     # flake needs an `access-tokens` entry for github.com in its nix.conf.
     ricebuddy.url = "github:ineptalchemist/ricebuddy";
+
+    # Declarative Flatpak management: nixpkgs' `services.flatpak` installs the
+    # tool but manages no apps. This module adds `services.flatpak.packages`,
+    # `remotes` and `overrides`, plus the activation service that installs them.
+    # Pinned to the release tag — upstream documents `main` as unstable.
+    # Deliberately no `follows`: the flake declares no inputs at all, so it
+    # brings no second nixpkgs and there is nothing to follow.
+    nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=v0.8.0";
   };
 
   outputs =

@@ -50,6 +50,14 @@ shell layer (fish + starship + direnv, `server` too) → `graphical` (adds GPU,
 sound, bluetooth, fonts, session) → `power` (laptops) → `features/hyprland` →
 `home/caelestia`. Nothing below knows about anything above.
 
+`features/flatpak` is the one deliberate exception to "the tree is the truth":
+it declares Flatpak apps for the desktop hosts (`tower`, `portable`) through the
+`nix-flatpak` flake input. Their state lives in `/var/lib/flatpak`, **not** in the
+Nix store, so `nix.gc` never reclaims it and a rollback cannot restore an app's
+previous version. Add an app by editing the `services.flatpak.packages` list in
+`modules/features/flatpak/default.nix`, not `environment.systemPackages` — and
+only when nixpkgs has no package for it or it must track upstream releases.
+
 ## Four rules, and the failure each prevents
 
 - **Everything under `modules/` must be a flake-parts module.** A plain NixOS

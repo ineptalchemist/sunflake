@@ -39,6 +39,7 @@ modules/
     rebuild/                  `rebuild` — the two switches, plus launcher entries
     ricebuddy/                instantiation of the sandbox flake input
     proton/                   the Proton apps' system side (VPN: NM plugin, rp_filter)
+    flatpak/                  declared Flatpak apps + weekly auto-update (desktop hosts)
   hosts/<host>/
     default.nix               the `flake.nixosConfigurations.<host>` output
     configuration.nix         host-specific NixOS module
@@ -296,6 +297,15 @@ sandboxed builds):
   palette, btop, fuzzel and the GTK/Qt colours, and `home/shell.nix` replays the
   saved palette at fish startup — which is what makes a **new** terminal follow
   the scheme, not just the ones open when it changed.
+- **Flatpak is a declared second package manager on the desktop hosts**
+  (2026-10-19; builds only, not yet run): `modules/features/flatpak` enables
+  `services.flatpak` system-wide and imports `nix-flatpak` (pinned at v0.8.0)
+  for the app list, the Flathub remote and the global overrides. The list starts
+  empty on purpose — an app earns a place there when nixpkgs has no package for
+  it, or when it must track upstream releases; anything else stays a Nix package
+  or a flake input. A weekly systemd timer updates the whole installation,
+  including apps installed by hand; `uninstallUnmanaged` stays false so those
+  survive a rebuild. Only `tower` and `portable` import it.
 - **Only `portable` has booted.** Its hardware config is regenerated and the
   laptop runs this tree end to end; `tower` and `server` still carry placeholder
   hardware configs, so their first rebuilds are their real tests — including
@@ -334,6 +344,15 @@ Chosen rather than blocked:
   `printing`, `thermald` and `fwupd` are all absent until something wants them.
   (`services.gvfs` and `services.tumbler` left that list when thunar arrived —
   `home/common.nix` and `modules/system/session`.)
+- **Flatpak is a second package manager, by design** — for GUI apps nixpkgs lacks
+  or carries badly, and apps that must keep themselves current. That state lives
+  in `/var/lib/flatpak`, outside the Nix store: `nix.gc` never reclaims it, and a
+  rollback converges *which* apps the declaration installs but cannot restore an
+  app's previous **version**. `uninstallUnmanaged` stays false, so the declared
+  list is a floor rather than the whole installation; a weekly timer updates
+  everything, hand-installed apps included. Only the cursor theme crosses the
+  sandbox boundary — the shell's GTK/Qt colours do not, and an app without
+  Wayland support needs a per-app `Context.sockets = [ "x11" ]` override.
 - **No `patch`, `make`, `rsync` or `nixos-rebuild` inside the sandbox** — the
   toolbelt in `riglets/sandbox.nix` is deliberately short, and the sandbox cannot
   activate a system anyway: its check loop is `nix build` / `nix flake check`.
