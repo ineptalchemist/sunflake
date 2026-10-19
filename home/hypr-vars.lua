@@ -11,7 +11,8 @@ return {
   cursorTheme = "Adwaita",
 
   -- The dots round window corners at 15px; the shell draws the border around
-  -- every window at `border.rounding = 2` (home/caelestia.nix), so a window's
+  -- every window at `border.rounding = 4` (home/caelestia.nix), so a window's
   -- own curve has to match or the border's corners do not sit on the window's.
-  windowRounding = 2,
+  -- Change one, change the other.
+  windowRounding = 4,
 }
