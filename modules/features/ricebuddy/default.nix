@@ -17,7 +17,7 @@
 # Everything else is ricebuddy's default: state under ~/.local/state/ricebuddy
 # (its `$HOME` is `home/` inside), service port 50973, the containment, and the
 # one-time copy of the host's OpenCode credentials. Read that repository's README
-# before touching the argv; in particular the four choices it documents as
+# before touching the argv; in particular the five choices it documents as
 # load-bearing, each of which was verified rather than assumed.
 { self, inputs, ... }:
 {

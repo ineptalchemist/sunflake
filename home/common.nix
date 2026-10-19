@@ -49,6 +49,15 @@
     qtengine
     darkly
     papirus-icon-theme
+
+    # The pointer theme, named by XCURSOR_THEME in home/hypr/hyprland/env.lua.
+    # `home.packages` rather than `home.pointerCursor`: the module would set
+    # XCURSOR_THEME and XCURSOR_SIZE itself, and env.lua already sets both, so
+    # two writers on one session variable is a race nobody needs to debug.
+    #
+    # `home.packages` puts it under the profile's share/icons, which is on
+    # XDG_DATA_DIRS, and Xcursor searches there — same path papirus takes.
+    rose-pine-cursor
   ];
 
   systemd.user.sessionVariables = {
