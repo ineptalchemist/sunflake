@@ -40,6 +40,8 @@ modules/
     default.nix               the `flake.nixosConfigurations.<host>` output
     configuration.nix         host-specific NixOS module
     _hardware-configuration.nix   PLACEHOLDER — regenerate per machine
+  checks/                     flake checks for what a build cannot observe
+    hypr-lua/                 parses and loads the compositor's tree, drives the gestures
 home/                         standalone home-manager configs (NOT under modules/)
   common.nix  hyprland.nix  caelestia.nix  browser.nix  proton.nix  tower.nix  portable.nix
   hypr/                       the compositor's Lua config tree — deployed to ~/.config/hypr/

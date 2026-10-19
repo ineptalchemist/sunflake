@@ -34,6 +34,7 @@ modules/
   attrs/<bundle>/          pure composition — imports only, never settings
   features/<app>/          one application plus the requirements it brings
   hosts/<host>/            default.nix (the flake output) + configuration.nix
+  checks/<name>/           flake checks for what a build cannot observe
 home/                      standalone home-manager configs — NOT under modules/
   hypr/                    the compositor's Lua config tree → ~/.config/hypr/
   hypr-vars.lua hypr-user.lua   compositor overrides → ~/.config/caelestia/
@@ -76,8 +77,15 @@ exist, a TOML array — was invisible to reading and obvious to the first build.
 
 ### Checking the compositor's Lua
 
-`nix fmt` does not touch `.lua` — the compositor's tree keeps upstream's
-formatting. Checking a change to it:
+`nix build .#checks.x86_64-linux.hypr-lua` — `nix flake check` runs it too —
+parses every file, loads the whole tree against a stub `hl` (asserting the
+overrides reached it), and drives the gesture actions with fake windows. Its
+fixtures are `modules/checks/hypr-lua/_tests/` and encode this repo's deltas:
+change an override or a gesture and the check follows. It is the one part of the
+loop that validates behaviour a sandboxed agent cannot see.
+
+`nix fmt` does not touch `.lua` — the tree keeps upstream's formatting. The
+techniques, if you need them by hand:
 
 - `luac -p` (Lua ≥ 5.4; Hyprland embeds 5.4) parses every file.
 - Load the whole tree against a stub `hl`: a table whose `__index` and `__call`
