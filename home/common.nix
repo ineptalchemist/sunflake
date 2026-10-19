@@ -98,5 +98,15 @@
   systemd.user.sessionVariables = {
     QT_QPA_PLATFORMTHEME = "qtengine";
     QT_PLUGIN_PATH = "${pkgs.qtengine}/lib/qt-6/plugins:${pkgs.darkly}/lib/qt-6/plugins";
+
+    # gvfs's GIO module registers the `trash`, `computer` and `sftp` schemes,
+    # and Thunar's Preferences page insists on all three: without them it says
+    # "It looks like gvfs is not available" and trash, removable media and
+    # remote browsing stop working. services.gvfs puts this in the PAM
+    # environment, but Thunar's own wrapper only *prefixes* GIO_EXTRA_MODULES
+    # with dconf and xfconf — a GUI process that did not inherit the value is
+    # left with no gvfs at all. environment.d is the copy a GUI is guaranteed
+    # to read. `gnome.gvfs` because that is the build services.gvfs enables.
+    GIO_EXTRA_MODULES = "${pkgs.gnome.gvfs}/lib/gio/modules:${pkgs.dconf.lib}/lib/gio/modules";
   };
 }
