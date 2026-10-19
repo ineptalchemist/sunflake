@@ -21,6 +21,16 @@
 # starship/eza/etc. use the terminal defaults. That is the correct behaviour:
 # there is no scheme to follow.
 { pkgs, ... }: {
+  # Upstream's default is `notify`, which prints a single line to stderr and
+  # pops a toast *only when DISPLAY is set*. Nothing in this tree exports
+  # DISPLAY on a Hyprland/UWSM session, so news was effectively invisible.
+  # `show` opens the pager on the unread and relevant entries after every
+  # `home-manager switch` — the only place news can appear: home is standalone,
+  # so `nixos-rebuild` never sees it, and `home-manager news` itself dumps the
+  # whole history (`--unread` is not a CLI flag, it is reachable only through
+  # this setting). It lives here, not in home/common.nix, so `server` gets it.
+  news.display = "show";
+
   programs.fish = {
     enable = true;
 
