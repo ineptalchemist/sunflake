@@ -112,7 +112,11 @@ local function default_config()
             btop = {
                 enable  = true,
                 match   = { { class = "btop", title = "btop", workspace = { name = "special:sysmon" } } },
-                command = { "foot", "-a", "btop", "-T", "btop", "fish", "-C", "exec btop" },
+                -- sunflake delta: upstream launches `foot`, which is not
+                -- installed here. ghostty spells the class/title flags
+                -- differently (`--class`, `--title`, not foot's `-a`/`-T`) and
+                -- needs no shell wrapper around btop.
+                command = { "ghostty", "--class=btop", "--title=btop", "-e", "btop" },
             },
         },
         todo = {

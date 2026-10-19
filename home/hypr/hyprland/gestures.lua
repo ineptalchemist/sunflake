@@ -140,3 +140,15 @@ hl.gesture({
         end
     end,
 })
+
+-- Four fingers left/right: move the focused window one place that way. The
+-- native move gesture takes its direction from the swipe itself, so one
+-- registration covers both swipes — it is the swipe form of
+-- `MOD + SHIFT + left/right` in hyprland.lua. Tiled windows follow the fingers
+-- and settle into the neighbouring slot; a floating window is dragged instead.
+-- Four fingers is the only count free for a horizontal gesture: three is the
+-- workspace swipe at the top of this file, and Hyprland shadows a gesture
+-- against another on the same finger count and axis, so if that swipe ever
+-- returns to four (workspaceSwipeFingers in hypr-vars.lua) this one silently
+-- stops registering — `hyprctl configerrors` is where that shows.
+hl.gesture({ fingers = vars.gestureFingersMore, direction = "horizontal", action = "move" })

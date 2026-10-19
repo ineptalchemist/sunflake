@@ -5,8 +5,8 @@
 # modules and would reject plain home-manager modules. This file instantiates
 # them as `flake.homeConfigurations` and exposes the pinned home-manager CLI.
 #
-# `server` is headless and has no homeConfiguration; add one here if it ever
-# wants shell config.
+# All three hosts have a configuration. `server` has one too — shell only
+# (home/shell.nix + home/server.nix), none of the graphical modules.
 #
 # The desktop shell is the one thing here that does NOT come from nixpkgs:
 # Caelestia's module is only available from their flake (nixpkgs carries the
@@ -19,6 +19,7 @@
       modules = [
         inputs.caelestia.homeManagerModules.default
         ../home/common.nix
+        ../home/shell.nix
         ../home/hyprland.nix
         ../home/caelestia.nix
         ../home/browser.nix
@@ -33,11 +34,21 @@
       modules = [
         inputs.caelestia.homeManagerModules.default
         ../home/common.nix
+        ../home/shell.nix
         ../home/hyprland.nix
         ../home/caelestia.nix
         ../home/browser.nix
         ../home/proton.nix
         ../home/portable.nix
+      ];
+      extraSpecialArgs = { inherit inputs; };
+    };
+
+    "user@server" = inputs.home-manager.lib.homeManagerConfiguration {
+      pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
+      modules = [
+        ../home/shell.nix
+        ../home/server.nix
       ];
       extraSpecialArgs = { inherit inputs; };
     };

@@ -25,6 +25,7 @@ modules/
   system/                     everything shared, one concern per directory
     core/                     umbrella module every host imports
     boot/ hardware/ locale/ network/ nix/     the bootable baseline
+    cli/                                      the terminal toolbelt every host carries
     graphics/ audio/ bluetooth/ fonts/        a machine with a display…
     session/                                  …and the session it runs
     power/                                    battery + backlight (laptops only)
@@ -32,6 +33,7 @@ modules/
     graphical/                graphics + audio + bluetooth + fonts + session
   features/                   an application plus the requirements it brings
     sddm/                     display manager (SDDM's Qt6 greeter)
+    shell/                    fish + starship + direnv (all three hosts)
     hyprland/                 the compositor (its user config: home/hyprland.nix)
     opencode/                 the harness, launched with the rig as context
     rebuild/                  `rebuild` — the two switches, plus launcher entries
@@ -44,7 +46,8 @@ modules/
   checks/                     flake checks for what a build cannot observe
     hypr-lua/                 parses and loads the compositor's tree, drives the gestures
 home/                         standalone home-manager configs (NOT under modules/)
-  common.nix  hyprland.nix  caelestia.nix  browser.nix  proton.nix  tower.nix  portable.nix
+  common.nix  shell.nix  hyprland.nix  caelestia.nix  browser.nix  proton.nix
+  tower.nix  portable.nix  server.nix
   hypr/                       the compositor's Lua config tree — deployed to ~/.config/hypr/
   hypr-vars.lua hypr-user.lua the compositor overrides — deployed to ~/.config/caelestia/
 ```
@@ -66,11 +69,15 @@ Three conventions worth knowing:
 Each layer assumes only the ones below it:
 
 1. **`core`** — a machine that boots: bootloader, filesystems, network, locale,
-   Nix settings, an account. Every host.
-2. **`graphical`** — a machine with a display: GPU stack, sound, bluetooth,
+   Nix settings, an account, and the terminal toolbelt
+   (`modules/system/cli`). Every host.
+2. **The shell** — fish (the account's login shell), starship and direnv:
+   `modules/features/shell` system-side, `home/shell.nix` as the user config.
+   Not part of the graphical layer — `server` has it too.
+3. **`graphical`** — a machine with a display: GPU stack, sound, bluetooth,
    fonts, XDG session plumbing. `tower` and `portable`.
-3. **`power`** — laptops only. `portable`.
-4. **The compositor** — Hyprland: `modules/features/hyprland` system-side, and
+4. **`power`** — laptops only. `portable`.
+5. **The compositor** — Hyprland: `modules/features/hyprland` system-side, and
    `home/hyprland.nix` plus the `home/hypr/` tree for the session's own Lua
    configuration — Caelestia's modules, kept close to upstream, with this tree's
    deltas in `hypr-vars.lua` / `hypr-user.lua`. Window borders, blur, shadow and
@@ -79,10 +86,13 @@ Each layer assumes only the ones below it:
    caelestia CLI owns rather than Home Manager. Enabling it also brings the
    compositor's `xdg.portal` entry and portal config. A display manager — SDDM,
    in `modules/features/sddm` — starts it.
-5. **The desktop shell** — Caelestia, in `home/caelestia.nix`, through upstream's
+6. **The desktop shell** — Caelestia, in `home/caelestia.nix`, through upstream's
    own home-manager module. It installs the shell and runs it as a systemd user
    service. It is *not* the Caelestia dotfiles: no Hyprland config, fonts or
-   portals come with it.
+   portals come with it. Its CLI is also the machine's theming engine: on every
+   scheme change it writes the terminal palette, btop's theme, fuzzel's config
+   and the GTK/Qt colours — see `home/caelestia.nix` and the `theme` block in
+   `programs.caelestia.cli.settings`.
 
 ## Hosts
 
@@ -90,7 +100,7 @@ Each layer assumes only the ones below it:
 | ---------- | -------- | ------------------------------------------ |
 | `tower`    | desktop  | NVIDIA RTX 3070 Ti, open kernel modules    |
 | `portable` | laptop   | LG Gram; the only host importing `power`   |
-| `server`   | headless | `core` only — none of the graphical layer  |
+| `server`   | headless | `core` + the shell layer; no graphical layer, and a shell-only `user@server` home config |
 
 All three assume UEFI (systemd-boot) and a single normal account named `user`.
 
@@ -99,7 +109,10 @@ All three assume UEFI (systemd-boot) and a single normal account named `user`.
 ```sh
 nix fmt                # format every .nix file (nixfmt, RFC 166 style)
 nix fmt -- --ci        # the same, but exit non-zero if anything is unformatted
-nix flake check        # evaluate every output
+nix flake check        # systems, checks and packages — not the home configs
+
+# Home configs are only evaluated by building one:
+nix build .#homeConfigurations."user@<host>".activationPackage
 ```
 
 `nixos-generate-config` output does not match this style — it writes
@@ -143,8 +156,8 @@ runs `nixos-install` from the installer ISO instead, with four things right:
 
    Every host declares this account as `user`. If the installer created a
    different name, change it everywhere it is named — the host's
-   `configuration.nix`, `home/<host>.nix` on the graphical hosts, and the
-   matching `"<user>@<host>"` key in `modules/home-manager.nix` — or the
+   `configuration.nix`, `home/<host>.nix` (all three hosts have one now), and
+   the matching `"<user>@<host>"` key in `modules/home-manager.nix` — or the
    machine ends up with two accounts.
 
 ## Building and deploying
@@ -153,12 +166,12 @@ runs `nixos-install` from the installer ISO instead, with four things right:
 sudo nixos-rebuild dry-build --flake .#<host>
 sudo nixos-rebuild switch   --flake .#<host>
 
-# user config on the graphical hosts, no rebuild needed:
+# user config on any host, no rebuild needed:
 nix run .#home-manager -- switch --flake .#user@<host>
 ```
 
-On `tower` and `portable`, `rebuild` (`modules/features/rebuild`) wraps both
-switches. It resolves the checkout at runtime — a run from inside the repo, else
+On all three hosts, `rebuild` (`modules/features/rebuild`) wraps both switches.
+It resolves the checkout at runtime — a run from inside the repo, else
 `SUNFLAKE_DIR`, else `~/Projects/sunflake` — so it works from any directory:
 
 ```sh
@@ -169,8 +182,8 @@ rebuild all      # system, then home
 rebuild check    # nix flake check
 ```
 
-The same actions are launcher entries, each opening a terminal for the sudo
-prompt.
+The same actions are launcher entries on the graphical hosts, each opening a
+terminal for the sudo prompt.
 
 From the workstation, to `server` — it is key-only, with no root key installed,
 so sudo goes over the wire:
@@ -178,6 +191,14 @@ so sudo goes over the wire:
 ```sh
 nixos-rebuild switch --use-remote-sudo --target-host user@server --flake .#server
 ```
+
+That carries the system configuration only. `home-manager` has no remote mode,
+so `user@server` is switched *on the server*, from a checkout there (`rebuild
+home`, or `nix run .#home-manager -- switch --flake .#user@server`); without one,
+the server keeps the home generation it last activated. The same is true for a
+change to `home/shell.nix` anywhere: build it with `nix build
+.#homeConfigurations."user@<host>".activationPackage` — `nix flake check` does
+not evaluate home configurations — then switch it on the machine.
 
 `server`'s only way in is the committed public key (the workstation's
 `~/.ssh/id_ed25519.pub`). Replace it if that key rotates; losing it with no
@@ -266,6 +287,15 @@ sandboxed builds):
   scrolling is smoothed; three- and four-finger swipes park and recall windows;
   and `qtengine` themes Qt apps from the next login (its environment lands in
   `environment.d`).
+- **The shell layer and the CLI toolbelt are in the tree** (2026-10-19; builds
+  only, not yet run): fish, starship and direnv system-side on all three hosts
+  (`modules/features/shell`, `home/shell.nix`), the terminal toolbelt in
+  `modules/system/cli` (imported by core, so `server` carries it), and a
+  shell-only `user@server` home configuration. Caelestia's CLI is the desktop's
+  theming engine: the `theme` block in `home/caelestia.nix` drives the terminal
+  palette, btop, fuzzel and the GTK/Qt colours, and `home/shell.nix` replays the
+  saved palette at fish startup — which is what makes a **new** terminal follow
+  the scheme, not just the ones open when it changed.
 - **Only `portable` has booted.** Its hardware config is regenerated and the
   laptop runs this tree end to end; `tower` and `server` still carry placeholder
   hardware configs, so their first rebuilds are their real tests — including
@@ -299,9 +329,11 @@ Chosen rather than blocked:
 - **Timezone still UTC** on all three hosts.
 - **No password in Nix** — set with `passwd` at install time; `sops-nix` is the
   intended end state.
-- **No editor** — the browser is `home/browser.nix` now, but nothing edits; and
-  `services.gvfs`, `avahi`, `printing`, `thermald` and `fwupd` are all absent
-  until something wants them.
+- **No configured editor** — core ships `vim` and `nano` as escape hatches, but
+  nothing here is set up for editing (no neovim or helix); and `avahi`,
+  `printing`, `thermald` and `fwupd` are all absent until something wants them.
+  (`services.gvfs` and `services.tumbler` left that list when thunar arrived —
+  `home/common.nix` and `modules/system/session`.)
 - **No `patch`, `make`, `rsync` or `nixos-rebuild` inside the sandbox** — the
   toolbelt in `riglets/sandbox.nix` is deliberately short, and the sandbox cannot
   activate a system anyway: its check loop is `nix build` / `nix flake check`.

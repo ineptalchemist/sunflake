@@ -6,6 +6,11 @@
     modules = [
       self.nixosModules.core
 
+      # fish + starship + direnv, system-side (Home Manager half:
+      # home/shell.nix). Not part of the graphical layer — `server` imports it
+      # too.
+      self.nixosModules.shell
+
       # Foundation for a machine with a display: graphics, audio, bluetooth,
       # fonts and session plumbing.
       self.nixosModules.graphical

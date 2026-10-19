@@ -4,15 +4,16 @@
 -- import-tree does not read them as modules.
 --
 -- The stub: every index and call resolves to itself, so `hl.config({...})` and
--- any `hl.dsp.…` chain are silent no-ops. `config` is the one member that
--- records instead, so the override files can be asserted.
-local recorded = {}
+-- any `hl.dsp.…` chain are silent no-ops. `config` and `gesture` are the two
+-- members that record instead, so the override files can be asserted.
+local recorded, gestures = {}, {}
 local stub
 stub = setmetatable({}, {
   __index = function() return stub end,
   __call = function() return stub end,
 })
 stub.config = function(t) recorded[#recorded + 1] = t end
+stub.gesture = function(g) gestures[#gestures + 1] = g end
 _G.hl = stub
 
 dofile("hyprland.lua")
@@ -24,12 +25,30 @@ assert(vars.cursorTheme == "BreezeX-RosePine-Linux", "cursorTheme override not a
 assert(vars.windowRounding == 8, "windowRounding override not applied")
 print("hypr-vars applied")
 
+-- The two horizontal gestures share an axis, so their finger counts depend on
+-- each other: the workspace swipe is the dots' gesture on a count ours
+-- (hypr-vars.lua overrides workspaceSwipeFingers), and this tree's move gesture
+-- only fits at four because of it. Asserted here rather than in
+-- gesture-test.lua, which loads gestures.lua without the override and so
+-- records both on 4-horizontal — a collision the real compositor would shadow
+-- and neither stub can model.
+local workspace_swipe, move_gesture = false, false
+for _, g in ipairs(gestures) do
+  if g.direction == "horizontal" then
+    if g.fingers == 3 and g.action == "workspace" then workspace_swipe = true end
+    if g.fingers == 4 and g.action == "move" then move_gesture = true end
+  end
+end
+assert(workspace_swipe, "the workspace swipe is not on three fingers")
+assert(move_gesture, "the move gesture is not on four fingers")
+print("horizontal gestures: workspace swipe on three, move on four")
+
 local smooth, alpha = false, false
 for _, t in ipairs(recorded) do
   if t.input and t.input.emulate_discrete_scroll == 0 then
     smooth = true
   end
-  if t.decoration and t.decoration.active_opacity == 0.95 and t.decoration.inactive_opacity == 0.95 then
+  if t.decoration and t.decoration.active_opacity == 0.90 and t.decoration.inactive_opacity == 0.85 then
     alpha = true
   end
 end

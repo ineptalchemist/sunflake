@@ -16,6 +16,15 @@ return {
   -- dots' `cursorSize = 24` is left as it is rather than overridden.
   cursorTheme = "BreezeX-RosePine-Linux",
 
+  -- The dots swipe the workspace with four fingers (`workspaceSwipeFingers` in
+  -- variables.lua, read by hyprland/gestures.lua); three here, so it shares a
+  -- count with the three-finger tap that closes a window (hyprland.lua).
+  -- Hyprland shadows a gesture only against one with the same finger count and
+  -- axis, so 3-horizontal coexists with the 3-finger vertical park pair — but a
+  -- three-finger tap that drifts sideways is now a workspace swipe rather than
+  -- a close. The 4-finger park/recall pair is untouched.
+  workspaceSwipeFingers = 3,
+
   -- The dots round window corners at 15px; the shell's screen-edge frame is
   -- rounded to the same 8 (`border.rounding` in home/caelestia.nix), so the two
   -- carry one curve. Change one, change the other.

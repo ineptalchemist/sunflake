@@ -20,8 +20,11 @@ a module.
   belongs.
 - `home/caelestia.nix` — the Caelestia shell's settings
   (`programs.caelestia.settings` → `~/.config/caelestia/shell.json`) and its
-  screen-edge band. The `sunflake-hyprland` riglet says which parts of the
-  desktop the shell draws and which belong to Hyprland.
+  screen-edge band. It also carries `programs.caelestia.cli.settings` — the
+  CLI's `theme` toggles, which drive the terminal palette, btop, fuzzel and the
+  GTK/Qt colours (the `sunflake-conventions` riglet has the ownership table).
+  The `sunflake-hyprland` riglet says which parts of the desktop the shell
+  draws and which belong to Hyprland.
 - `modules/features/ricebuddy/` — the instantiation of `ricebuddy`
   (`github:ineptalchemist/ricebuddy`, a private repository): the bubblewrap
   sandbox the harness runs in, scoped to this repository (rig `sandbox-rig` in

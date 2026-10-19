@@ -109,6 +109,22 @@ hl.bind(mod .. " + SHIFT + down",  hl.dsp.window.move({ direction = "down" }))
 hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
+-- Three-finger tap on the touchpad closes the active window. Not a gesture:
+-- Hyprland 0.55 has no tap gesture (hl.gesture takes swipe/pinch directions
+-- only, and the `close` action needs 20% of 200px of travel), and libinput's
+-- default tap map sends a 1/2/3-finger tap as left/right/middle — so the tap
+-- arrives as the pad's middle button, and binding that is what makes it one.
+-- Scoped to the pad, so a mouse's middle click stays a middle click; on a host
+-- whose touchpad carries another name the bind simply never fires, and 274 is
+-- also the pad's middle *button area* (input touchpad clickfinger is off).
+-- The bind swallows the click — incl. the groupbar's middle-click close, and
+-- `middle_click_paste` is off already (misc.lua) — and it returns before the
+-- click-to-refocus step, so it closes the focused window wherever the cursor
+-- is. Verified on portable: three fingers on the pad, window goes.
+hl.bind("mouse:274", hl.dsp.window.close(), {
+  device = { inclusive = true, list = { "pxic2642:00-04ca:00b1-touchpad" } },
+})
+
 -- The shell's interface. `caelestia:*` names are its global shortcuts
 -- (from the dots' keybinds.lua); the keys are ours.
 hl.bind(mod .. " + SUPER_L", hl.dsp.global("caelestia:launcher"), { release = true })

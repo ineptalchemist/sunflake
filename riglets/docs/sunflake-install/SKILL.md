@@ -60,7 +60,7 @@ passwd user                                 # at the console, as root, after the
 
 `user` is the name every host declares. If the installer created a different
 one, change it everywhere it is named — the host's `configuration.nix`,
-`home/<host>.nix` on the graphical hosts, and the matching `"<user>@<host>"`
+`home/<host>.nix` (all three hosts have one), and the matching `"<user>@<host>"`
 key in `modules/home-manager.nix` — or the machine ends up with two accounts.
 
 ## Afterwards

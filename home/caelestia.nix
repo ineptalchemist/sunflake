@@ -9,6 +9,43 @@
     # package only puts the CLI on the shell's own wrapped PATH.
     cli.enable = true;
 
+    # What the CLI's theming engine does on every scheme change — and, because
+    # `check()` in the CLI's theme.py reads `cfg[key] if key in cfg else True`,
+    # what it must be told *not* to do. Every toggle defaults to true, so an
+    # omitted key is an enabled key: the `false` entries below are load-bearing.
+    #
+    # On: the two the shell needs (Hyprland's window colours, the terminal
+    # palette), the toolkits (GTK/Qt), and the tools installed here that have a
+    # generated theme (btop, fuzzel). The terminal palette only reaches a *new*
+    # terminal because home/shell.nix re-emits sequences.txt at fish startup.
+    #
+    # Off: every application that is not installed — Discord, Spicetify,
+    # Pandora, Warp, Chromium, Zed, htop (deliberately out), nvtop and cava.
+    cli.settings.theme = {
+      enableTerm = true;
+      enableHypr = true;
+      enableGtk = true;
+      enableQt = true;
+      enableBtop = true;
+      enableFuzzel = true;
+
+      enableDiscord = false;
+      enableSpicetify = false;
+      enablePandora = false;
+      enableWarp = false;
+      enableChromium = false;
+      enableZed = false;
+      enableHtop = false;
+      enableNvtop = false;
+      enableCava = false;
+
+      # The CLI's fuzzel template hardcodes `terminal=foot -e`, and foot is not
+      # installed here (home/hyprland.nix binds ghostty). The template is
+      # written before this hook runs, so patch the line rather than lose the
+      # scheme colours the rest of the template carries.
+      postHook = "sed -i 's|^terminal=foot -e$|terminal=ghostty -e|' ~/.config/fuzzel/fuzzel.ini";
+    };
+
     # `package` left at upstream's default (a Quickshell source build).
     # `systemd.enable` left on, targeting graphical-session.target.
     #

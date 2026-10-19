@@ -30,18 +30,23 @@ modules/
   home-manager.nix         instantiates home/ as flake.homeConfigurations
   system/<concern>/        the shared baseline, one concern per directory:
                            core (umbrella), boot, hardware, locale, network,
-                           nix, graphics, audio, bluetooth, fonts, session, power
+                           nix, cli, graphics, audio, bluetooth, fonts, session,
+                           power
   attrs/<bundle>/          pure composition — imports only, never settings
   features/<app>/          one application plus the requirements it brings
+                           (shell = fish + starship + direnv, all three hosts)
   hosts/<host>/            default.nix (the flake output) + configuration.nix
   checks/<name>/           flake checks for what a build cannot observe
 home/                      standalone home-manager configs — NOT under modules/
+  shell.nix                the user half of the shell layer, every host
   hypr/                    the compositor's Lua config tree → ~/.config/hypr/
   hypr-vars.lua hypr-user.lua   compositor overrides → ~/.config/caelestia/
+  <host>.nix               per-host home config (tower, portable, server)
 riglets/                   this rig's riglets
 ```
 
-Layers build on each other: `core` (any host boots) → `graphical` (adds GPU,
+Layers build on each other: `core` (any host boots, toolbelt included) → the
+shell layer (fish + starship + direnv, `server` too) → `graphical` (adds GPU,
 sound, bluetooth, fonts, session) → `power` (laptops) → `features/hyprland` →
 `home/caelestia`. Nothing below knows about anything above.
 
@@ -64,12 +69,17 @@ sound, bluetooth, fonts, session) → `power` (laptops) → `features/hyprland` 
 ```sh
 nix fmt                 # nixfmt, via nixfmt-tree
 nix fmt -- --ci         # non-zero if anything needs formatting
-nix flake check         # evaluates every output
+nix flake check         # systems, checks and packages — NOT homeConfigurations
 nix build .#nixosConfigurations.<host>.config.system.build.toplevel
+nix build .#homeConfigurations."user@<host>".activationPackage
 ```
 
-That last one is the real test: it builds the system closure and runs NixOS's
-`system.checks`. `statix` and `deadnix` are on PATH for linting.
+The two build lines are the real test. The system one builds the closure and runs
+NixOS's `system.checks`; the home one is the only thing that evaluates a home
+configuration — `nix flake check` merely checks that the `homeConfigurations`
+output is an attrset, so a broken `home/*.nix` passes it clean. The quoting on
+that attribute is load-bearing: the name contains an `@`. `statix` and `deadnix`
+are on PATH for linting.
 
 **Prefer building to reasoning.** Every defect found in this repository so far — a
 riglet that crashed on its first evaluation, a package attribute that does not
@@ -112,10 +122,33 @@ Home Manager's:
 | `~/.config/hypr/.luarc.json` | the home-manager hyprland module |
 | `~/.config/caelestia/{hypr-vars,hypr-user}.lua` | Home Manager, from `home/` |
 | `~/.config/caelestia/shell.json` | Home Manager, from `programs.caelestia.settings` in `home/caelestia.nix`; `force`d, so a GUI save fails, by design |
+| `~/.config/caelestia/cli.json` | Home Manager, from `programs.caelestia.cli.settings` in `home/caelestia.nix`; the CLI only ever reads it |
+| `~/.config/caelestia/templates/*` | Home Manager (currently none); the CLI renders them to `~/.local/state/caelestia/theme/` |
+| `~/.local/state/caelestia/{sequences.txt,scheme.json,theme/}` | the **caelestia CLI**, at runtime |
+| `~/.config/{fuzzel/fuzzel.ini,btop/themes/caelestia.theme,gtk-3.0/*.css,gtk-4.0/*.css,qtengine/*,cava/config}` | the **caelestia CLI**, on every scheme change (`enableFuzzel`, `enableBtop`, `enableGtk`, `enableQt`, `enableCava` in cli.json) |
 
 - **Never ship `scheme/current.lua` and never `force` it.** The CLI replaces the
   file at runtime; a store link there would be clobbered, then reverted by the
   next switch. The entry seeds it from the shipped default when missing.
+- **Every `theme` toggle in cli.json defaults to `true` when the key is absent.**
+  The CLI's `check()` is `cfg[key] if key in cfg else True`, so "leave it out"
+  means "turn it on" — an application that is not installed still gets a config
+  written and its `killall` signal sent. List every toggle explicitly, including
+  the `false` ones. The same block is why a file in the CLI column above must
+  never be a Home Manager symlink: `atomic_write` replaces it, and the swap
+  surfaces as a clobber abort on the next switch.
+- **The terminal palette only reaches a new terminal through fish.**
+  `enableTerm` pushes OSC sequences into the `/dev/pts` that exist at the time
+  and saves them at `~/.local/state/caelestia/sequences.txt`; the `cat` in
+  `home/shell.nix`'s `interactiveShellInit` replays that file at every
+  interactive shell start. Remove it and only the terminals open at the scheme
+  change are re-tinted.
+- **`caelestia scheme set` from outside the session writes the wrong file.**
+  `is_lua_config()` asks Hyprland over its socket; without
+  `HYPRLAND_INSTANCE_SIGNATURE` it answers false and `current.conf` is written
+  instead of `current.lua`, silently doing nothing. The shell's own scheme
+  picker runs in-session, so the normal path is fine — do not script scheme
+  changes over SSH.
 - **Change it in this order**: `hypr-vars.lua` (the dots' variables, shallow
   merged over `variables.lua`) → `hypr-user.lua` (what the variables do not
   expose) → a `-- sunflake delta:` marked edit to the ported file. The ported

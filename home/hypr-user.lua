@@ -21,9 +21,12 @@ hl.config({
   -- unfocused are the only granularity on offer.
   --
   -- Composes with decoration.lua's `blur.ignore_opacity = true`, which is what
-  -- lets the blur behind these windows show through the 0.95.
+  -- lets the blur behind these windows show through the alpha.
+  --
+  -- Both are sunflake deltas below the dots' 0.95: the windows sit slightly
+  -- translucent, and unfocused ones a touch further back than focused ones.
   decoration = {
-    active_opacity   = 0.95,
-    inactive_opacity = 0.95,
+    active_opacity   = 0.90,
+    inactive_opacity = 0.85,
   },
 })

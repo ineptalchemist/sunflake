@@ -58,7 +58,42 @@
     # `home.packages` puts it under the profile's share/icons, which is on
     # XDG_DATA_DIRS, and Xcursor searches there — same path papirus takes.
     rose-pine-cursor
+
+    # Desktop utilities. User-level on purpose: a system package would put them
+    # on every account, and none of these is a service. The one that looks like
+    # one, blueman, is deliberately only the manager — enabling
+    # `services.blueman` would add a second bluetooth indicator next to the
+    # shell's own widget, the same reason networkmanagerapplet stays out.
+    pavucontrol # volume mixer; pamixer is the CLI half (system/audio)
+    blueman # bluetooth manager
+    playerctl # MPRIS control
+    imv # images
+    mpv # video
+    thunar # file manager; its CSS template ships with the CLI (enableGtk)
+    zathura # PDFs
+    wf-recorder # screen recording
+    satty # screenshot annotation
+
+    # The GTK theme the generated gtk.css pairs with: `apply_gtk`
+    # dconf-writes `gtk-theme='adw-gtk3-dark'`, and without this package that
+    # name resolves to nothing.
+    adw-gtk3
   ];
+
+  # btop follows the scheme through the CLI's `enableBtop`, which writes
+  # ~/.config/btop/themes/caelestia.theme on every scheme change. The theme
+  # file alone does nothing — btop reads a theme *name* from btop.conf, and
+  # Home Manager is the only writer of that file.
+  #
+  # `save_config_on_exit` is off because that file is a symlink into the store:
+  # btop's default is to write its settings back on exit, which would fail.
+  programs.btop = {
+    enable = true;
+    settings = {
+      color_theme = "caelestia";
+      save_config_on_exit = false;
+    };
+  };
 
   systemd.user.sessionVariables = {
     QT_QPA_PLATFORMTHEME = "qtengine";

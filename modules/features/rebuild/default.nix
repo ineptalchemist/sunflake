@@ -119,17 +119,11 @@
         }
 
         cmd_home() {
-          if [ "$HOST" = server ]; then
-            die "host 'server' is headless and has no home-manager configuration"
-          fi
           warn_untracked "$REPO"
           exec nix run "$REPO#home-manager" -- switch --flake "$REPO#$HM_USER@$HOST"
         }
 
         cmd_news() {
-          if [ "$HOST" = server ]; then
-            die "host 'server' has no home-manager configuration"
-          fi
           exec nix run "$REPO#home-manager" -- news --flake "$REPO#$HM_USER@$HOST"
         }
 
@@ -152,10 +146,8 @@
           warn_untracked "$REPO"
           printf 'rebuild: system…\n' >&2
           sudo nixos-rebuild switch --flake "$REPO#$HOST"
-          if [ "$HOST" != server ]; then
-            printf 'rebuild: home…\n' >&2
-            nix run "$REPO#home-manager" -- switch --flake "$REPO#$HM_USER@$HOST"
-          fi
+          printf 'rebuild: home…\n' >&2
+          nix run "$REPO#home-manager" -- switch --flake "$REPO#$HM_USER@$HOST"
         }
 
         COMMAND="''${1:-help}"

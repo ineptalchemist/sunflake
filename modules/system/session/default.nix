@@ -18,6 +18,12 @@
     services.gnome.gnome-keyring.enable = true; # secret service (browsers, git)
     services.udisks2.enable = true; # removable media as a normal user
 
+    # What makes a GTK file manager functional: trash and remote mounts (gvfs)
+    # and thumbnailing (tumbler). Nothing else pulls either in, and thunar in
+    # home/common.nix is the consumer.
+    services.gvfs.enable = true;
+    services.tumbler.enable = true;
+
     environment.sessionVariables = {
       NIXOS_OZONE_WL = "1"; # Electron/Chromium on Wayland
       MOZ_ENABLE_WAYLAND = "1"; # Firefox on Wayland
