@@ -123,7 +123,7 @@ values; this section is the map of which surface owns them.
 | screen-edge band width, and the space it reserves | the shell | `border.thickness` in `settings` (unset → upstream's 10; floor 2) | `hyprctl monitors` (`reserved:`), `hyprctl layers` (`caelestia-border-exclusion`) |
 | screen-edge band corner and blend | the shell | `border.rounding` (10), `border.smoothing` (unset → upstream's 20) | visual; the layer is `caelestia-drawers` |
 | panels, cards, buttons corners | the shell | `appearance.rounding.scale` (0.46875; a multiplier over the shell's token ladder, not a pixel value) | visual; not `decoration:rounding` |
-| the margin *inside* a window, between the ring and the terminal grid | ghostty | `window-padding-x/y` and `window-padding-balance` (5, true) — `programs.ghostty.settings` in `home/hyprland.nix` | a `grim` capture and a pixel scan of the four margins, which should be equal; new windows only (ghostty reads this at startup) |
+| the margin *inside* a window, between the ring and the terminal grid | ghostty | `window-padding-x` (4), `window-padding-y` (5), `window-padding-balance` (true), `window-padding-color` (`extend`) — `programs.ghostty.settings` in `home/hyprland.nix` | a `grim` capture and a pixel scan of the four margins, which should be symmetric per axis; new windows only (ghostty reads this at startup) |
 | bar hide and reveal | the shell | `bar.persistent` (false; `showOnHover` defaults true) | visual |
 | bar width, and the space it reserves | the shell | `sizes.bar.innerWidth` in `shell-tokens.json` (40, plus `max(padding.small, border.thickness)` each side) — **not** a `bar.*` key | `hyprctl layers`, `hyprctl monitors` (`reserved:`) |
 | terminal the shell launches | the shell | `general.apps.terminal` (`[ "ghostty" "-e" ]`; the `-e` is load-bearing) | not a Hyprland keybind |
@@ -169,12 +169,17 @@ its entry ids) — are in [references/bar-and-drawers.md](references/bar-and-dra
 - **A value that cannot land on a device pixel is a value to distrust.** This
   panel runs at scale 1.6 (2560×1600 for a 1600×1000 logical desktop), so a
   logical length is only exact when it is a multiple of 0.625. The roundings
-  (10, 0.46875 × 4 = 3 device px and up) and ghostty's padding (5 points → 8
-  device px) are chosen for that; a corner radius that lands mid-pixel is
-  anti-aliased rather than drawn. `windowBorderSize = 1` is the exception that
-  needs no change — Hyprland snaps it to 2 device px, which is what the ring
-  measures on screen. Re-do the arithmetic for a monitor with another scale;
-  the comments in `home/hypr-vars.lua` and `home/hyprland.nix` carry it.
+  (10, 0.46875 × 4 = 3 device px and up) and ghostty's vertical padding (5
+  points → 8 device px) are chosen for that; a corner radius that lands
+  mid-pixel is anti-aliased rather than drawn. The horizontal padding is the
+  deliberate exception: 4 points → 6.4 device px, the smallest step Ghostty
+  can take below 5, accepted for a slightly tighter side margin. It can also
+  let the cell grid take one more column, which moves the visible margin by
+  more than the 1.6 px the padding loses. `windowBorderSize = 1` is the other
+  exception that needs no change — Hyprland snaps it to 2 device px, which is
+  what the ring measures on screen. Re-do the arithmetic for a monitor with
+  another scale; the comments in `home/hypr-vars.lua` and `home/hyprland.nix`
+  carry it.
 - **The ring is centred on the window *box*, not on what the client paints.**
   Hyprland's 1px outline traces the box it laid out; anything the client leaves
   unpainted inside that box reads as the ring being off-centre. Ghostty was the
@@ -183,7 +188,12 @@ its entry ids) — are in [references/bar-and-drawers.md](references/bar-and-dra
   the grid not dividing the window exactly on the right and bottom (measured: a
   4-device-px margin at the top against 10 on the right and 16 at the bottom).
   The fix is set in `home/hyprland.nix`; a window whose content is off-centre
-  should be checked there before `border_size` is blamed.
+  should be checked there before `border_size` is blamed. The padding's
+  *colour* is a separate trap: `window-padding-color` defaults to `background`,
+  so the ring is painted with the terminal's background rather than the app's.
+  A full-screen TUI that paints its own background (OpenCode/Palenight, btop,
+  zellij) then shows a grey frame; `extend` is the fix, with `extend-always`
+  as the fallback for Ghostty's vertical heuristics.
 - **`border.thickness` is clamped.** Upstream's 10 is the default, the floor is
   2 (`BorderConfig::minThickness`), and fullscreen animates the band to zero.
   The band is painted inward from the screen edge, so a width past the

@@ -57,11 +57,29 @@ in
   # the right and 16 at the bottom. Hyprland centres its 1px ring on the *window
   # box*, so the content sat up-left inside it.
   #
-  # `5`, not ghostty's default `2`: padding is in points, so the compositor's
-  # 1.6 scale multiplies it into device pixels — 2 lands on 3.2, which is a
-  # margin straddling two pixels, and 5 lands on 8 exactly. The arithmetic is
-  # the same as in home/hypr-vars.lua, which records it in full. Ghostty has no
-  # fractional padding: the value is an integer of points.
+  # `5` vertically, not ghostty's default `2`: padding is in points, so the
+  # compositor's 1.6 scale multiplies it into device pixels — 2 lands on 3.2,
+  # which is a margin straddling two pixels, and 5 lands on 8 exactly. The
+  # arithmetic is the same as in home/hypr-vars.lua, which records it in full.
+  # Ghostty has no fractional padding: the value is an integer of points (and it
+  # takes separate left and right values if the two ever need to differ).
+  #
+  # Horizontally, 4 is the one step down from 5: 4 points x 1.6 = 6.4 device
+  # pixels, so it is deliberately off the pixel grid. It is the smallest
+  # reduction Ghostty can express, and on a window near the current size it can
+  # let the grid take one more column — the visible side margin then tightens
+  # by more than the 1.6 px the padding itself loses. That is the trade for
+  # narrowing only the sides; vertical stays at the exact 5.
+  #
+  # `window-padding-color` is what stops the padding reading as a grey frame
+  # around a full-screen TUI. Its default, `background`, paints the padding
+  # with the terminal's own background; OpenCode (Palenight here), btop and
+  # zellij each paint their own background over the cell grid, so the padding
+  # showed the terminal colour instead. `extend` takes the nearest cell's
+  # colour; `extend-always` is the fallback if Ghostty's heuristics leave the
+  # top or bottom band unextended (they skip vertical extension when the
+  # nearest row has default-background cells, is a prompt, or carries a
+  # powerline).
   programs.ghostty = {
     enable = true;
 
@@ -76,9 +94,10 @@ in
     installBatSyntax = false;
 
     settings = {
-      window-padding-x = 5;
+      window-padding-x = 4;
       window-padding-y = 5;
       window-padding-balance = true;
+      window-padding-color = "extend";
     };
   };
 
