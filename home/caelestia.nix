@@ -1,6 +1,13 @@
 # Caelestia, the desktop shell (Quickshell/QML), run inside the Hyprland
 # session. Its module comes from upstream's flake, not nixpkgs — see flake.nix.
-{ config, lib, ... }: {
+{
+  config,
+  lib,
+  pkgs,
+  inputs,
+  ...
+}:
+{
   programs.caelestia = {
     enable = true;
 
@@ -46,7 +53,24 @@
       postHook = "sed -i 's|^terminal=foot -e$|terminal=ghostty -e|' ~/.config/fuzzel/fuzzel.ini";
     };
 
-    # `package` left at upstream's default (a Quickshell source build).
+    # Upstream's `with-cli` package — the same derivation the module would use
+    # by default — with patches/caelestia-wallpaper-list.patch on top. The
+    # launcher's wallpaper drawer collapses an even number of cards to an odd
+    # one, so a folder with exactly two wallpapers only ever showed one: the
+    # second was laid out off the view. The patch shows the pair and widens the
+    # centred PathView's highlight range to match.
+    #
+    # QML only: the shell derivation installs the QML tree, so neither the
+    # plugin nor the quickshell build is touched. The patch is pinned to the
+    # caelestia flake rev and has to be re-applied by hand after
+    # `nix flake update` — patches/README.md has the recipe, and a stale patch
+    # fails loudly at patchPhase rather than being skipped.
+    package =
+      inputs.caelestia.packages.${pkgs.stdenv.hostPlatform.system}.with-cli.overrideAttrs
+        (old: {
+          patches = (old.patches or [ ]) ++ [ ../patches/caelestia-wallpaper-list.patch ];
+        });
+
     # `systemd.enable` left on, targeting graphical-session.target.
     #
     # Two things not to do: set `settings`/`extraConfig` *and* use the shell's
@@ -180,6 +204,14 @@
           enabled = true;
         }
       ];
+
+      # Thunar ships its Preferences dialog as a desktop entry of its own
+      # (`thunar-settings.desktop`), separate from `thunar.desktop`, so the
+      # launcher lists "Thunar Preferences" as an app once it has been opened.
+      # `hiddenApps` matches desktop-entry ids, not display names — an exact
+      # match unless the entry is written as `^...$` — and hides the launcher
+      # entry only; the dialog still opens from Thunar's own menu.
+      launcher.hiddenApps = [ "thunar-settings" ];
     };
   };
 

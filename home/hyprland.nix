@@ -93,9 +93,24 @@ in
     # a change to another application's config, for a nicety nobody asked for.
     installBatSyntax = false;
 
+    # Both paddings are 0: the grid against the ring, no margin. Kept after
+    # trying it on 2026-10-20.
+    #
+    # Zero padding is not zero margin on every side: `window-padding-balance`
+    # splits the sub-cell remainder — the viewport is rarely an exact multiple
+    # of the cell — across all four edges, up to half a cell. Setting it false
+    # would hug the top-left cell to the edge but dump the whole remainder on
+    # the right and bottom, the off-centre ring the option was set to fix
+    # (measurement above). So 0 is as flush as a cell grid gets while staying
+    # centred.
+    #
+    # The 4/5 rationale above is the fallback, not dead history: it carries the
+    # pixel arithmetic for returning to a visible inset. At zero,
+    # `window-padding-color` has nothing to paint, but `window-padding-balance`
+    # is still doing the centring; both stay correct for a non-zero value.
     settings = {
-      window-padding-x = 4;
-      window-padding-y = 5;
+      window-padding-x = 0;
+      window-padding-y = 0;
       window-padding-balance = true;
       window-padding-color = "extend";
     };

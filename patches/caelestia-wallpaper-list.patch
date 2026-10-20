@@ -1,0 +1,30 @@
+diff --git a/modules/launcher/WallpaperList.qml b/modules/launcher/WallpaperList.qml
+index c704743..a5c55b0 100644
+--- a/modules/launcher/WallpaperList.qml
++++ b/modules/launcher/WallpaperList.qml
+@@ -37,8 +37,11 @@ PathView {
+         const maxItemsOnScreen = Math.floor(maxWidth / itemWidth);
+         const visible = Math.min(maxItemsOnScreen, Config.launcher.maxWallpapers, scriptModel.values.length);
+ 
++        // Two is shown as a pair rather than collapsed to one: with the
++        // centred highlight the second card sits off-path and is never
++        // visible. preferredHighlight* below widens the range to match.
+         if (visible === 2)
+-            return 1;
++            return 2;
+         if (visible > 1 && visible % 2 === 0)
+             return visible - 1;
+         return visible;
+@@ -66,8 +69,10 @@ PathView {
+     cacheItemCount: 4
+ 
+     snapMode: PathView.SnapToItem
+-    preferredHighlightBegin: 0.5
+-    preferredHighlightEnd: 0.5
++    // Two cards sit at 25% and 75% of the path; a centred (0.5) range would
++    // push one of them off the view. Odd counts stay centred.
++    preferredHighlightBegin: numItems === 2 ? 0.25 : 0.5
++    preferredHighlightEnd: numItems === 2 ? 0.75 : 0.5
+     highlightRangeMode: PathView.StrictlyEnforceRange
+ 
+     delegate: WallpaperItem {

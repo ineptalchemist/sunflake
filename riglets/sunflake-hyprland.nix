@@ -25,7 +25,7 @@ self:
       intent = "sourcebook";
       disclosure = lib.mkDefault "lazy";
       status = "stable";
-      version = "0.3.0";
+      version = "0.4.0";
       keywords = [
         "hyprland"
         "lua"

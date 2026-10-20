@@ -123,7 +123,7 @@ values; this section is the map of which surface owns them.
 | screen-edge band width, and the space it reserves | the shell | `border.thickness` in `settings` (unset → upstream's 10; floor 2) | `hyprctl monitors` (`reserved:`), `hyprctl layers` (`caelestia-border-exclusion`) |
 | screen-edge band corner and blend | the shell | `border.rounding` (10), `border.smoothing` (unset → upstream's 20) | visual; the layer is `caelestia-drawers` |
 | panels, cards, buttons corners | the shell | `appearance.rounding.scale` (0.46875; a multiplier over the shell's token ladder, not a pixel value) | visual; not `decoration:rounding` |
-| the margin *inside* a window, between the ring and the terminal grid | ghostty | `window-padding-x` (4), `window-padding-y` (5), `window-padding-balance` (true), `window-padding-color` (`extend`) — `programs.ghostty.settings` in `home/hyprland.nix` | a `grim` capture and a pixel scan of the four margins, which should be symmetric per axis; new windows only (ghostty reads this at startup) |
+| the margin *inside* a window, between the ring and the terminal grid | ghostty | `window-padding-x` / `-y` (0), `window-padding-balance` (true), `window-padding-color` (`extend`) — `programs.ghostty.settings` in `home/hyprland.nix` | `ghostty +show-config`; a fresh window, since padding only applies to new terminals |
 | bar hide and reveal | the shell | `bar.persistent` (false; `showOnHover` defaults true) | visual |
 | bar width, and the space it reserves | the shell | `sizes.bar.innerWidth` in `shell-tokens.json` (40, plus `max(padding.small, border.thickness)` each side) — **not** a `bar.*` key | `hyprctl layers`, `hyprctl monitors` (`reserved:`) |
 | terminal the shell launches | the shell | `general.apps.terminal` (`[ "ghostty" "-e" ]`; the `-e` is load-bearing) | not a Hyprland keybind |
@@ -133,6 +133,10 @@ The first two rows are Hyprland's. The third is the one that looks like "the
 border" and is not a window border. `windowBorderSize` is a dots variable; if
 it ever needs a new value, add it to `home/hypr-vars.lua` — never edit
 `variables.lua`.
+
+Every window and terminal knob in that table — its exact key, current value,
+units and preview route — is listed in
+[references/ricing-knobs.md](references/ricing-knobs.md).
 
 ### The bar and the edge drawers
 
@@ -169,17 +173,16 @@ its entry ids) — are in [references/bar-and-drawers.md](references/bar-and-dra
 - **A value that cannot land on a device pixel is a value to distrust.** This
   panel runs at scale 1.6 (2560×1600 for a 1600×1000 logical desktop), so a
   logical length is only exact when it is a multiple of 0.625. The roundings
-  (10, 0.46875 × 4 = 3 device px and up) and ghostty's vertical padding (5
-  points → 8 device px) are chosen for that; a corner radius that lands
-  mid-pixel is anti-aliased rather than drawn. The horizontal padding is the
-  deliberate exception: 4 points → 6.4 device px, the smallest step Ghostty
-  can take below 5, accepted for a slightly tighter side margin. It can also
-  let the cell grid take one more column, which moves the visible margin by
-  more than the 1.6 px the padding loses. `windowBorderSize = 1` is the other
-  exception that needs no change — Hyprland snaps it to 2 device px, which is
-  what the ring measures on screen. Re-do the arithmetic for a monitor with
-  another scale; the comments in `home/hypr-vars.lua` and `home/hyprland.nix`
-  carry it.
+  (10, 0.46875 × 4 = 3 device px and up) are chosen for that; a corner radius
+  that lands mid-pixel is anti-aliased rather than drawn. The ghostty paddings
+  now at 0 are exact by definition; the 4/5 fallback carried the same
+  arithmetic — 5 points → 8 device px, and 4 → 6.4 as the deliberate smallest
+  step down, accepted for a slightly tighter side margin (it can also let the
+  grid take one more column, which moves the visible margin by more than the
+  1.6 px the padding loses). `windowBorderSize = 1` is the other exception that
+  needs no change — Hyprland snaps it to 2 device px, which is what the ring
+  measures on screen. Re-do the arithmetic for a monitor with another scale;
+  the comments in `home/hypr-vars.lua` and `home/hyprland.nix` carry it.
 - **The ring is centred on the window *box*, not on what the client paints.**
   Hyprland's 1px outline traces the box it laid out; anything the client leaves
   unpainted inside that box reads as the ring being off-centre. Ghostty was the
@@ -198,6 +201,14 @@ its entry ids) — are in [references/bar-and-drawers.md](references/bar-and-dra
   2 (`BorderConfig::minThickness`), and fullscreen animates the band to zero.
   The band is painted inward from the screen edge, so a width past the
   workspace gap reads as a frame under the windows rather than a bolder band.
+- **Zero ghostty padding is not zero margin.** `window-padding-balance = true`
+  splits the sub-cell remainder across all four edges (up to half a cell), so
+  `window-padding-x/y = 0` still shows a small even margin; `false` hugs the
+  top-left but reintroduces the off-centre ring above. Padding is read by the
+  ghostty *process*, not per window — a rebuild does not reach windows opened
+  by an already-running instance. Reload with `pkill -USR2 -x ghostty`, then
+  open a new window. Exact keys and current values:
+  [references/ricing-knobs.md](references/ricing-knobs.md).
 
 ### Finding a setting
 
