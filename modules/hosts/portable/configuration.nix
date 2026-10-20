@@ -14,6 +14,9 @@
     # A different installer name must be changed in every file that names it.
     users.users.user = {
       isNormalUser = true;
+      # Pin the UID: the srt settings need /run/user/<uid> to mask the session
+      # bus, and NixOS otherwise assigns it at activation time.
+      uid = 1001;
       extraGroups = [
         "wheel"
         "networkmanager"
