@@ -123,7 +123,10 @@ hardware configuration, or the tree sits dirty for no reason.
 ## First install on a machine
 
 `nixos-rebuild` (below) needs a machine already running NixOS. A first install
-runs `nixos-install` from the installer ISO instead, with four things right:
+runs `nixos-install` from the installer ISO instead, with four things right.
+The btrfs layout and agent workspace proposed for `portable` are in
+[`docs/partitioning.md`](docs/partitioning.md); the steps below are the generic
+install sequence.
 
 1. **Secure Boot off.** NixOS's systemd-boot is unsigned, so firmware with
    Secure Boot enabled refuses it. Most laptops ship with it on — turn it off in
