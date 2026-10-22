@@ -20,6 +20,7 @@
         inputs.caelestia.homeManagerModules.default
         ../home/common.nix
         ../home/shell.nix
+        ../home/wallpapers.nix
         ../home/hyprland.nix
         ../home/caelestia.nix
         ../home/browser.nix
@@ -34,6 +35,7 @@
         inputs.caelestia.homeManagerModules.default
         ../home/common.nix
         ../home/shell.nix
+        ../home/wallpapers.nix
         ../home/hyprland.nix
         ../home/caelestia.nix
         ../home/browser.nix
