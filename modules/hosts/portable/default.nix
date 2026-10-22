@@ -28,6 +28,13 @@
       # OpenCode, launched with this repo's rig as context.
       self.nixosModules.opencode
 
+      # Ricebuddy: the harness in a bubblewrap sandbox, scoped to this repo.
+      self.nixosModules.ricebuddy
+
+      # Buddy: the shared Unix account that sandboxed rigs run as, and the
+      # `buddy` launcher. Desktop hosts only — no account to attack over ssh.
+      self.nixosModules.buddy
+
       # srt-opencode: the same rig, under Anthropic's sandbox runtime. Opt-in;
       # ricebuddy remains the default sandboxed launcher.
       self.nixosModules.srt

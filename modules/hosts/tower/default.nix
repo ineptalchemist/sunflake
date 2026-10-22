@@ -30,6 +30,10 @@
       # Ricebuddy: the harness in a bubblewrap sandbox, scoped to this repo.
       self.nixosModules.ricebuddy
 
+      # Buddy: the shared Unix account that sandboxed rigs run as, and the
+      # `buddy` launcher.
+      self.nixosModules.buddy
+
       # The Proton VPN's system side: NetworkManager's OpenVPN plugin and the
       # reverse-path setting its routing needs (the app itself is a Flatpak,
       # declared in modules/features/flatpak).
