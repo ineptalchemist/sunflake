@@ -18,6 +18,9 @@ flake.lock                    pinned inputs
 AGENTS.md                     agent entry point: points at README + the rig
 rigup.toml                    rigup rig: agent skills as a flake output
 riglets/                      the riglets that rig bundles
+docs/                         reference docs (partitioning, srt)
+plan/                         working notes and plans, indexed in plan/README.md
+wallpapers/                   the source images installed into ~/Pictures
 modules/
   systems.nix                 which platforms flake-parts evaluates
   formatter.nix               what `nix fmt` runs
@@ -47,7 +50,7 @@ modules/
   checks/                     flake checks for what a build cannot observe
     hypr-lua/                 parses and loads the compositor's tree, drives the gestures
 home/                         standalone home-manager configs (NOT under modules/)
-  common.nix  shell.nix  hyprland.nix  caelestia.nix  browser.nix
+  common.nix  shell.nix  wallpapers.nix  hyprland.nix  caelestia.nix  browser.nix
   tower.nix  portable.nix  server.nix
   hypr/                       the compositor's Lua config tree — deployed to ~/.config/hypr/
   hypr-vars.lua hypr-user.lua the compositor overrides — deployed to ~/.config/caelestia/
@@ -64,6 +67,18 @@ Three conventions worth knowing:
   `configuration.nix`. Without the underscore it is imported as a flake-parts
   module, where `modulesPath` and `pkgs` do not exist, and every host dies on
   infinite recursion.
+
+## Notes and plans
+
+`docs/` holds the long-form reference docs; `plan/` holds the working notes that
+used to live outside the repository. [`plan/README.md`](plan/README.md) is the
+index, with a status per note and the list of things that are deliberately *not*
+in Git (keys, tokens, browser profiles). Read it before rediscovering a result.
+
+The wallpapers are part of the tree for the same reason: `wallpapers/` holds the
+images and `home/wallpapers.nix` links them into `~/Pictures/Wallpapers`, where
+Caelestia finds them. A fresh home starts on
+`ismail-inceoglu-eytamsa.jpeg`; an existing selection is left alone.
 
 ## Layers
 
@@ -297,6 +312,12 @@ sandboxed builds):
   scrolling is smoothed; three- and four-finger swipes park and recall windows;
   and `qtengine` themes Qt apps from the next login (its environment lands in
   `environment.d`).
+- **The wallpaper set is in the repository** (2026-10-22): four
+  Ismail Inceoglu images under `wallpapers/`, linked into
+  `~/Pictures/Wallpapers` by `home/wallpapers.nix` on both graphical hosts. A
+  fresh home seeds Caelestia's current-wallpaper file with `eytamsa`; after
+  that the CLI owns it. This is what keeps the launcher's two-card drawer and
+  the shell's background reproducible across the reinstall.
 - **The shell layer and the CLI toolbelt are in the tree** (2026-10-19; builds
   only, not yet run): fish, starship and direnv system-side on all three hosts
   (`modules/features/shell`, `home/shell.nix`), the terminal toolbelt in
@@ -338,7 +359,8 @@ Blocked on something, roughly in the order they could be unblocked:
 Chosen rather than blocked:
 
 - **No auto-login** — the greeter asks for a password. Auto-login would mean
-  physical access to the machine is a session, and the disk is unencrypted.
+  physical access to the machine is a session. The root disk is LUKS-encrypted,
+  so the powered-off disk is protected, but a mounted, logged-in session is not.
 - **Secure Boot off**, rather than signing the bootloader with `lanzaboote`.
 - **No swap, and no hibernation.** The laptop's firmware selects `s2idle`, which
   drains while the lid is shut, so the power layer switches it to real S3

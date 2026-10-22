@@ -26,6 +26,13 @@ a module.
   GTK/Qt colours (the `sunflake-conventions` riglet has the ownership table).
   The `sunflake-hyprland` riglet says which parts of the desktop the shell
   draws and which belong to Hyprland.
+- `plan/` — working notes from earlier sessions, indexed by `plan/README.md`.
+  They carry the status of unfinished work (the buddy slices, the shell
+  selector, the app wheel) and the diagnoses behind fixes already in the tree.
+  `docs/` is the reference layer (`partitioning.md`, `srt.md`).
+- `wallpapers/` + `home/wallpapers.nix` — the image set, installed into
+  `~/Pictures/Wallpapers` where Caelestia scans. The files are in Git so a
+  reinstall does not depend on a copy in someone's Pictures directory.
 - `modules/features/ricebuddy/` — the instantiation of `ricebuddy`
   (`github:ineptalchemist/ricebuddy`, a private repository): the bubblewrap
   sandbox the harness runs in, scoped to this repository (rig `sandbox-rig` in

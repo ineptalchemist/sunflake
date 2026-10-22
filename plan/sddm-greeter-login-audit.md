@@ -1,0 +1,89 @@
+# SDDM greeter and session-stack audit
+
+Status: **greeter fix shipped** (`9dd5d2d`). The `nixos-rebuild` exit-101 is an
+upstream panic, not a config error. The portal app-ID problem is a deliberate
+open follow-up. Audit written 2026-10-19.
+
+## The greeter theme
+
+The Catppuccin theme never rendered: three of its components import
+`Qt5Compat.GraphicalEffects`, which was not on the greeter's QML import path.
+SDDM silently fell back to its embedded theme:
+
+```text
+components/PowerPanel.qml:3:1: module "Qt5Compat.GraphicalEffects" is not installed
+Main.qml:45:9: Type LoginPanel unavailable
+Fallback to embedded theme
+```
+
+Fix, now in `modules/features/sddm/default.nix`:
+
+```nix
+extraPackages = [ pkgs.qt6.qt5compat ];
+```
+
+`extraPackages` is the only path from a package to the greeter's
+`NIXPKGS_QT6_QML_IMPORT_PATH`; the theme's own `propagatedBuildInputs` are not
+read. Verified with `qmllint` against the greeter's path: the broken wrapper
+fails on exactly the three files, the fixed one is clean. Rendering itself
+(font, corner radius) still needs a real login.
+
+## The exit-101 panic
+
+`nixos-rebuild switch` exited 101 on 2026-10-19. The build had succeeded and
+generation 16 booted; nothing was half-applied. `switch-to-configuration-ng`
+has no `exit(101)` path, and the expected `error!` line was absent, so it
+panicked. Upstream `NixOS/nixpkgs#462179`: SIGPIPE is ignored, and the next
+`eprintln!` after the terminal closes hits EPIPE and unwinds. Stopping greetd
+had closed the pipe. The fix (`#506897`) is not in the 26.05 pin. Practical
+rule: do not change the display manager from the session it runs in.
+
+## The stack as it actually runs
+
+```text
+SDDM (VT1, weston kiosk compositor hosting the Qt6 greeter)
+└─ sddm-helper ── PAM ── uwsm start -e -D Hyprland hyprland.desktop   [VT2]
+     └─ wayland-session@hyprland.desktop.target
+          ├─ wayland-session-pre@…            vars, autostart prep
+          ├─ wayland-session-envelope@…       scopes the units
+          ├─ wayland-session-xdg-autostart@… → xdg-desktop-autostart.target
+          └─ wayland-session-bindpid@…
+     graphical-session-pre.target → graphical-session.target
+          ├─ caelestia.service, cliphist{,-images}.service, hyprpolkitagent.service
+```
+
+The spine matches the canonical UWSM setup: `systemd.enable = false` in the
+Home Manager Hyprland module, session apps carry `WantedBy`, `PartOf` and
+`After=graphical-session.target`, and `Type=wayland`/`Class=user` are correct.
+
+Two details worth keeping:
+
+- In 26.05, `programs.hyprland.withUWSM` does **not** generate
+  `hyprland-uwsm.desktop`. Both session files come from the Hyprland package;
+  `programs.uwsm.waylandCompositors` stays empty. Do not populate it: two
+  packages would occupy the same relative path in the profile, and one wins
+  silently.
+- SDDM preselects `sessionModel.lastIndex`; with no `state.conf` that is row 0.
+  Row 0 is the UWSM entry only because `-` sorts before `.`. One login via the
+  bare entry would make the shell-less session the permanent default. The
+  README's "pick the uwsm-managed one" is actionable; the greeter does default
+  to it today, by accident.
+
+## Open follow-ups
+
+1. **Portal app IDs.** `hyprpolkitagent` logs `App info not found for ''` and
+   caelestia logs `App info not found for 'org.quickshell'` on every login.
+   `org.quickshell.desktop` lives in the Quickshell *wrapper*, which is not the
+   public flake output. Reachable fixes: duplicate Caelestia's private
+   `quickshell.withModules` expression, or write the five-line desktop file via
+   `home.file`. Polkit itself works — the agent registers directly.
+   `hyprpolkitagent` ships no desktop file at all; that one is an upstream
+   packaging gap.
+2. **Bare session entry.** No nixpkgs option hides it; hiding it would mean
+   editing a file out of the system path at activation.
+3. **Greeter rendering.** Imports resolve, but the font and corner radius still
+   fall back. Only a real greeter run proves the look.
+
+Benign logs recorded so they are not chased again: `gkr-pam` "daemon control
+file" (gnome-keyring still unlocks), `/home/user/.face` warnings (cosmetic),
+and `xdg-desktop-portal` "Could not get pidns" (inherent to a sandbox).
