@@ -5,10 +5,11 @@
 # reaches every consumer. What this module supplies is the part that is
 # sunflake's:
 #
-#   * the agent — `sandbox-rig` from rigup.toml: the host agent's riglets plus
-#     the `sandbox` riglet (riglets/sandbox.nix). That riglet is what tells a
-#     sandboxed agent it has no `sudo`, no keyring and no host `$HOME`; it is
-#     deliberately absent from the host rig, where all three would be false.
+#   * the agent — `ricebuddy-rig` from the ricebuddy input: the NixOS riglets
+#     plus buddybox's `sandbox` notice and the `ricebuddy` workflow. The
+#     `sandbox` riglet is what tells a sandboxed agent it has no `sudo`, no
+#     keyring and no host `$HOME`; it is deliberately absent from the host rig,
+#     where all three would be false.
 #   * `hyprctl`, from *this* nixpkgs — it has to be the build the running
 #     compositor talks to, and a tool declared in a riglet would come from
 #     rigup's nixpkgs instead.
@@ -25,9 +26,9 @@
     let
       pkgs = inputs.nixpkgs.legacyPackages.${system};
 
-      # The rig the sandboxed agent runs. Built by rigup.toml as the host rig
-      # plus the `sandbox` riglet.
-      rig = self.rigs.${system}.sandbox-rig;
+      # The rig the sandboxed agent runs, from the ricebuddy repo: its
+      # `nixos-rig` plus buddybox's `sandbox` and the `ricebuddy` workflow.
+      rig = inputs.ricebuddy.rigs.${system}.ricebuddy-rig;
 
       # What the sandbox needs beyond the rig's own tool root. Deliberately
       # short, and deliberately not in the riglet: `hyprctl` has to come from

@@ -1,71 +1,17 @@
-# rigup configuration for sunflake
-# Defines rigs (collections of riglets) for AI agent operations on this NixOS config.
-
-# Base rig: nix-rig with the nixos-operations riglet
-[rigs.sunflake-rig.riglets]
-self = [
-  "nixos-operations",
-  "opencode",
-  "mcp-nixos",
-  "sunflake-architecture",
-  "sunflake-conventions",
-  "sunflake-hyprland",
-  "sunflake-install",
-]
-# rigup's own riglets. Deliberately NOT the rigup input's `opencode`: it pulls a
-# v1 harness (llm-agents 1.19.1) while this environment is v2. Ours supplies v2.
-rigup = [
-  "code-search",
-  "coreutils",
-  "git-setup",
-  "lsp-servers",
-  "nix-module-system",
-  "riglet-creator",
-]
-
-# Configuration for the sunflake rig
-[rigs.sunflake-rig.config.nixos-operations]
-release = "nixos-26.05"
-stateVersion = "26.05"
-host = ""
-
-# nixos-operations is deliberately left at the default `lazy` disclosure. `eager`
-# inlines its whole doc into the manifest, which is injected as `instructions` on
-# every session -- 38% of the manifest, for a riglet the workflow already routes
-# the agent to by `mainDocFile`.
-
-# agent-identity's defaults are placeholders ("AI-Agent" / "foo@bar.qux"), and
-# the entrypoint exports them so an agent's commit has an author.
-[rigs.sunflake-rig.config.agent.identity]
-name = "sunflake agent"
-email = "agent@sunflake.invalid"
-
-# The rig the sandboxed agent gets (modules/features/ricebuddy). It is the same
-# rig as the host's, plus the `sandbox` riglet — `extends` carries the base rig's
-# config along with its riglets, so the agent identity set above applies here
-# too, with nothing to duplicate.
+# rigup configuration for sunflake.
 #
-# A second rig rather than a riglet in the host rig on purpose: "you cannot use
-# sudo" is true only inside the sandbox, and stating it to the host agent would
-# be a lie it might act on.
-[rigs.sandbox-rig]
-extends.self = "sunflake-rig"
-
-[rigs.sandbox-rig.riglets]
-buddybox = [
-  "sandbox",
-]
-self = [
-  "ricebuddy",
-]
-
-# The sandbox has no system PATH, so its rig ships the whole of coreutils: the
-# default — rigup's "readonly" subset, with no mkdir, mv, rm, touch, mktemp or
-# even sleep — is right for the host rig, where the system PATH supplies those,
-# but a repository edit here needs them. This also puts them in the harness's
-# bash allowlist, so none of them prompt.
-[rigs.sandbox-rig.config.coreutils]
-commands = "all"
+# The riglets and the four buddy rigs now live in their own repositories:
+#
+#   ricebuddy   the NixOS-domain riglets and the sandboxed ricebuddy rig
+#   codebuddy   the coding rig
+#   notebuddy   the notes/research rig
+#   rootbuddy   the break-glass recovery rig
+#
+# This file only integrates: the host agent's rig extends ricebuddy's
+# `nixos-rig`, which owns the NixOS riglets and the harness. The buddy
+# launchers are built in modules/features/ricebuddy from the rig inputs.
+[rigs.sunflake-rig]
+extends.ricebuddy = "nixos-rig"
 
 # Default rig alias
 [rigs.default]

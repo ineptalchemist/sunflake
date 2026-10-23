@@ -16,8 +16,7 @@ experiment, which is a separate directory.
 flake.nix                     inputs + `import-tree ./modules`
 flake.lock                    pinned inputs
 AGENTS.md                     agent entry point: points at README + the rig
-rigup.toml                    rigup rig: agent skills as a flake output
-riglets/                      the riglets that rig bundles
+rigup.toml                    the host rig: extends ricebuddy's `nixos-rig`
 docs/                         reference docs (partitioning, srt)
 plan/                         working notes and plans, indexed in plan/README.md
 wallpapers/                   the source images installed into ~/Pictures

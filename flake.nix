@@ -55,14 +55,43 @@
     # prompts before honouring that).
     rigup.url = "github:YPares/rigup.nix";
 
-    # buddybox: the bubblewrap sandbox library, plus the generic `sandbox`
-    # riglet every buddy rig extends. Imported rather than vendored, so a fix
+    # buddybox: the bubblewrap sandbox library plus the `sandbox` and `opencode`
+    # riglets every buddy rig composes. Imported rather than vendored, so a fix
     # there reaches every buddy without a copy. Private, so a machine evaluating
     # this flake needs an `access-tokens` entry for github.com in its nix.conf.
     buddybox = {
       url = "github:ineptalchemist/buddybox";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.rigup.follows = "rigup";
+    };
+
+    # The four buddy rigs. Each owns its domain riglets; sunflake only
+    # integrates them, because the launchers need host context (state dirs,
+    # ports, binds, the host agent's entrypoint). `follows` keeps one nixpkgs,
+    # one rigup and one buddybox in the lock.
+    ricebuddy = {
+      url = "github:ineptalchemist/ricebuddy";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.rigup.follows = "rigup";
+      inputs.buddybox.follows = "buddybox";
+    };
+    codebuddy = {
+      url = "github:ineptalchemist/codebuddy";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.rigup.follows = "rigup";
+      inputs.buddybox.follows = "buddybox";
+    };
+    notebuddy = {
+      url = "github:ineptalchemist/notebuddy";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.rigup.follows = "rigup";
+      inputs.buddybox.follows = "buddybox";
+    };
+    rootbuddy = {
+      url = "github:ineptalchemist/rootbuddy";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.rigup.follows = "rigup";
+      inputs.buddybox.follows = "buddybox";
     };
 
     # Declarative disk layout: LUKS + btrfs subvolumes encoded in the repo, so a

@@ -29,11 +29,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1792788873,
-        "narHash": "sha256-zqxPslaSyE5TugRu+Cy7hSTiYGi74cCVNXgYR6l/EB0=",
+        "lastModified": 1792791699,
+        "narHash": "sha256-+3zM/g59VYC5VIFSK5A7x8pndoovO42pgukIwfZ92A0=",
         "owner": "ineptalchemist",
         "repo": "buddybox",
-        "rev": "7dc6e98c13a0b78aaa272a541eed96bd1e530b8b",
+        "rev": "0e55bb6fc3e88e0f5601cce5a6278f8518d32a9d",
         "type": "github"
       },
       "original": {
@@ -124,6 +124,32 @@
       "original": {
         "owner": "caelestia-dots",
         "repo": "cli",
+        "type": "github"
+      }
+    },
+    "codebuddy": {
+      "inputs": {
+        "buddybox": [
+          "buddybox"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "rigup": [
+          "rigup"
+        ]
+      },
+      "locked": {
+        "lastModified": 1792792149,
+        "narHash": "sha256-fXJD7jh8VA8JCIQsD/6wcoBJzb+rXxLmJdSDPvqAa8Q=",
+        "owner": "ineptalchemist",
+        "repo": "codebuddy",
+        "rev": "31bab20ab48270eb253bd20b677e36e753cf7506",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ineptalchemist",
+        "repo": "codebuddy",
         "type": "github"
       }
     },
@@ -366,6 +392,32 @@
         "url": "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.zst"
       }
     },
+    "notebuddy": {
+      "inputs": {
+        "buddybox": [
+          "buddybox"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "rigup": [
+          "rigup"
+        ]
+      },
+      "locked": {
+        "lastModified": 1792792151,
+        "narHash": "sha256-amxlvksfa52oRQy/raG6HiDixNX+8jllVtbXd0FNK+Y=",
+        "owner": "ineptalchemist",
+        "repo": "notebuddy",
+        "rev": "4fd8b12cc69b358d0a1ea677d593f76fcad0082a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ineptalchemist",
+        "repo": "notebuddy",
+        "type": "github"
+      }
+    },
     "quickshell": {
       "inputs": {
         "nixpkgs": [
@@ -385,6 +437,32 @@
       "original": {
         "type": "git",
         "url": "https://git.outfoxxed.me/outfoxxed/quickshell"
+      }
+    },
+    "ricebuddy": {
+      "inputs": {
+        "buddybox": [
+          "buddybox"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "rigup": [
+          "rigup"
+        ]
+      },
+      "locked": {
+        "lastModified": 1792792148,
+        "narHash": "sha256-NlNqq7ThBHxt2Dx4DCY3aNfgy8IMTCKzq0NKkKmpddQ=",
+        "owner": "ineptalchemist",
+        "repo": "ricebuddy",
+        "rev": "876d1190377d2e827aeede27d061969aa7a8a066",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ineptalchemist",
+        "repo": "ricebuddy",
+        "type": "github"
       }
     },
     "rigup": {
@@ -411,6 +489,7 @@
       "inputs": {
         "buddybox": "buddybox",
         "caelestia": "caelestia",
+        "codebuddy": "codebuddy",
         "disko": "disko",
         "flake-parts": "flake-parts",
         "home-manager": "home-manager",
@@ -418,8 +497,37 @@
         "nix-flatpak": "nix-flatpak",
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs",
+        "notebuddy": "notebuddy",
+        "ricebuddy": "ricebuddy",
         "rigup": "rigup",
+        "rootbuddy": "rootbuddy",
         "zen-browser": "zen-browser"
+      }
+    },
+    "rootbuddy": {
+      "inputs": {
+        "buddybox": [
+          "buddybox"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "rigup": [
+          "rigup"
+        ]
+      },
+      "locked": {
+        "lastModified": 1792792153,
+        "narHash": "sha256-nxeCZou9yCVv/QZLJ4gTX899j/5VQcfQ4g2D4IM89pE=",
+        "owner": "ineptalchemist",
+        "repo": "rootbuddy",
+        "rev": "c866243cb2a2ded6c05ae3b6d1d24f00a86d8612",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ineptalchemist",
+        "repo": "rootbuddy",
+        "type": "github"
       }
     },
     "systems": {

@@ -8,12 +8,12 @@ a module.
 
 - `README.md` — the human view: layout, layers, the first-install sequence, and
   the Deferred list (what is deliberately absent, and why).
-- `riglets/` and `rigup.toml` — a [rigup](https://github.com/YPares/rigup.nix)
-  rig. Launching `opencode` on a sunflake host already runs with these riglets as
-  context, so the detail is not repeated here: `sunflake-architecture` carries the
-  declaration model (system vs home vs Flatpak), `sunflake-conventions` carries
-  this tree's rules and the check loop, and `sunflake-install` carries the install
-  sequence. Read them before changing anything.
+- `rigup.toml` — the host agent's rig: it extends `nixos-rig` from the
+  `ricebuddy` input, which owns the NixOS riglets (`sunflake-architecture` for
+  the declaration model, `sunflake-conventions` for this tree's rules and the
+  check loop, `sunflake-install` for the install sequence) and the harness. The
+  buddy rigs live in their own repos (`ricebuddy`, `codebuddy`, `notebuddy`,
+  `rootbuddy`); read them before changing anything.
 - `home/hypr/` + `home/hypr-vars.lua` / `home/hypr-user.lua` — the compositor's
   Lua config and its overrides. `~/.config/hypr/` belongs to Home Manager except
   `scheme/current.lua`, which the caelestia CLI rewrites at runtime; the
@@ -33,13 +33,12 @@ a module.
 - `wallpapers/` + `home/wallpapers.nix` — the image set, installed into
   `~/Pictures/Wallpapers` where Caelestia scans. The files are in Git so a
   reinstall does not depend on a copy in someone's Pictures directory.
-- `modules/features/ricebuddy/` — the instantiation of `ricebuddy`
-  (`github:ineptalchemist/ricebuddy`, a private repository): the bubblewrap
-  sandbox the harness runs in, scoped to this repository (rig `sandbox-rig` in
-  `rigup.toml`). The sandbox itself — the bwrap argv, the init stage, the argv
-  check — lives in that repository, not here, so a fix there reaches this tree
-  without a copy. On `tower` and `portable`; its state lives in
-  `~/.local/state/ricebuddy`.
+- `modules/features/ricebuddy/` — the instantiation of `buddybox`
+  (`github:ineptalchemist/buddybox`, a private repository): the bubblewrap
+  sandbox the `ricebuddy-rig` runs in, scoped to this repository. The sandbox
+  itself — the bwrap argv, the init stage, the argv check — lives in that
+  repository, not here, so a fix there reaches this tree without a copy. On
+  `tower` and `portable`; its state lives in `~/.local/state/ricebuddy`.
 
 ## Traps that do not error
 

@@ -21,7 +21,7 @@
 #
 # The settings file is /etc/srt/opencode.json. It contains no secrets; the
 # wrapper may be pointed at another settings file with SRT_SETTINGS for tests.
-{ self, ... }:
+{ self, inputs, ... }:
 {
   flake.nixosModules.srt =
     {
@@ -35,7 +35,7 @@
       srt = pkgs.callPackage ../../../pkgs/sandbox-runtime.nix { };
 
       hostAgent = self.rigs.${system}.sunflake-rig.entrypoint;
-      sandboxAgent = self.rigs.${system}.sandbox-rig.entrypoint;
+      sandboxAgent = inputs.ricebuddy.rigs.${system}.ricebuddy-rig.entrypoint;
 
       userId =
         if config.users.users.user.uid == null then
