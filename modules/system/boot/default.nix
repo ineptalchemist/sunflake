@@ -13,5 +13,9 @@
     # Default is `null` — keep every generation — and /boot then fills up until
     # builds fail.
     boot.loader.systemd-boot.configurationLimit = 10;
+
+    # Weekly scrub of the btrfs pools. A no-op on a host with no btrfs mounts,
+    # but every host may gain btrfs, so it lives in the shared layer.
+    services.btrfs.autoScrub.enable = true;
   };
 }

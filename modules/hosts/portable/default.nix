@@ -6,6 +6,10 @@
     modules = [
       self.nixosModules.core
 
+      # Declarative disk layout: turns `disko.devices` (./_disko.nix) into
+      # fileSystems, LUKS initrd entries and swap.
+      inputs.disko.nixosModules.disko
+
       # fish + starship + direnv, system-side (Home Manager half:
       # home/shell.nix). Not part of the graphical layer — `server` imports it
       # too.
@@ -38,9 +42,6 @@
       # srt-opencode: the same rig, under Anthropic's sandbox runtime. Opt-in;
       # ricebuddy remains the default sandboxed launcher.
       self.nixosModules.srt
-
-      # Ricebuddy: the harness in a bubblewrap sandbox, scoped to this repo.
-      self.nixosModules.ricebuddy
 
       # The Proton VPN's system side: NetworkManager's OpenVPN plugin and the
       # reverse-path setting its routing needs (the app itself is a Flatpak,

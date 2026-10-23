@@ -63,6 +63,14 @@
     # flake needs an `access-tokens` entry for github.com in its nix.conf.
     ricebuddy.url = "github:ineptalchemist/ricebuddy";
 
+    # Declarative disk layout: LUKS + btrfs subvolumes encoded in the repo, so a
+    # reinstall is reviewable and repeatable. Destructive — run only from the
+    # installer, never against a live system.
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Declarative Flatpak management: nixpkgs' `services.flatpak` installs the
     # tool but manages no apps. This module adds `services.flatpak.packages`,
     # `remotes` and `overrides`, plus the activation service that installs them.

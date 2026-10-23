@@ -3,7 +3,10 @@
   flake.nixosModules.portableConfiguration = { ... }: {
     key = "sunflake:portableConfiguration";
 
-    imports = [ ./_hardware-configuration.nix ];
+    imports = [
+      ./_hardware-configuration.nix
+      ./_disko.nix
+    ];
 
     # --- Identity
     networking.hostName = "portable";
@@ -24,6 +27,54 @@
         "render"
         "input"
       ];
+    };
+
+    # --- Storage
+    # disko (./_disko.nix) owns the partitions, the LUKS devices and every
+    # fileSystems entry.
+    #
+    # No `reusePassphrases`: systemd stage 1 is the 26.05 default (and required
+    # for TPM2 later) and the option has no effect there — it trips an
+    # assertion. The vault prompts for its own passphrase at boot; enter the
+    # same one as root, or a different one, per device.
+
+    # A fresh btrfs root mounts at 0755 root:root, which the buddy could read.
+    # tmpfiles runs after local-fs, so this adjusts the *mounted* vault root to
+    # 0700 user (the mode persists in the filesystem afterwards).
+    systemd.tmpfiles.rules = [ "d /data 0700 user user -" ];
+
+    # Snapshots for data only: NixOS generations own `/`, so snapper is scoped
+    # to the human home and the agent workspace. Count-based retention; no
+    # qgroups (SPACE_LIMIT unset). The `.snapshots` subvolumes come from disko.
+    services.snapper = {
+      snapshotInterval = "hourly";
+      cleanupInterval = "1d";
+      configs = {
+        home = {
+          SUBVOLUME = "/home";
+          FSTYPE = "btrfs";
+          ALLOW_USERS = [ "user" ];
+          TIMELINE_CREATE = true;
+          TIMELINE_CLEANUP = true;
+          TIMELINE_LIMIT_HOURLY = 24;
+          TIMELINE_LIMIT_DAILY = 7;
+          TIMELINE_LIMIT_WEEKLY = 4;
+          TIMELINE_LIMIT_MONTHLY = 0;
+          TIMELINE_LIMIT_YEARLY = 0;
+        };
+        srv = {
+          SUBVOLUME = "/srv";
+          FSTYPE = "btrfs";
+          ALLOW_USERS = [ "user" ];
+          TIMELINE_CREATE = true;
+          TIMELINE_CLEANUP = true;
+          TIMELINE_LIMIT_HOURLY = 24;
+          TIMELINE_LIMIT_DAILY = 7;
+          TIMELINE_LIMIT_WEEKLY = 4;
+          TIMELINE_LIMIT_MONTHLY = 0;
+          TIMELINE_LIMIT_YEARLY = 0;
+        };
+      };
     };
 
     # --- Laptop specifics

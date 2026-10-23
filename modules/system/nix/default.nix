@@ -20,5 +20,11 @@
     # De-duplicate identical store paths instead of leaving hard-linked
     # copies behind after every build.
     nix.settings.auto-optimise-store = true;
+
+    # Keep the store from filling the disk between GC runs: automatic GC starts
+    # at `min-free` and stops once free space is back above `max-free`. This
+    # guards the store, not the agent workspace (no quotas there by design).
+    nix.settings.min-free = 5 * 1024 * 1024 * 1024;
+    nix.settings.max-free = 20 * 1024 * 1024 * 1024;
   };
 }
