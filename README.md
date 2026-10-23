@@ -40,7 +40,7 @@ modules/
     hyprland/                 the compositor (its user config: home/hyprland.nix)
     opencode/                 the harness, launched with the rig as context
     rebuild/                  `rebuild` — the two switches, plus launcher entries
-    ricebuddy/                instantiation of the sandbox flake input
+    ricebuddy/                the ricebuddy buddy's instantiation of buddybox
     proton/                   the Proton VPN's system side (NM plugin, rp_filter)
     flatpak/                  declared Flatpak apps + weekly auto-update (desktop hosts)
   hosts/<host>/
@@ -266,14 +266,14 @@ sandboxed builds):
   `sudo`/`su`/`doas`, the session bus and user systemd socket masked (so the
   keyring is unreachable), no git credentials (`git push` is denied by the rig's
   own rules), and `/nix/store` read-only — builds go through the host daemon. It
-  runs the same rig plus the `sandbox` riglet (`riglets/sandbox.nix`), so the
-  agent is told the containment up front. The sandbox itself is a flake input —
-  `github:ineptalchemist/ricebuddy`, a private repository, so evaluating this
-  flake needs an `access-tokens` entry for `github.com` in `nix.conf` — and this
-  module is only the instantiation: it hands that library our `sandbox-rig`, this
-  nixpkgs' `hyprctl` and the commit identity. The sandbox's state and a one-time
-  copy of the host's credentials live in `~/.local/state/ricebuddy`. Verified on
-  `portable` (2026-10-17): the host home invisible, `nix build`/`nix eval`
+  runs the same rig plus the generic `sandbox` riglet from `buddybox` and this
+  tree's `ricebuddy` riglet, so the agent is told the containment up front. The
+  sandbox library is a flake input — `github:ineptalchemist/buddybox`, a private
+  repository, so evaluating this flake needs an `access-tokens` entry for
+  `github.com` in `nix.conf` — and this module is only the instantiation: it
+  hands that library our `sandbox-rig`, this nixpkgs' `hyprctl` and the commit
+  identity. The sandbox's state and a one-time copy of the host's credentials
+  live in `~/.local/state/ricebuddy`. Verified on `portable` (2026-10-17): the host home invisible, `nix build`/`nix eval`
   through the daemon, the TUI under a real terminal, `hyprctl` reaching the
   running session, and no listener left behind.
 - **Zen Browser is on `tower` and `portable`** (`home/browser.nix`), with a pinned

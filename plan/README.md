@@ -26,7 +26,7 @@ restored from somewhere else:
 - SSH private keys (`~/.ssh`) — `server` only accepts the committed public key;
 - GPG keys and the login keyring;
 - `gh` auth (`gh auth login`) and the GitHub token in `~/.config/nix/nix.conf`,
-  which is what makes the private `ricebuddy` input evaluable;
+  which is what makes the private `buddybox` input evaluable;
 - OpenCode/provider credentials (`opencode auth login`, or let `srt-opencode`
   seed its own copy);
 - browser profiles (Zen/Firefox), Proton app data and other Flatpak state under
@@ -40,7 +40,7 @@ Wallpapers are no longer on that list: they live in
 These are separate repositories, clean and pushed, so their notes survive
 independently:
 
-- `~/Projects/ricebuddy` → `github:ineptalchemist/ricebuddy` — the sandbox
+- `~/Projects/buddybox` → `github:ineptalchemist/buddybox` — the sandbox
   library and its own README/status notes.
 - `~/Projects/solflake` → `github:ineptalchemist/solflake` — the earlier flake;
   its `DMS-SWITCH-NOTES.md` is committed there.

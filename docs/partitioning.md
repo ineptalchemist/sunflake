@@ -177,8 +177,8 @@ encoded in the flake; see "Open decisions".
    used instead.
 
 8. Install. The installer's root Nix does **not** read the human's
-   `~/.config/nix/nix.conf`, and `ricebuddy` is a private flake input, so pass
-   the GitHub token explicitly:
+   `~/.config/nix/nix.conf`, and `buddybox` (plus each buddy rig) is a private
+   flake input, so pass the GitHub token explicitly:
 
    ```sh
    sudo nixos-install --flake <repo>#portable \

@@ -1,11 +1,11 @@
 # srt: Anthropic's sandbox runtime, wrapping the sandbox rig's OpenCode.
 #
-# This is an opt-in wrapper, not a replacement for ricebuddy. `srt-opencode`
-# runs the same rig entrypoint ricebuddy uses, but under srt's bwrap + seccomp +
-# proxy sandbox: writes are allow-listed, secrets are deny-read, and network is
-# default-deny with a domain allow-list.
+# This is an opt-in wrapper, not a replacement for the buddybox sandbox.
+# `srt-opencode` runs the same rig entrypoint the sandbox uses, but under srt's
+# bwrap + seccomp + proxy sandbox: writes are allow-listed, secrets are
+# deny-read, and network is default-deny with a domain allow-list.
 #
-# Two differences from ricebuddy matter:
+# Two differences from buddybox matter:
 #
 #   * srt keeps the caller's UID and uses the real home as its starting view.
 #     The wrapper therefore gives OpenCode its own $HOME/XDG tree under
@@ -17,7 +17,7 @@
 #   * Nix builds need the daemon socket, which is a Unix socket. srt's Linux
 #     seccomp blocks Unix sockets by default, so `allowAllUnixSockets` is on.
 #     The session bus and user systemd socket are masked with denyRead, as in
-#     ricebuddy, so the keyring is still unreachable.
+#     buddybox's, so the keyring is still unreachable.
 #
 # The settings file is /etc/srt/opencode.json. It contains no secrets; the
 # wrapper may be pointed at another settings file with SRT_SETTINGS for tests.

@@ -84,7 +84,7 @@ the wrapper does not add `-d`.
 
 - **Same UID, shared kernel.** srt is namespace/seccomp isolation for a
   semi-trusted agent, not a VM boundary. A kernel exploit escapes it.
-- **Credentials are copied into the sandbox,** as with ricebuddy. The agent can
+- **Credentials are copied into the sandbox,** as with buddybox. The agent can
   read its own OpenCode auth; srt cannot inject credentials the way nono can.
 - **`allowAllUnixSockets` is on** so `nix build` can reach the daemon. The
   session bus and user systemd socket are masked, but other Unix sockets in the
