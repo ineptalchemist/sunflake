@@ -55,13 +55,15 @@
     # prompts before honouring that).
     rigup.url = "github:YPares/rigup.nix";
 
-    # The sandbox the agent is confined to. Imported rather than vendored: the
-    # bwrap argv, the init stage and the argv check live in that repository, so
-    # a fix there reaches here — and any other consumer — without a copy.
-    # modules/features/ricebuddy is the instantiation; it supplies this tree's
-    # rig as the agent. The repository is private, so a machine evaluating this
-    # flake needs an `access-tokens` entry for github.com in its nix.conf.
-    ricebuddy.url = "github:ineptalchemist/ricebuddy";
+    # buddybox: the bubblewrap sandbox library, plus the generic `sandbox`
+    # riglet every buddy rig extends. Imported rather than vendored, so a fix
+    # there reaches every buddy without a copy. Private, so a machine evaluating
+    # this flake needs an `access-tokens` entry for github.com in its nix.conf.
+    buddybox = {
+      url = "github:ineptalchemist/buddybox";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.rigup.follows = "rigup";
+    };
 
     # Declarative disk layout: LUKS + btrfs subvolumes encoded in the repo, so a
     # reinstall is reviewable and repeatable. Destructive — run only from the

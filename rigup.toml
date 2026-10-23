@@ -52,8 +52,11 @@ email = "agent@sunflake.invalid"
 extends.self = "sunflake-rig"
 
 [rigs.sandbox-rig.riglets]
-self = [
+buddybox = [
   "sandbox",
+]
+self = [
+  "ricebuddy",
 ]
 
 # The sandbox has no system PATH, so its rig ships the whole of coreutils: the

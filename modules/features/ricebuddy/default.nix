@@ -14,9 +14,8 @@
 #     rigup's nixpkgs instead.
 #   * the identity commits made in this repository carry.
 #
-# Everything else is ricebuddy's default: state under ~/.local/state/ricebuddy
-# (its `$HOME` is `home/` inside), service port 50973, the containment, and the
-# one-time copy of the host's OpenCode credentials. Read that repository's README
+# Everything else is buddybox's: the containment, the service port (50973), and
+# the one-time copy of the host's OpenCode credentials. Read buddybox's README
 # before touching the argv; in particular the six choices it documents as
 # load-bearing, each of which was verified rather than assumed.
 { self, inputs, ... }:
@@ -43,8 +42,13 @@
         pathsToLink = [ "/bin" ];
       };
 
-      launcher = inputs.ricebuddy.lib.mkRicebuddy {
+      launcher = inputs.buddybox.lib.mkSandbox {
         inherit pkgs;
+
+        # This is the ricebuddy buddy's launcher: keep its command name and
+        # state path (the library defaults to `buddybox`).
+        name = "ricebuddy";
+        stateDir = "\${HOME}/.local/state/ricebuddy";
 
         agent = rig.entrypoint;
         extraPathEntries = [
@@ -72,9 +76,10 @@
       # instantiation produces (the pty bind, the read-only store, the two
       # session-socket masks, the rig on PATH, the service port, the TERM
       # fallback).
-      checks.ricebuddy = inputs.ricebuddy.lib.mkRicebuddyCheck {
+      checks.ricebuddy = inputs.buddybox.lib.mkSandboxCheck {
         inherit pkgs launcher;
         agentPath = rig.entrypoint;
+        name = "ricebuddy";
       };
     };
 

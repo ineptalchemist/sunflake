@@ -2,7 +2,7 @@
   "nodes": {
     "blueprint": {
       "inputs": {
-        "nixpkgs": "nixpkgs_3",
+        "nixpkgs": "nixpkgs_2",
         "systems": "systems"
       },
       "locked": {
@@ -16,6 +16,29 @@
       "original": {
         "owner": "numtide",
         "repo": "blueprint",
+        "type": "github"
+      }
+    },
+    "buddybox": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "rigup": [
+          "rigup"
+        ]
+      },
+      "locked": {
+        "lastModified": 1792788873,
+        "narHash": "sha256-zqxPslaSyE5TugRu+Cy7hSTiYGi74cCVNXgYR6l/EB0=",
+        "owner": "ineptalchemist",
+        "repo": "buddybox",
+        "rev": "7dc6e98c13a0b78aaa272a541eed96bd1e530b8b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ineptalchemist",
+        "repo": "buddybox",
         "type": "github"
       }
     },
@@ -206,7 +229,7 @@
       "inputs": {
         "bun2nix": "bun2nix",
         "flake-parts": "flake-parts_2",
-        "nixpkgs": "nixpkgs_4",
+        "nixpkgs": "nixpkgs_3",
         "systems": "systems_2",
         "treefmt-nix": "treefmt-nix"
       },
@@ -300,22 +323,6 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1792030654,
-        "narHash": "sha256-OaQwAtPMTjQiY2sT/2/62UbSPhzP/0aDnWzMm/NCiUw=",
-        "owner": "nixos",
-        "repo": "nixpkgs",
-        "rev": "26f4107e47e3ad0ffd0db220469ba83b6f6d96e8",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nixos",
-        "ref": "nixos-26.05",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
-    "nixpkgs_3": {
-      "locked": {
         "lastModified": 1741513245,
         "narHash": "sha256-7rTAMNTY1xoBwz0h7ZMtEcd8LELk9R5TzBPoHuhNSCk=",
         "owner": "nixos",
@@ -330,7 +337,7 @@
         "type": "github"
       }
     },
-    "nixpkgs_4": {
+    "nixpkgs_3": {
       "locked": {
         "lastModified": 1791637130,
         "narHash": "sha256-TuvwvSjJrpqyIYdjhQ7Wu+ADVfeOpO2Um21/V7TOubw=",
@@ -346,7 +353,7 @@
         "type": "github"
       }
     },
-    "nixpkgs_5": {
+    "nixpkgs_4": {
       "locked": {
         "lastModified": 1791966044,
         "narHash": "sha256-UwKRZKua8BOagYl0cou05BHtu7F6XV62FD2Hb+f0QYs=",
@@ -380,29 +387,11 @@
         "url": "https://git.outfoxxed.me/outfoxxed/quickshell"
       }
     },
-    "ricebuddy": {
-      "inputs": {
-        "nixpkgs": "nixpkgs_2"
-      },
-      "locked": {
-        "lastModified": 1792382989,
-        "narHash": "sha256-ldcr2ijXOQDTFBfb4y52QxLCy8kUSCxC7pw8uWfxYzA=",
-        "owner": "ineptalchemist",
-        "repo": "ricebuddy",
-        "rev": "210e4ef79dff961a5261b2b4ddb5434b460a7d85",
-        "type": "github"
-      },
-      "original": {
-        "owner": "ineptalchemist",
-        "repo": "ricebuddy",
-        "type": "github"
-      }
-    },
     "rigup": {
       "inputs": {
         "blueprint": "blueprint",
         "llm-agents": "llm-agents",
-        "nixpkgs": "nixpkgs_5"
+        "nixpkgs": "nixpkgs_4"
       },
       "locked": {
         "lastModified": 1792121983,
@@ -420,6 +409,7 @@
     },
     "root": {
       "inputs": {
+        "buddybox": "buddybox",
         "caelestia": "caelestia",
         "disko": "disko",
         "flake-parts": "flake-parts",
@@ -428,7 +418,6 @@
         "nix-flatpak": "nix-flatpak",
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs",
-        "ricebuddy": "ricebuddy",
         "rigup": "rigup",
         "zen-browser": "zen-browser"
       }
