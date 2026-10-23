@@ -24,6 +24,7 @@ modules/
   systems.nix                 which platforms flake-parts evaluates
   formatter.nix               what `nix fmt` runs
   home-manager.nix            instantiates home/ as flake.homeConfigurations
+  _buddies.nix                one registry for the sandboxed buddies
   system/                     everything shared, one concern per directory
     core/                     umbrella module every host imports
     boot/ hardware/ locale/ network/ nix/     the bootable baseline

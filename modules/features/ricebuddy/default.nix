@@ -3,6 +3,8 @@
 # buddybox supplies the sandbox argv, the init stage and the argv check; each
 # buddy repo supplies the rig (its instructions and tools); this module supplies
 # the host context — state dir, port, bind map, the host agent's entrypoint.
+# The buddy list, lanes and ports come from modules/_buddies.nix.
+#
 # The launchers are named `<buddy>-sandbox`: the human-facing `<buddy>` command
 # is the `machinectl` wrapper in modules/features/buddy.
 { self, inputs, ... }:
@@ -13,6 +15,9 @@
       pkgs = inputs.nixpkgs.legacyPackages.${system};
       inherit (pkgs) lib;
 
+      registry = import ../../_buddies.nix;
+      shared = registry.shared;
+
       # `bashInteractive` is what the harness spawns for its shell tool; its
       # `sh` is what the launcher binds to /bin/sh.
       tools = pkgs.buildEnv {
@@ -22,68 +27,40 @@
       };
 
       # The shared bind map every buddy gets. `inbox` is read-only; the rest
-      # are writable. The groups are created by modules/features/buddy.
+      # are writable.
       commonBinds = [
         {
-          src = "/srv/buddy/shared/inbox";
+          src = "${shared}/inbox";
           mode = "ro";
         }
-        {
-          src = "/srv/buddy/shared/outbox";
-          mode = "rw";
-        }
-        {
-          src = "/srv/buddy/shared/common";
-          mode = "rw";
-        }
-        {
-          src = "/srv/buddy/shared/tmp";
-          mode = "rw";
-        }
-        {
-          src = "/srv/buddy/shared/troubleshooting";
-          mode = "rw";
-        }
-      ];
+      ]
+      ++ map (lane: {
+        src = "${shared}/${lane}";
+        mode = "rw";
+      }) (lib.remove "inbox" registry.lanes);
 
-      # The three sandboxed buddies. `rootbuddy` is not here: it is not
-      # sandboxed, and its host wiring is deferred.
-      buddies = {
-        ricebuddy = {
-          rig = inputs.ricebuddy.rigs.${system}.ricebuddy-rig;
-          port = 50974;
-          extraBinds = [
-            {
-              src = "/srv/buddy/shared/ricebuddy";
-              mode = "rw";
-            }
-          ];
-        };
-        codebuddy = {
-          rig = inputs.codebuddy.rigs.${system}.codebuddy-rig;
-          port = 50975;
-          extraBinds = [
-            {
-              src = "/srv/buddy/shared/codebuddy";
-              mode = "rw";
-            }
-          ];
-        };
-        notebuddy = {
-          rig = inputs.notebuddy.rigs.${system}.notebuddy-rig;
-          port = 50976;
-          extraBinds = [
-            {
-              src = "/srv/buddy/shared/notebuddy";
-              mode = "rw";
-            }
-            {
+      # Each buddy's rig comes from the flake input of the same name; the
+      # registry keeps the launcher names, ports and the notes bind in one
+      # place. `rootbuddy` is not here: it is not sandboxed.
+      buddies = builtins.listToAttrs (
+        map (
+          buddy:
+          lib.nameValuePair buddy.name {
+            inherit (buddy) port;
+            rig = inputs.${buddy.name}.rigs.${system}."${buddy.name}-rig";
+            extraBinds = [
+              {
+                src = "${shared}/${buddy.name}";
+                mode = "rw";
+              }
+            ]
+            ++ lib.optional buddy.notes {
               src = "/srv/buddy/notes";
               mode = "rw";
-            }
-          ];
-        };
-      };
+            };
+          }
+        ) registry.buddies
+      );
 
       mkLauncher =
         name: buddy:

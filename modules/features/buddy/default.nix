@@ -7,7 +7,7 @@
 #
 # This module is the host side: the account, the shared workspace, the polkit
 # rule that lets you open a session as `buddy`, and the three launchers. The
-# sandbox argv is buddybox's; each rig comes from its own repository.
+# buddy list, lanes and ports come from modules/_buddies.nix.
 { ... }:
 {
   flake.nixosModules.buddy =
@@ -17,14 +17,12 @@
       buddy = "buddy";
       uid = 3000;
 
+      registry = import ../../_buddies.nix;
+      shared = registry.shared;
+      names = map (b: b.name) registry.buddies;
+
       # The human-facing launchers. Each opens a logind session as `buddy` and
       # execs the inner sandbox launcher built by modules/features/ricebuddy.
-      names = [
-        "ricebuddy"
-        "codebuddy"
-        "notebuddy"
-      ];
-
       launcher =
         name:
         pkgs.writeShellApplication {
@@ -41,18 +39,13 @@
           '';
         };
 
-      shared = "/srv/buddy/shared";
-
       # Every writable directory gets the same default group ACL, so files the
       # human or a buddy creates stay group-writable despite umask 022. The
       # inbox is the exception: the human writes, the agents read.
       writable = [
-        "${shared}/outbox"
-        "${shared}/common"
-        "${shared}/tmp"
-        "${shared}/troubleshooting"
         "/srv/buddy/notes"
       ]
+      ++ map (lane: "${shared}/${lane}") (lib.remove "inbox" registry.lanes)
       ++ map (name: "${shared}/${name}") names
       ++ map (name: "/srv/buddy/${name}/work") names;
 
@@ -61,12 +54,9 @@
         "d /srv/buddy 0755 root root -"
         "d ${shared} 2755 root buddies -"
         "d ${shared}/inbox 2755 user buddies -"
-        "d ${shared}/outbox 2775 buddy buddies -"
-        "d ${shared}/common 2775 buddy buddies -"
-        "d ${shared}/tmp 2775 buddy buddies -"
-        "d ${shared}/troubleshooting 2775 buddy buddies -"
-        "d /srv/buddy/notes 2775 buddy buddies -"
       ]
+      ++ map (lane: "d ${shared}/${lane} 2775 buddy buddies -") (lib.remove "inbox" registry.lanes)
+      ++ [ "d /srv/buddy/notes 2775 buddy buddies -" ]
       ++ lib.concatMap (name: [
         "d ${shared}/${name} 2775 buddy buddies -"
         "d /srv/buddy/${name} 0750 buddy buddies -"
