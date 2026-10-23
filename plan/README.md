@@ -12,7 +12,7 @@ Status is current as of 2026-10-22, before the btrfs reinstall.
 | [`hyprland-session-lock-crash.md`](hyprland-session-lock-crash.md) | fixed | the protocol bug, its evidence, why the mitigation is safe |
 | [`sddm-greeter-login-audit.md`](sddm-greeter-login-audit.md) | fixed, follow-ups open | greeter QML fix, exit-101 panic, session-stack audit |
 | [`switchable-desktop-shell.md`](switchable-desktop-shell.md) | not started | Caelestia/DMS selector design and traps |
-| [`sunflake-buddy-user.md`](sunflake-buddy-user.md) | Slice A in tree; B/C pending | shared `buddy` account, bridge and repo layout |
+| [`sunflake-buddy-user.md`](sunflake-buddy-user.md) | superseded by the three-buddy implementation (2026-10-23) | shared `buddy` account, bridge and repo layout |
 | [`sunflake-caelestia-app-wheel.md`](sunflake-caelestia-app-wheel.md) | planned | hold-to-open radial launcher design |
 | [`ricebuddy-sigwinch-relay.md`](ricebuddy-sigwinch-relay.md) | implemented upstream | why the sandbox missed resizes, and the relay |
 | [`sunflake-hyprland-riglet.md`](sunflake-hyprland-riglet.md) | implemented | how the compositor config is mapped for agents |

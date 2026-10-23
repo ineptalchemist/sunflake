@@ -39,7 +39,8 @@ modules/
     hyprland/                 the compositor (its user config: home/hyprland.nix)
     opencode/                 the harness, launched with the rig as context
     rebuild/                  `rebuild` — the two switches, plus launcher entries
-    ricebuddy/                the ricebuddy buddy's instantiation of buddybox
+    buddy/                    the `buddy` account, shared workspace, and the three `<name>` launchers
+    ricebuddy/                the three `<name>-sandbox` launchers (buddybox)
     proton/                   the Proton VPN's system side (NM plugin, rp_filter)
     flatpak/                  declared Flatpak apps + weekly auto-update (desktop hosts)
   hosts/<host>/
@@ -260,21 +261,19 @@ sandboxed builds):
   server. Verified running from the built closure. It ships no credentials — the
   first run needs `opencode auth login`, or a local model. LSP is configured off,
   deliberately: see "LSP" below.
-- **`ricebuddy` is on `tower` and `portable`**: the same harness, but inside a
-  bubblewrap sandbox scoped to this repository. No host `$HOME`, no
-  `sudo`/`su`/`doas`, the session bus and user systemd socket masked (so the
-  keyring is unreachable), no git credentials (`git push` is denied by the rig's
-  own rules), and `/nix/store` read-only — builds go through the host daemon. It
-  runs the same rig plus the generic `sandbox` riglet from `buddybox` and this
-  tree's `ricebuddy` riglet, so the agent is told the containment up front. The
-  sandbox library is a flake input — `github:ineptalchemist/buddybox`, a private
-  repository, so evaluating this flake needs an `access-tokens` entry for
-  `github.com` in `nix.conf` — and this module is only the instantiation: it
-  hands that library our `sandbox-rig`, this nixpkgs' `hyprctl` and the commit
-  identity. The sandbox's state and a one-time copy of the host's credentials
-  live in `~/.local/state/ricebuddy`. Verified on `portable` (2026-10-17): the host home invisible, `nix build`/`nix eval`
-  through the daemon, the TUI under a real terminal, `hyprctl` reaching the
-  running session, and no listener left behind.
+- **The three buddies are on `tower` and `portable`**: `ricebuddy` (NixOS),
+  `codebuddy` (coding) and `notebuddy` (notes/research), each in a bubblewrap
+  sandbox from the private `buddybox` library, with its own rig from its own
+  repository. No host `$HOME`, no `sudo`/`su`/`doas`, the session bus and user
+  systemd socket masked (the keyring is unreachable), no git credentials, and
+  `/nix/store` read-only — builds go through the host daemon. They share one
+  `buddy` UID and a workspace under `/srv/buddy`: `shared/` (inbox/outbox,
+  `common`, `tmp`, `troubleshooting`, per-buddy drops), `notes/`, and per-buddy
+  state. The `<name>` commands open the `machinectl` session; `<name>-sandbox`
+  runs the rig. The shared dirs use group ACLs and the human joins `buddies`.
+  `rootbuddy` is a break-glass recovery account, not sandboxed, and is
+  deferred. Verified by the build and the three argv checks; the three-buddy
+  runtime is untested.
 - **Zen Browser is on `tower` and `portable`** (`home/browser.nix`), with a pinned
   uBlock Origin, Dark Reader, Vimium and Proton Pass, Betterfox and a Catppuccin
   Mocha theme, DuckDuckGo by default plus `@np`/`@no`/`@nw`/`@ng` aliases, and

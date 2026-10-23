@@ -33,12 +33,12 @@ a module.
 - `wallpapers/` + `home/wallpapers.nix` — the image set, installed into
   `~/Pictures/Wallpapers` where Caelestia scans. The files are in Git so a
   reinstall does not depend on a copy in someone's Pictures directory.
-- `modules/features/ricebuddy/` — the instantiation of `buddybox`
-  (`github:ineptalchemist/buddybox`, a private repository): the bubblewrap
-  sandbox the `ricebuddy-rig` runs in, scoped to this repository. The sandbox
-  itself — the bwrap argv, the init stage, the argv check — lives in that
-  repository, not here, so a fix there reaches this tree without a copy. On
-  `tower` and `portable`; its state lives in `~/.local/state/ricebuddy`.
+- `modules/features/buddy/` — the shared `buddy` account, the `/srv/buddy`
+  workspace (tmpfiles + group ACLs), and the three human-facing launchers.
+- `modules/features/ricebuddy/` — the three sandboxed buddies' inner
+  `<name>-sandbox` launchers, built with `buddybox.lib.mkSandbox` from each rig
+  input (`ricebuddy`, `codebuddy`, `notebuddy`). The bwrap argv, the init stage
+  and the argv check live in buddybox, not here.
 
 ## Traps that do not error
 

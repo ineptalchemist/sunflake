@@ -1,6 +1,8 @@
 # Plan: sunflake `buddy` user for ricebuddy rigs
 
-Status: **Slice A implemented in the tree; Slices B and C pending.**
+Status: **Superseded 2026-10-23** by the four rig repos and the three launchers
+(`modules/features/buddy` + `modules/features/ricebuddy`); the Hyprland bridge
+remains a later slice.
 Scope: `portable` and `tower`; `server` keeps no agent sandbox.
 
 ## Goal
