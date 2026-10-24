@@ -12,9 +12,10 @@ in hand and that its disk may be wiped: `disko` destroys the target disk.
 The ISO carries this repository and the five private flake inputs. It does
 **not** carry the target system closure: `nixos-install` builds with
 `--store /mnt`, so the closure is substituted onto the target disk from
-cache.nixos.org. The install therefore needs network, but only a few hundred MB
-of it; the source build (Caelestia/Quickshell) belongs to the *home* switch
-after first boot, not to the system install.
+cache.nixos.org. The install therefore needs network — the system closure (a
+few GB compressed) plus the flake inputs — but not much RAM. The source build
+(Caelestia/Quickshell) belongs to the *home* switch after first boot, not to
+the system install.
 
 ## 1. Pre-flight, on the running system
 
