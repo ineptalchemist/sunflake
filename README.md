@@ -17,7 +17,7 @@ flake.nix                     inputs + `import-tree ./modules`
 flake.lock                    pinned inputs
 AGENTS.md                     agent entry point: points at README + the rig
 rigup.toml                    the host rig: extends ricebuddy's `nixos-rig`
-docs/                         reference docs (partitioning, srt)
+docs/                         reference docs (install, partitioning, srt)
 plan/                         working notes and plans, indexed in plan/README.md
 wallpapers/                   the source images installed into ~/Pictures
 modules/
@@ -48,6 +48,7 @@ modules/
     default.nix               the `flake.nixosConfigurations.<host>` output
     configuration.nix         host-specific NixOS module
     _hardware-configuration.nix   PLACEHOLDER — regenerate per machine
+  installer/                  the install medium: an ISO with the repo + private inputs
   checks/                     flake checks for what a build cannot observe
     hypr-lua/                 parses and loads the compositor's tree, drives the gestures
 home/                         standalone home-manager configs (NOT under modules/)
@@ -120,6 +121,8 @@ Each layer assumes only the ones below it:
 | `server`   | headless | `core` + the shell layer; no graphical layer, and a shell-only `user@server` home config |
 
 All three assume UEFI (systemd-boot) and a single normal account named `user`.
+`installer` is also a `nixosConfigurations` output, but it is a build-only
+install medium, not a machine: `nix build .#installerIso`.
 
 ## Working on this tree
 
@@ -139,46 +142,39 @@ hardware configuration, or the tree sits dirty for no reason.
 ## First install on a machine
 
 `nixos-rebuild` (below) needs a machine already running NixOS. A first install
-runs `nixos-install` from the installer ISO instead, with four things right.
-The btrfs layout and agent workspace proposed for `portable` are in
-[`docs/partitioning.md`](docs/partitioning.md); the steps below are the generic
-install sequence.
+boots the installer ISO built from this repo. [`docs/install.md`](docs/install.md)
+is the full runbook; the shape is:
 
 1. **Secure Boot off.** NixOS's systemd-boot is unsigned, so firmware with
    Secure Boot enabled refuses it. Most laptops ship with it on — turn it off in
    firmware setup, or sign the bootloader with `lanzaboote` (extra setup,
    deliberately not part of this config).
-2. **Get the repo onto the machine, and the installer online.**
-   `nixos-install --flake` fetches the flake's *inputs* from the network, so
-   bring the installer up first (`nmtui`). The repo lives at
-   `github.com/ineptalchemist/sunflake` and is private, so cloning on the
-   installer needs credentials; a copy on a USB stick avoids that entirely and
-   is the simpler route for a first install.
-3. **Regenerate the hardware config, and `git add` it.** Each host's
-   `_hardware-configuration.nix` is a hand-written stub with invented device
-   paths and empty module lists: **it will not boot.** It is also what supplies
-   the initrd's `availableKernelModules` and the CPU microcode, neither of which
-   is on by default.
-   ```sh
-   sudo nixos-generate-config --show-hardware-config \
-     > <repo>/modules/hosts/<host>/_hardware-configuration.nix
-   git -C <repo> add -A
-   ```
-   The `git add` matters: a flake in a git tree is read as the *tracked* tree, so
-   an uncommitted file is silently invisible to `nixos-install`.
-4. **Install, then set a password.** No password is committed, and NixOS locks
-   an account whose shadow entry is empty — so until `passwd` runs, `user` can
-   neither log in at the console nor `sudo`.
-   ```sh
-   sudo nixos-install --flake <repo>#<host>   # prompts for a root password
-   passwd user                                 # at the console as root
-   ```
+2. **Build the installer, do not clone.** `nix build .#installerIso` produces a
+   minimal ISO carrying this tree at `/iso/sunflake` and the five private
+   inputs at `/iso/repos/*`, so the installer needs no GitHub credentials. Write
+   it with `dd`; it is hybrid UEFI/BIOS. Commit or `git add -A` first: the
+   payload is the *tracked* tree.
+3. **Disko owns the disk.** Boot the stick, connect the network (`nmtui`), then
+   `sudo disko --mode destroy,format,mount
+   /iso/sunflake/modules/hosts/portable/_disko.nix`. It is destructive and
+   prompts for the root and vault LUKS passphrases. Do **not** regenerate
+   `_hardware-configuration.nix` on the installer: the committed file is the
+   machine's, and disko owns the storage entries.
+4. **Install, then set a password.** `sudo nixos-install --flake
+   /iso/sunflake#portable --no-write-lock-file --override-input ...` (one path
+   override per private input; the runbook has the full command). It prompts for
+   the **root account** password; `user` is still locked. Copy the repo into
+   `/mnt/home/user/Projects` while `/mnt` is still mounted (the ISO mount is
+   gone after the reboot), then at the console `passwd user`, put the token in
+   `~/.config/nix/nix.conf`, and `rebuild home`.
 
    Every host declares this account as `user`. If the installer created a
    different name, change it everywhere it is named — the host's
    `configuration.nix`, `home/<host>.nix` (all three hosts have one now), and
    the matching `"<user>@<host>"` key in `modules/home-manager.nix` — or the
    machine ends up with two accounts.
+
+The storage layout is [`docs/partitioning.md`](docs/partitioning.md).
 
 ## Building and deploying
 
@@ -336,8 +332,17 @@ sandboxed builds):
   updates the whole installation,
   including apps installed by hand; `uninstallUnmanaged` stays false so those
   survive a rebuild. Only `tower` and `portable` import it.
-- **Only `portable` has booted.** Its hardware config is regenerated and the
-  laptop runs this tree end to end; `tower` and `server` still carry placeholder
+- **The btrfs storage layout, the shared buddy workspace and the installer ISO
+  are in the tree** (2026-10-23; builds only, not applied): disko owns
+  `portable`'s disk (`@`/`@nix`/`@home`/`@agents`, plus a separate vault on
+  `/data`), snapper covers `/home` and `/srv`, one `buddy` uid runs the three
+  sandboxed rigs from `/srv/buddy`, and `nix build .#installerIso` builds the
+  install medium that carries this repo and the private inputs. The running
+  `portable` is still the ext4 tree and **must not** be switched with this one;
+  [`docs/install.md`](docs/install.md) is the reinstall runbook.
+- **Only `portable` has booted, and only on the pre-btrfs layout.** Its hardware
+  config is regenerated and the laptop runs the ext4 tree end to end; the
+  btrfs/disko layout is unapplied. `tower` and `server` still carry placeholder
   hardware configs, so their first rebuilds are their real tests — including
   whether the shell appears at all, which depends on UWSM reaching
   `graphical-session.target`.
@@ -348,7 +353,7 @@ Blocked on something, roughly in the order they could be unblocked:
 
 | item | why not yet |
 | --- | --- |
-| real per-machine hardware configs | needs the machine: `nixos-generate-config`. This is what blocks a boot. |
+| real per-machine hardware configs | `portable`'s is real; `tower` and `server` still carry the hand-written stubs. Needs those machines. |
 | per-host user config | `home/tower.nix` / `home/portable.nix` stay empty until something is genuinely machine-specific — monitor layout, most likely. |
 | Intel VA-API on the laptop | one line, once the GPU is confirmed: `hardware.graphics.extraPackages`. |
 | `qs` — the interactive region-picker screenshot | the shell's CLI calls Quickshell's binary, which lives inside the shell package's PATH. nixpkgs has 0.3.0 against the shell's 0.3.2, and 0.3.2 is not in the binary cache, so the fix costs a second nixpkgs *and* a source build for one keybind. `PRINT` works without it. |

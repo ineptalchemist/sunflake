@@ -4,7 +4,9 @@ Working notes kept in the tree so a reinstall does not lose the reasoning
 behind it. They are not user documentation: `README.md` is the overview and
 `docs/` holds the reference docs (`partitioning.md`, `srt.md`).
 
-Status is current as of 2026-10-22, before the btrfs reinstall.
+Status is current as of 2026-10-23: the btrfs layout, the shared buddy
+workspace and the installer ISO are in the tree; nothing is applied to a machine
+yet.
 
 | note | status | keeps |
 | --- | --- | --- |

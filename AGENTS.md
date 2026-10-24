@@ -8,6 +8,12 @@ a module.
 
 - `README.md` — the human view: layout, layers, the first-install sequence, and
   the Deferred list (what is deliberately absent, and why).
+- `docs/install.md` — the install runbook: pre-flight, the installer ISO,
+  disko, `nixos-install`, first boot and the post-install checks.
+  `docs/partitioning.md` is the storage and agent-workspace reference.
+- `modules/installer/` — `nixosConfigurations.installer` and
+  `packages.installerIso`: the minimal ISO carrying `/iso/sunflake` and the five
+  private inputs. It is not a host.
 - `rigup.toml` — the host agent's rig: it extends `nixos-rig` from the
   `ricebuddy` input, which owns the NixOS riglets (`sunflake-architecture` for
   the declaration model, `sunflake-conventions` for this tree's rules and the
@@ -51,11 +57,24 @@ a module.
 - **`home.sessionVariables` only reaches login shells.** Anything a GUI app or a
   session service must see — Qt plugin paths, portal environment — goes in
   `systemd.user.sessionVariables`, which writes `environment.d`.
+- **The installer ISO embeds `self.outPath`**, so its payload is the *tracked*
+  tree: `git add -A` (or commit) before `nix build .#installerIso`, or an
+  untracked file is silently missing from `/iso/sunflake`. The ISO is read-only,
+  so `nixos-install` needs `--no-write-lock-file`.
+- **`nixos-install` builds with `--store /mnt`**, not the live RAM store: the
+  stick carries sources, not the target closure, and the install needs network
+  for cache.nixos.org.
 
 ## Ground rules
 
-- **Only `portable` has booted.** `tower` and `server` are still build-only (the
-  placeholder hardware configs), so treat their runtime behaviour as unverified —
-  and prefer checking the running machine to reasoning.
+- **Only `portable` has booted, and only on the pre-btrfs layout.** `tower` and
+  `server` are still build-only (the placeholder hardware configs), so treat
+  their runtime behaviour as unverified — and prefer checking the running
+  machine to reasoning. The btrfs/disko tree is unapplied; `docs/install.md` is
+  the reinstall runbook.
 - **No secrets in this repository.** It is private, but it ships no credentials —
   including no account password, which is set on the machine at install time.
+- **The GitHub token is a secret.** Keep it in the account's 0600
+  `~/.config/nix/nix.conf` (or root's), never `/etc/nix/nix.conf`: that file is
+  world-readable, the `buddy` uid can read it, and the token grants GitHub
+  write.
