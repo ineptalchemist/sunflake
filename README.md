@@ -147,8 +147,9 @@ is the full runbook; the shape is:
 
 1. **Secure Boot off.** NixOS's systemd-boot is unsigned, so firmware with
    Secure Boot enabled refuses it. Most laptops ship with it on — turn it off in
-   firmware setup, or sign the bootloader with `lanzaboote` (extra setup,
-   deliberately not part of this config).
+   firmware setup. Lanzaboote + TPM2 are post-install hardening, not part of the
+   install medium (the ISO is unsigned); the plan's Security section has the
+   sequence.
 2. **Build the installer, do not clone.** `nix build .#installerIso` produces a
    minimal ISO carrying this tree at `/iso/sunflake` and the five private
    inputs at `/iso/repos/*`, so the installer needs no GitHub credentials. Write
@@ -365,7 +366,9 @@ Chosen rather than blocked:
 - **No auto-login** — the greeter asks for a password. Auto-login would mean
   physical access to the machine is a session. The root disk is LUKS-encrypted,
   so the powered-off disk is protected, but a mounted, logged-in session is not.
-- **Secure Boot off**, rather than signing the bootloader with `lanzaboote`.
+- **Secure Boot off during the install**, because the installer ISO and
+  systemd-boot are unsigned. Lanzaboote + TPM2 (PCR 7) are post-install
+  hardening, not part of the first install.
 - **No swap, and no hibernation.** The laptop's firmware selects `s2idle`, which
   drains while the lid is shut, so the power layer switches it to real S3
   (`mem_sleep_default=deep`; verified to resume cleanly). Lid-close then costs

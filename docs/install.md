@@ -167,7 +167,10 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
 - Remove `/etc/nixos` if the installer created one; a plain `nixos-rebuild
   switch` must not become the source of truth.
 - Lanzaboote + TPM2 (PCR 7) and sops-nix are the next security layer; they are
-  post-install work, not part of this runbook.
+  post-install work, not part of this runbook. Secure Boot stays off through
+  the install (the ISO and systemd-boot are unsigned); enable Lanzaboote only
+  after the first verified boot, then enroll the TPM2 slot. The plan's Security
+  section has the sequence and the recovery caveats.
 - Migrate and curate the notes, seed the buddy clones, and wire `rootbuddy`
   when its account is added.
 
