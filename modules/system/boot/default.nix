@@ -1,7 +1,7 @@
 # Bootloader defaults, for UEFI machines. A legacy-BIOS host needs
 # `boot.loader.grub` with a device instead.
 { ... }: {
-  flake.nixosModules.boot = { ... }: {
+  flake.nixosModules.boot = { config, lib, ... }: {
     key = "sunflake:boot";
 
     boot.loader.systemd-boot.enable = true;
@@ -14,8 +14,15 @@
     # builds fail.
     boot.loader.systemd-boot.configurationLimit = 10;
 
-    # Weekly scrub of the btrfs pools. A no-op on a host with no btrfs mounts,
-    # but every host may gain btrfs, so it lives in the shared layer.
-    services.btrfs.autoScrub.enable = true;
+    # Weekly scrub of the btrfs pools, on hosts that actually have one. NixOS
+    # asserts when `autoScrub` is enabled with an empty filesystem list, so a
+    # blanket `enable = true` would fail `tower` and `server`; the condition
+    # makes the shared layer a no-op there until they gain btrfs.
+    services.btrfs.autoScrub =
+      lib.mkIf (lib.any (fs: (fs.fsType or null) == "btrfs") (lib.attrValues config.fileSystems))
+        {
+          enable = true;
+          interval = "weekly";
+        };
   };
 }
