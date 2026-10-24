@@ -104,6 +104,7 @@
             inherit pkgs launcher;
             agentPath = buddies.${name}.rig.entrypoint;
             name = "${name}-sandbox";
+            inherit (buddies.${name}) port;
             extraBinds = commonBinds ++ buddies.${name}.extraBinds;
           }
         )
