@@ -5,9 +5,11 @@ Hand-off plan for a fresh agent. The v1 failure record is
 The v1 design note is [`sunflake-installer-automation.md`](sunflake-installer-automation.md);
 this document supersedes its password flow.
 
-Status: **implemented 2026-10-25, ISO not rebuilt.** The first-boot password
-service, the installer changes, and the runtime-input changes are in the tree;
-the ISO has not been rebuilt and nothing has been tested in QEMU yet.
+Status: **dropped 2026-10-25.** The offline copy never held (see the session
+note), so the auto-installer was replaced by a minimal ISO carrying the flake
+and the private inputs, with a normal `nixos-install --flake`. The first-boot
+password service and the disko fix remain in the tree; the installer script and
+the pre-built-closure ISO are gone.
 
 ## Goal
 

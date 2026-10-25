@@ -139,6 +139,16 @@ closure in `/mnt` and downloads nothing. A `test -e "/mnt$SYSTEM"` guards it.
 The ISO was rebuilt with this fix. The offline path still needs an end-to-end
 test on the laptop (or QEMU) with networking disabled.
 
+### The auto-installer was dropped
+
+The fixed ISO still tried to fetch material and failed, so the pre-built-closure
+approach was abandoned on 2026-10-25. The installer ISO is now a minimal live
+system that carries the flake (`/iso/sunflake`) and the private inputs
+(`/iso/repos/*`) plus `disko`; it carries no pre-built system. The install is a
+normal `nixos-install --flake`, built from the sources on the stick with the
+network supplying the public packages. `modules/installer/sunflake-install.sh`
+and the `sunflakeInstall` derivation are gone.
+
 ## Root causes
 
 1. **Disko wrapper imports ignored.** Plain-file mode imports the file and reads

@@ -9,46 +9,22 @@ in hand and that its disk may be wiped: `disko` destroys the target disk.
 - **Design and decisions:** `~/.opencode/plan/sunflake-reinstall-2026-10-23.md`
   and Basic Memory `[[sunflake agent boundary and reinstall plan]]`.
 
-The ISO carries this repository, the five private flake inputs, the **complete
-`portable` system closure** and the **pre-built home generation**. The
-`sunflake-install` service starts on tty1 and runs `nixos-install --system`
-against that pre-built closure, so the install itself needs no network and no
-flake evaluation. Only the first `rebuild home` (and future rebuilds) use the
-network.
+The ISO is a minimal live system. It carries this repository at `/iso/sunflake`
+and the five private inputs at `/iso/repos/*`, plus `disko`. It does **not**
+carry a pre-built system: the install is a normal `nixos-install --flake`,
+built from the sources on the stick, with the network supplying the public
+packages.
 
-## Automatic install (the default)
+## Build the ISO
 
-1. Build the ISO (this is the large one, several GB):
-   ```sh
-   nix build .#installerIso
-   ls -lh result/iso/*.iso
-   sha256sum result/iso/*.iso
-   ```
-   Commit or `git add -A` first: the ISO embeds the *tracked* tree.
-2. Write it to a USB with `dd`, as in section 2 below. Test-boot it once.
-3. In firmware, turn Secure Boot off and leave the firmware in **setup mode**
-   (Security → Secure Boot Configuration → reset/delete the platform key). The
-   installer ISO is unsigned; setup mode is also what the installed system needs
-   for Lanzaboote to enroll its own keys on first boot.
-4. Boot the stick. `sunflake-install` starts on tty1. It asks for:
-   - the target disk (typed twice; the installer USB is excluded by label),
-   - acknowledgement of the generated-secret receipt,
-   - an optional GitHub token for the private inputs.
-5. It runs `disko`, installs the pre-built system (prompting once for the
-   **root** password), stages the `user` password as a hash for first boot,
-   copies the pre-built home generation and the repository, and powers off.
-6. On first boot the `sunflake-firstboot-passwords` service applies the `user`
-   password after activation and before SDDM, then deletes the hash file.
-   Secure Boot also finishes: Lanzaboote generates and stages its keys, reboots,
-   and systemd-boot enrolls them. Then run:
-   ```sh
-   sudo sunflake-secureboot        # TPM2 PCR 7 for the root volume
-   sudo sunflake-secureboot --vault # optional: also the vault
-   rebuild home
-   ```
+```sh
+nix build .#installerIso
+ls -lh result/iso/*.iso
+sha256sum result/iso/*.iso
+```
 
-The manual runbook below remains the recovery path (and the only path if the
-automatic script fails).
+Commit or `git add -A` first: the ISO embeds the *tracked* tree. Write it to a
+USB with `dd` (section 2 below). Test-boot it once.
 
 
 ## 1. Pre-flight, on the running system
@@ -158,9 +134,6 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
    ```sh
    passwd user
    ```
-   This is only needed on the manual path: the automatic installer stages a
-   hash that `sunflake-firstboot-passwords` applies, and on this path that file
-   does not exist.
 2. The repository is already at `~/Projects/sunflake` from step 3.5. If it is
    missing, mount the stick and copy it:
    ```sh
@@ -205,12 +178,12 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
   key; the header backup protects against corruption, not a forgotten phrase.
 - Remove `/etc/nixos` if the installer created one; a plain `nixos-rebuild
   switch` must not become the source of truth.
-- Lanzaboote is part of the `portable` configuration now: the installer leaves
-  Secure Boot in setup mode, and the first boot generates, stages and enrolls the
-  keys (the automatic path described above). TPM2 (PCR 7) is the remaining
-  one-time step: `sudo sunflake-secureboot` after `bootctl status` reports
-  `Secure Boot: enabled (user)`. Keep the passphrase; re-enroll after a firmware
-  update that changes PCR 7. sops-nix is still a post-install task.
+- Lanzaboote is part of the `portable` configuration now: leave the firmware in
+  setup mode, and the first boot generates, stages and enrolls the keys. TPM2
+  (PCR 7) is the remaining one-time step: `sudo sunflake-secureboot` after
+  `bootctl status` reports `Secure Boot: enabled (user)`. Keep the passphrase;
+  re-enroll after a firmware update that changes PCR 7. sops-nix is still a
+  post-install task.
 - Migrate and curate the notes, seed the buddy clones, and wire `rootbuddy`
   when its account is added.
 
@@ -218,18 +191,16 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
 
 - **The ISO embeds the tracked tree.** An untracked file is silently absent from
   `/iso/sunflake`; `git add -A` or commit before `nix build .#installerIso`.
-- **Copy the repo before the first reboot (manual path only).** The automatic
-  installer copies it. On the manual path the installer's `/iso` mount is gone
-  after the reboot; the runbook copies the tree into `/mnt` while it is still
-  mounted. The copy is read-only until `chmod -R u+w`, and it is not a git
-  checkout. Clone or `git init` later if history matters.
+- **Copy the repo before the first reboot.** The installer's `/iso` mount is
+  gone after the reboot; the runbook copies the tree into `/mnt` while it is
+  still mounted. The copy is read-only until `chmod -R u+w`, and it is not a
+  git checkout. Clone or `git init` later if history matters.
 - **The token is a secret.** Keep it in `user`'s 0600 nix.conf (or root's), never
   in `/etc/nix/nix.conf`, and never on the USB.
 - **Two LUKS passphrases, one root password, one user password.** They are four
   different things; the runbook uses each at a different step.
-- **The manual path needs network; the automatic path does not.** The ISO
-  carries the target closure and home generation, and `nixos-install --system`
-  copies them. The manual `nixos-install --flake` path evaluates the flake and
-  substitutes from cache.nixos.org.
+- **The install needs network.** The ISO carries the flake and the private
+  inputs, not a pre-built system; `nixos-install --flake` evaluates the flake
+  and substitutes from cache.nixos.org.
 - **The USB is sensitive:** it contains the private repositories (no credentials).
   Wipe it or store it accordingly after the install.

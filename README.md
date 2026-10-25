@@ -143,30 +143,21 @@ hardware configuration, or the tree sits dirty for no reason.
 
 `nixos-rebuild` (below) needs a machine already running NixOS. A first install
 boots the installer ISO built from this repo. [`docs/install.md`](docs/install.md)
-is the full runbook. The automatic path:
+is the full runbook.
 
-1. **Secure Boot off, firmware in setup mode.** The installer ISO is unsigned.
-   The installed system uses Lanzaboote, which enrolls its own keys on first
-   boot; leaving the firmware in setup mode is what makes that possible. Set a
-   BIOS supervisor password before re-enabling Secure Boot.
-2. **Build the installer, do not clone.** `nix build .#installerIso` produces a
-   large ISO carrying this tree at `/iso/sunflake`, the five private inputs at
-   `/iso/repos/*`, the **complete `portable` system closure** and the pre-built
-   home generation. The install is therefore offline. Write it with `dd`; commit
-   or `git add -A` first, because the payload is the *tracked* tree.
-3. **Boot the stick.** `sunflake-install` starts on tty1 and asks only for the
-   target disk (twice), acknowledgement of the generated-secret receipt, and an
-   optional GitHub token. It runs `disko`, installs the pre-built closure
-   (prompting once for the root password), stages the user password for first
-   boot, copies the home generation and the repo, and powers off.
-4. **First boot.** `sunflake-firstboot-passwords` applies the user password
-   before the greeter. Lanzaboote generates and stages its keys, reboots, and
-   systemd-boot enrolls them. Then run `sudo sunflake-secureboot` (TPM2 PCR 7)
-   and `rebuild home`.
+1. **Build the installer.** `nix build .#installerIso` produces a minimal live
+   ISO carrying this tree at `/iso/sunflake`, the five private inputs at
+   `/iso/repos/*`, and `disko`. It carries no pre-built system. Write it with
+   `dd`; commit or `git add -A` first, because the payload is the *tracked* tree.
+2. **Boot the stick and partition.** Run `disko` against the target, then
+   `nixos-install --flake /iso/sunflake#portable` with the five
+   `--override-input` paths. The install builds from the sources on the stick
+   and needs a network for the public packages.
+3. **First boot.** Log in as `root`, run `passwd user`. Lanzaboote generates and
+   enrolls its keys if the firmware is in setup mode; then run
+   `sudo sunflake-secureboot` (TPM2 PCR 7) and `rebuild home`.
 
-The manual path in [`docs/install.md`](docs/install.md) remains the recovery
-route: `disko`, then `nixos-install --flake ... --override-input ...`, then
-`passwd user`.
+The exact commands are in [`docs/install.md`](docs/install.md).
 
 Every host declares the account as `user`. If the installer created a different
 name, change it everywhere it is named — the host's `configuration.nix`,
@@ -336,9 +327,10 @@ sandboxed builds):
   are in the tree** (2026-10-23; builds only, not applied): disko owns
   `portable`'s disk (`@`/`@nix`/`@home`/`@agents`, plus a separate vault on
   `/data`), snapper covers `/home` and `/srv`, one `buddy` uid runs the three
-  sandboxed rigs from `/srv/buddy`, and `nix build .#installerIso` builds the
-  install medium that carries this repo, the private inputs, the target system
-  closure and the home generation (an offline install). The running
+  sandboxed rigs from `/srv/buddy`, and `nix build .#installerIso` builds a
+  minimal install medium carrying this repo at `/iso/sunflake` and the private
+  inputs at `/iso/repos/*`; the install is a normal `nixos-install --flake`
+  built from those sources. The running
   `portable` is still the ext4 tree and **must not** be switched with this one;
   [`docs/install.md`](docs/install.md) is the reinstall runbook.
 - **Only `portable` has booted, and only on the pre-btrfs layout.** Its hardware

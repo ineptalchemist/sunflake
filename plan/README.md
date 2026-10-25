@@ -5,10 +5,11 @@ behind it. They are not user documentation: `README.md` is the overview and
 `docs/` holds the reference docs (`partitioning.md`, `srt.md`).
 
 Status is current as of 2026-10-25: the btrfs layout and Lanzaboote are in the
-tree; the first automatic installer attempt failed (see the session note), and
-the v2 installer changes are implemented but the ISO has not been rebuilt or
-tested. The laptop has a v1 Lanzaboote install but no usable accounts; a hard
-reset/reinstall is pending.
+tree. The automatic installer was dropped after two failed attempts (see the
+session note); the ISO is now a minimal live system carrying the flake and the
+private inputs, and the install is a normal `nixos-install --flake`. The laptop
+has a v1 Lanzaboote install but no usable accounts; a hard reset/reinstall is
+pending.
 
 | note | status | keeps |
 | --- | --- | --- |
@@ -20,9 +21,9 @@ reset/reinstall is pending.
 | [`sunflake-caelestia-app-wheel.md`](sunflake-caelestia-app-wheel.md) | planned | hold-to-open radial launcher design |
 | [`ricebuddy-sigwinch-relay.md`](ricebuddy-sigwinch-relay.md) | implemented upstream | why the sandbox missed resizes, and the relay |
 | [`sunflake-hyprland-riglet.md`](sunflake-hyprland-riglet.md) | implemented | how the compositor config is mapped for agents |
-| [`sunflake-installer-automation.md`](sunflake-installer-automation.md) | v1, superseded by the v2 plan | the original installer design, Secure Boot auto-enroll, TPM2 |
-| [`sunflake-installer-session-2026-10-25.md`](sunflake-installer-session-2026-10-25.md) | record | why the v1 automatic install failed and what was learned |
-| [`sunflake-installer-v2-plan.md`](sunflake-installer-v2-plan.md) | implemented 2026-10-25, ISO untested | first-boot password service, fixed disko wrapper, QEMU tests |
+| [`sunflake-installer-automation.md`](sunflake-installer-automation.md) | v1, superseded | the original installer design, Secure Boot auto-enroll, TPM2 |
+| [`sunflake-installer-session-2026-10-25.md`](sunflake-installer-session-2026-10-25.md) | record | why the automatic install failed and what was learned |
+| [`sunflake-installer-v2-plan.md`](sunflake-installer-v2-plan.md) | dropped 2026-10-25 | the auto-installer plan; the offline copy never held, so the minimal ISO + manual install replaced it |
 
 ## What is not in this repository
 
