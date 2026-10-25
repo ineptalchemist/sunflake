@@ -119,6 +119,26 @@ closure from the ISO store.
     authoritative check is `bootctl status` / `sbctl status` on the live system
     (`Secure Boot: disabled (setup)` vs `disabled (disabled)`).
 
+## Second attempt (v2, 2026-10-25): the offline gap
+
+The v2 ISO reached the install but the automatic installer failed inside
+`nixos-install`. With no network, the screen filled with `could not find host`
+errors and the install stopped before setting the root password.
+
+Root cause: `nixos-install --system` runs `nix-env --store /mnt --set "$SYSTEM"`,
+and that store cannot see the live squashfs store, so it substitutes the whole
+closure from `cache.nixos.org`. With no network, every path is a DNS failure.
+The v1 install only appeared to work because the laptop had network, which
+silently downloaded the closure; the "offline" claim was never true.
+
+Fix in `modules/installer/sunflake-install.sh`: before `nixos-install`, copy the
+closure with `nix copy --no-check-sigs --to "local?root=/mnt" "$SYSTEM"`. `nix
+copy` reads the live store, so the copy is local; `nixos-install` then finds the
+closure in `/mnt` and downloads nothing. A `test -e "/mnt$SYSTEM"` guards it.
+
+The ISO was rebuilt with this fix. The offline path still needs an end-to-end
+test on the laptop (or QEMU) with networking disabled.
+
 ## Root causes
 
 1. **Disko wrapper imports ignored.** Plain-file mode imports the file and reads
@@ -162,11 +182,12 @@ In `~/projects/sunflake` (dirty, mostly staged; no commit):
 
 - `modules/installer/sunflake-install.sh` now has:
   - the `recursiveUpdate` wrapper (verified to evaluate with `content.type = "gpt"`);
-  - `--yes-wipe-all-disks`.
-- The ISO was **not rebuilt** after those fixes. The USB and
-  `~/isos/sunflake-installer.iso` still contain the old broken script.
-- The automatic installer still writes `chpasswd` **before** first boot; this is
-  the remaining design bug and the main reason for v2.
+  - `--yes-wipe-all-disks`;
+  - the v2 account flow (root prompt, hashed user password staged for first boot);
+  - the explicit `nix copy` of the system closure to `/mnt` before
+    `nixos-install` (the offline fix).
+- The ISO was rebuilt with the v2 script; the old `~/isos/sunflake-installer.iso`
+  is the v1 image and is still broken.
 - `modules/features/secureboot` and the flake input are in place.
 - `docs/install.md` and `README.md` describe the v1 automatic path; they need a
   v2 update.

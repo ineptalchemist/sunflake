@@ -45,6 +45,12 @@ provisioning and a broken disko wrapper.
    discovery in `/root`. Keep the `test -n "$SYSTEM"` guard and stop clearly.
 6. **Firmware setup-mode labels.** Verify with `bootctl status` /
    `sbctl status`, not the InsydeH2O “Setup Mode” label.
+7. **`nixos-install --system` needs the closure in the target store.** Its
+   `nix-env --store /mnt --set` cannot see the live squashfs store, so it
+   substitutes the whole closure from `cache.nixos.org` (a wall of
+   "could not find host" with no network). Pre-copy with
+   `nix copy --to "local?root=/mnt"` before `nixos-install`; that command reads
+   the live store, so the copy is local and the install needs no network.
 
 ## Design decisions for v2
 
@@ -143,9 +149,15 @@ test -s /mnt/var/lib/sunflake/initial-passwords
 ```
 
 4. **Remove** the pre-first-boot `chpasswd` block entirely.
-5. Run `nixos-install` **without** `--no-root-passwd`:
+5. Copy the system closure into the target store **before** running
+   `nixos-install` (see "What v1 got wrong" item 7), and run `nixos-install`
+   **without** `--no-root-passwd`:
 
 ```sh
+say "Copying the pre-built system closure to the target"
+nix copy --no-check-sigs --to "local?root=/mnt" "$SYSTEM"
+test -e "/mnt$SYSTEM" || die "the system closure was not copied to /mnt"
+
 say "Installing the pre-built system; set the root password when prompted"
 nixos-install --root /mnt --no-channel-copy --system "$SYSTEM"
 ```

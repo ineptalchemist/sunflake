@@ -143,6 +143,16 @@ disko --mode destroy,format,mount --yes-wipe-all-disks /run/sunflake/disk.nix
 rm -f /run/sunflake/root.pass /run/sunflake/vault.pass /run/sunflake/disk.nix
 
 # --- Install the pre-built closure ----------------------------------------
+# Copy the system closure into the target store first. `nixos-install
+# --system` alone runs `nix-env --store /mnt --set`, which cannot see the live
+# store and substitutes the whole closure from cache.nixos.org; with no network
+# that is a wall of "could not find host" errors. `nix copy` reads the live
+# (squashfs) store, so this copy is local, and the install then finds
+# everything in /mnt and needs no network.
+say "Copying the pre-built $HOST system closure to the target"
+nix copy --no-check-sigs --to "local?root=/mnt" "$SYSTEM"
+test -e "/mnt$SYSTEM" || die "the system closure was not copied to /mnt"
+
 # Root is left to nixos-install's own prompt: no --no-root-passwd, so root is
 # never locked. This needs the operator at the machine.
 say "Installing the pre-built $HOST system (no network needed)"
