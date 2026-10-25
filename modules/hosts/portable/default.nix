@@ -55,6 +55,16 @@
       # `rebuild` — system + home switches, and their launcher entries.
       self.nixosModules.rebuild
 
+      # Secure Boot: Lanzaboote keys/enrollment on first boot, plus the
+      # `sunflake-secureboot` TPM2 enrollment command. Laptop only for now;
+      # tower/server keep the shared systemd-boot module.
+      self.nixosModules.secureboot
+
+      # First-boot account provisioning: apply the installer-generated user
+      # password after activation and before the display manager. Runs only
+      # when the installer left /var/lib/sunflake/initial-passwords.
+      self.nixosModules.firstboot
+
       self.nixosModules.portableConfiguration
 
       # nixos-hardware has NO LG profile — checked at rev 60a6244, there is no

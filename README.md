@@ -48,7 +48,7 @@ modules/
     default.nix               the `flake.nixosConfigurations.<host>` output
     configuration.nix         host-specific NixOS module
     _hardware-configuration.nix   PLACEHOLDER — regenerate per machine
-  installer/                  the install medium: an ISO with the repo + private inputs
+  installer/                  the install medium: ISO + repo, inputs, target closure
   checks/                     flake checks for what a build cannot observe
     hypr-lua/                 parses and loads the compositor's tree, drives the gestures
 home/                         standalone home-manager configs (NOT under modules/)
@@ -143,37 +143,36 @@ hardware configuration, or the tree sits dirty for no reason.
 
 `nixos-rebuild` (below) needs a machine already running NixOS. A first install
 boots the installer ISO built from this repo. [`docs/install.md`](docs/install.md)
-is the full runbook; the shape is:
+is the full runbook. The automatic path:
 
-1. **Secure Boot off.** NixOS's systemd-boot is unsigned, so firmware with
-   Secure Boot enabled refuses it. Most laptops ship with it on — turn it off in
-   firmware setup. Lanzaboote + TPM2 are post-install hardening, not part of the
-   install medium (the ISO is unsigned); the plan's Security section has the
-   sequence.
+1. **Secure Boot off, firmware in setup mode.** The installer ISO is unsigned.
+   The installed system uses Lanzaboote, which enrolls its own keys on first
+   boot; leaving the firmware in setup mode is what makes that possible. Set a
+   BIOS supervisor password before re-enabling Secure Boot.
 2. **Build the installer, do not clone.** `nix build .#installerIso` produces a
-   minimal ISO carrying this tree at `/iso/sunflake` and the five private
-   inputs at `/iso/repos/*`, so the installer needs no GitHub credentials. Write
-   it with `dd`; it is hybrid UEFI/BIOS. Commit or `git add -A` first: the
-   payload is the *tracked* tree.
-3. **Disko owns the disk.** Boot the stick, connect the network (`nmtui`), then
-   `sudo disko --mode destroy,format,mount
-   /iso/sunflake/modules/hosts/portable/_disko.nix`. It is destructive and
-   prompts for the root and vault LUKS passphrases. Do **not** regenerate
-   `_hardware-configuration.nix` on the installer: the committed file is the
-   machine's, and disko owns the storage entries.
-4. **Install, then set a password.** `sudo nixos-install --flake
-   /iso/sunflake#portable --no-write-lock-file --override-input ...` (one path
-   override per private input; the runbook has the full command). It prompts for
-   the **root account** password; `user` is still locked. Copy the repo into
-   `/mnt/home/user/Projects` while `/mnt` is still mounted (the ISO mount is
-   gone after the reboot), then at the console `passwd user`, put the token in
-   `~/.config/nix/nix.conf`, and `rebuild home`.
+   large ISO carrying this tree at `/iso/sunflake`, the five private inputs at
+   `/iso/repos/*`, the **complete `portable` system closure** and the pre-built
+   home generation. The install is therefore offline. Write it with `dd`; commit
+   or `git add -A` first, because the payload is the *tracked* tree.
+3. **Boot the stick.** `sunflake-install` starts on tty1 and asks only for the
+   target disk (twice), acknowledgement of the generated-secret receipt, and an
+   optional GitHub token. It runs `disko`, installs the pre-built closure
+   (prompting once for the root password), stages the user password for first
+   boot, copies the home generation and the repo, and powers off.
+4. **First boot.** `sunflake-firstboot-passwords` applies the user password
+   before the greeter. Lanzaboote generates and stages its keys, reboots, and
+   systemd-boot enrolls them. Then run `sudo sunflake-secureboot` (TPM2 PCR 7)
+   and `rebuild home`.
 
-   Every host declares this account as `user`. If the installer created a
-   different name, change it everywhere it is named — the host's
-   `configuration.nix`, `home/<host>.nix` (all three hosts have one now), and
-   the matching `"<user>@<host>"` key in `modules/home-manager.nix` — or the
-   machine ends up with two accounts.
+The manual path in [`docs/install.md`](docs/install.md) remains the recovery
+route: `disko`, then `nixos-install --flake ... --override-input ...`, then
+`passwd user`.
+
+Every host declares the account as `user`. If the installer created a different
+name, change it everywhere it is named — the host's `configuration.nix`,
+`home/<host>.nix` (all three hosts have one now), and the matching
+`"<user>@<host>"` key in `modules/home-manager.nix` — or the machine ends up with
+two accounts.
 
 The storage layout is [`docs/partitioning.md`](docs/partitioning.md).
 
@@ -338,7 +337,8 @@ sandboxed builds):
   `portable`'s disk (`@`/`@nix`/`@home`/`@agents`, plus a separate vault on
   `/data`), snapper covers `/home` and `/srv`, one `buddy` uid runs the three
   sandboxed rigs from `/srv/buddy`, and `nix build .#installerIso` builds the
-  install medium that carries this repo and the private inputs. The running
+  install medium that carries this repo, the private inputs, the target system
+  closure and the home generation (an offline install). The running
   `portable` is still the ext4 tree and **must not** be switched with this one;
   [`docs/install.md`](docs/install.md) is the reinstall runbook.
 - **Only `portable` has booted, and only on the pre-btrfs layout.** Its hardware
@@ -366,9 +366,9 @@ Chosen rather than blocked:
 - **No auto-login** — the greeter asks for a password. Auto-login would mean
   physical access to the machine is a session. The root disk is LUKS-encrypted,
   so the powered-off disk is protected, but a mounted, logged-in session is not.
-- **Secure Boot off during the install**, because the installer ISO and
-  systemd-boot are unsigned. Lanzaboote + TPM2 (PCR 7) are post-install
-  hardening, not part of the first install.
+- **Secure Boot off only to boot the installer**, because that ISO is unsigned.
+  The installed system runs Lanzaboote; the first boot enrolls its keys while
+  the firmware is in setup mode. TPM2 (PCR 7) is one command after that.
 - **No swap, and no hibernation.** The laptop's firmware selects `s2idle`, which
   drains while the lid is shut, so the power layer switches it to real S3
   (`mem_sleep_default=deep`; verified to resume cleanly). Lid-close then costs
@@ -376,8 +376,9 @@ Chosen rather than blocked:
   buy only the battery-death case. The cost, stated plainly: if the battery dies
   in sleep, the session is gone.
 - **Timezone still UTC** on all three hosts.
-- **No password in Nix** — set with `passwd` at install time; `sops-nix` is the
-  intended end state.
+- **No password in Nix** — the installer stages a hashed user password and
+  `nixos-install` sets root at install time; `sops-nix` is the intended end
+  state.
 - **No configured editor** — core ships `vim` and `nano` as escape hatches, but
   nothing here is set up for editing (no neovim or helix); and `avahi`,
   `printing`, `thermald` and `fwupd` are all absent until something wants them.

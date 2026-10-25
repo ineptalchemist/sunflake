@@ -4,9 +4,11 @@ Working notes kept in the tree so a reinstall does not lose the reasoning
 behind it. They are not user documentation: `README.md` is the overview and
 `docs/` holds the reference docs (`partitioning.md`, `srt.md`).
 
-Status is current as of 2026-10-23: the btrfs layout, the shared buddy
-workspace and the installer ISO are in the tree; nothing is applied to a machine
-yet.
+Status is current as of 2026-10-25: the btrfs layout and Lanzaboote are in the
+tree; the first automatic installer attempt failed (see the session note), and
+the v2 installer changes are implemented but the ISO has not been rebuilt or
+tested. The laptop has a v1 Lanzaboote install but no usable accounts; a hard
+reset/reinstall is pending.
 
 | note | status | keeps |
 | --- | --- | --- |
@@ -18,6 +20,9 @@ yet.
 | [`sunflake-caelestia-app-wheel.md`](sunflake-caelestia-app-wheel.md) | planned | hold-to-open radial launcher design |
 | [`ricebuddy-sigwinch-relay.md`](ricebuddy-sigwinch-relay.md) | implemented upstream | why the sandbox missed resizes, and the relay |
 | [`sunflake-hyprland-riglet.md`](sunflake-hyprland-riglet.md) | implemented | how the compositor config is mapped for agents |
+| [`sunflake-installer-automation.md`](sunflake-installer-automation.md) | v1, superseded by the v2 plan | the original installer design, Secure Boot auto-enroll, TPM2 |
+| [`sunflake-installer-session-2026-10-25.md`](sunflake-installer-session-2026-10-25.md) | record | why the v1 automatic install failed and what was learned |
+| [`sunflake-installer-v2-plan.md`](sunflake-installer-v2-plan.md) | implemented 2026-10-25, ISO untested | first-boot password service, fixed disko wrapper, QEMU tests |
 
 ## What is not in this repository
 

@@ -102,6 +102,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Secure Boot: signs the boot chain with keys in /var/lib/sbctl and installs
+    # one UKI per generation. Pinned to the release tag; autoGenerateKeys and
+    # autoEnrollKeys let the installer leave enrollment to the first boot.
+    lanzaboote = {
+      url = "github:nix-community/lanzaboote/v1.2.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Declarative Flatpak management: nixpkgs' `services.flatpak` installs the
     # tool but manages no apps. This module adds `services.flatpak.packages`,
     # `remotes` and `overrides`, plus the activation service that installs them.
