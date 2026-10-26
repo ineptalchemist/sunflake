@@ -50,7 +50,6 @@ in
         # the pre-flight hardware check turns something up on the day.
         environment.systemPackages = [
           inputs.disko.packages.${system}.disko
-          pkgs.sbctl
           pkgs.vim
           pkgs.nano
         ];

@@ -56,10 +56,11 @@ wipe.
    vault (`vault`) are independent: enter each separately at disko time, and
    the vault asks again on every boot. Use different passphrases. There is no
    recovery key yet. Keep them off the USB.
-5. **Firmware.** Secure Boot off and left in **setup mode** (the installer ISO
-   is unsigned; the installed system's Lanzaboote enrolls its own keys on first
-   boot), no Intel RST/RAID, and the ESP is 1 GiB. Set a BIOS supervisor
-   password before enabling Secure Boot, or it can simply be switched off again.
+5. **Firmware.** Secure Boot **off** — the installer ISO and the installed
+   systemd-boot are both unsigned, so the firmware refuses to boot them while
+   Secure Boot is enabled. This tree ships no Lanzaboote (removed 2026-10-26);
+   the module remains under `modules/features/secureboot/` if it is ever wanted
+   back. Also no Intel RST/RAID, and the ESP is 1 GiB.
 6. **Checks on the tree.** The ISO embeds `self.outPath`, which is the
    *tracked* tree; commit or `git add -A` before building. Then:
    ```sh
@@ -178,12 +179,13 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
   key; the header backup protects against corruption, not a forgotten phrase.
 - Remove `/etc/nixos` if the installer created one; a plain `nixos-rebuild
   switch` must not become the source of truth.
-- Lanzaboote is part of the `portable` configuration now: leave the firmware in
-  setup mode, and the first boot generates, stages and enrolls the keys. TPM2
-  (PCR 7) is the remaining one-time step: `sudo sunflake-secureboot` after
-  `bootctl status` reports `Secure Boot: enabled (user)`. Keep the passphrase;
-  re-enroll after a firmware update that changes PCR 7. sops-nix is still a
-  post-install task.
+- Secure Boot is **not** part of the `portable` configuration: plain
+  systemd-boot is used, and Secure Boot must stay off in the firmware. The
+  Lanzaboote module and the `sunflake-secureboot` TPM2 helper still live under
+  `modules/features/secureboot/` and can be restored by adding
+  `self.nixosModules.secureboot` to `modules/hosts/portable/default.nix` — that
+  path is untested on this layout and was removed because it blocked recovery.
+  sops-nix is still a post-install task.
 - Migrate and curate the notes, seed the buddy clones, and wire `rootbuddy`
   when its account is added.
 

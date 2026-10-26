@@ -153,9 +153,8 @@ is the full runbook.
    `nixos-install --flake /iso/sunflake#portable` with the five
    `--override-input` paths. The install builds from the sources on the stick
    and needs a network for the public packages.
-3. **First boot.** Log in as `root`, run `passwd user`. Lanzaboote generates and
-   enrolls its keys if the firmware is in setup mode; then run
-   `sudo sunflake-secureboot` (TPM2 PCR 7) and `rebuild home`.
+3. **First boot.** Log in as `root`, run `passwd user`, then `rebuild home`.
+   Secure Boot stays off; the system boots through plain systemd-boot.
 
 The exact commands are in [`docs/install.md`](docs/install.md).
 
@@ -358,9 +357,10 @@ Chosen rather than blocked:
 - **No auto-login** — the greeter asks for a password. Auto-login would mean
   physical access to the machine is a session. The root disk is LUKS-encrypted,
   so the powered-off disk is protected, but a mounted, logged-in session is not.
-- **Secure Boot off only to boot the installer**, because that ISO is unsigned.
-  The installed system runs Lanzaboote; the first boot enrolls its keys while
-  the firmware is in setup mode. TPM2 (PCR 7) is one command after that.
+- **Secure Boot off, deliberately.** The installer ISO and the installed
+  systemd-boot are unsigned. Lanzaboote was tried and removed on 2026-10-26 after
+  it repeatedly blocked recovery; the module is kept under
+  `modules/features/secureboot/` for a later attempt.
 - **No swap, and no hibernation.** The laptop's firmware selects `s2idle`, which
   drains while the lid is shut, so the power layer switches it to real S3
   (`mem_sleep_default=deep`; verified to resume cleanly). Lid-close then costs
