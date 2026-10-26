@@ -67,11 +67,12 @@ a module.
 
 ## Ground rules
 
-- **Only `portable` has booted, and only on the pre-btrfs layout.** `tower` and
-  `server` are still build-only (the placeholder hardware configs), so treat
-  their runtime behaviour as unverified — and prefer checking the running
-  machine to reasoning. The btrfs/disko tree is unapplied; `docs/install.md` is
-  the reinstall runbook.
+- **Only `portable` has booted, and it now runs the btrfs/disko layout**
+  (reinstalled 2026-10-26 from the minimal ISO: plain systemd-boot, no
+  Lanzaboote). `tower` and `server` are still build-only (the placeholder
+  hardware configs), so treat their runtime behaviour as unverified — and
+  prefer checking the running machine to reasoning. `docs/install.md` is the
+  reinstall runbook.
 - **No secrets in this repository.** It is private, but it ships no credentials —
   including no account password, which is set on the machine at install time.
 - **The GitHub token is a secret.** Keep it in the account's 0600

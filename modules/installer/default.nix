@@ -60,7 +60,8 @@ in
         isoImage.volumeID = "sunflake-installer";
 
         # The payload: this repo at the built commit, and the locked input
-        # sources from flake.lock.
+        # sources from flake.lock. Targets are ISO-root paths; the live system
+        # mounts this volume at /iso, so the runbook uses /iso/sunflake.
         isoImage.contents = [
           {
             source = self.outPath;

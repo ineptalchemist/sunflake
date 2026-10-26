@@ -120,7 +120,10 @@
 
         cmd_home() {
           warn_untracked "$REPO"
-          exec nix run "$REPO#home-manager" -- switch --flake "$REPO#$HM_USER@$HOST"
+          # `-b backup` renames a pre-existing real file (e.g. a stock
+          # ~/.config/fish/config.fish on a fresh home) instead of aborting the
+          # whole switch on a collision. The old file keeps a `.backup` suffix.
+          exec nix run "$REPO#home-manager" -- switch -b backup --flake "$REPO#$HM_USER@$HOST"
         }
 
         cmd_news() {
@@ -147,7 +150,7 @@
           printf 'rebuild: system…\n' >&2
           sudo nixos-rebuild switch --flake "$REPO#$HOST"
           printf 'rebuild: home…\n' >&2
-          nix run "$REPO#home-manager" -- switch --flake "$REPO#$HM_USER@$HOST"
+          nix run "$REPO#home-manager" -- switch -b backup --flake "$REPO#$HM_USER@$HOST"
         }
 
         COMMAND="''${1:-help}"

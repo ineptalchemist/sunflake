@@ -161,6 +161,10 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
    ```sh
    rebuild home
    ```
+   If Home Manager reports an existing `~/.config/fish/config.fish`, the wrapper
+   passes `-b backup`, so the old file is kept as `config.fish.backup` and the
+   switch proceeds. A fresh home should not have one; if it does, something
+   (often `fish_config`) wrote it.
 5. Check the vault mode and the snapshots:
    ```sh
    stat -c '%a %U:%G' /data          # expect 700 user user
