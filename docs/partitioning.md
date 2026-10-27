@@ -49,7 +49,7 @@ inside each configured subvolume.
   prompts for its own passphrase at every boot. `allowDiscards` is deliberately
   unset: TRIM leaks which blocks are in use, and the vault trades SSD hygiene
   for less metadata leakage.
-- **`0700 user:user`.** A fresh btrfs root mounts `0755 root:root`; a tmpfiles
+- **`0700 user:users`.** A fresh btrfs root mounts `0755 root:root`; a tmpfiles
   rule in `modules/hosts/portable/configuration.nix` adjusts the *mounted* root
   after `local-fs`. The mode persists in the filesystem afterwards.
 - The vault is the human's; the sandboxed buddies cannot traverse it. The

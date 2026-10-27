@@ -40,8 +40,10 @@
 
     # A fresh btrfs root mounts at 0755 root:root, which the buddy could read.
     # tmpfiles runs after local-fs, so this adjusts the *mounted* vault root to
-    # 0700 user (the mode persists in the filesystem afterwards).
-    systemd.tmpfiles.rules = [ "d /data 0700 user user -" ];
+    # 0700 user:users (the mode persists in the filesystem afterwards). The
+    # group is `users`, not `user`: `isNormalUser` gives the account the primary
+    # group `users`, and an unknown group makes systemd-tmpfiles skip the line.
+    systemd.tmpfiles.rules = [ "d /data 0700 user users -" ];
 
     # Snapshots for data only: NixOS generations own `/`, so snapper is scoped
     # to the human home and the agent workspace. Count-based retention; no

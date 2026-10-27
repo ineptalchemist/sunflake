@@ -143,7 +143,7 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
    mkdir -p /home/user/Projects
    cp -r /mnt/sunflake /home/user/Projects/sunflake
    chmod -R u+w /home/user/Projects/sunflake
-   chown -R user:user /home/user/Projects
+   chown -R user:users /home/user/Projects
    ```
 3. Put the GitHub token where only `user` can read it. The private inputs need
    it for the home switch and later system rebuilds:
@@ -167,12 +167,13 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
    (often `fish_config`) wrote it.
 5. Check the vault mode and the snapshots:
    ```sh
-   stat -c '%a %U:%G' /data          # expect 700 user user
+   stat -c '%a %U:%G' /data          # expect 700 user users
    sudo snapper -c home list
    sudo snapper -c srv list
    ```
-   If `/data` is still `755 root root`, the tmpfiles rule did not run; fix it
-   with `chown user:user /data && chmod 700 /data` and investigate.
+   If `/data` is still `755 root:root`, the tmpfiles rule did not run; fix it
+   with `chown user:users /data && chmod 700 /data` and investigate. (The group
+   is `users`, gid 100 — `user:user` fails because no `user` group exists.)
 6. Log out and back in at SDDM, choosing **Hyprland (uwsm-managed)**.
 
 ## 5. Post-install
