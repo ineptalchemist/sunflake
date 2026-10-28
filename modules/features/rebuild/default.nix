@@ -76,9 +76,12 @@
             return
           fi
 
-          # Otherwise the usual places, in order.
+          # Otherwise the usual places, in order. On `portable` the canonical
+          # checkout is the ricebuddy workspace, so prefer it over the legacy
+          # host checkout; other hosts fall through to `~/Projects/sunflake`.
           local d
           for d in \
+            "/srv/buddy/ricebuddy/repositories/sunflake" \
             "$HOME/Projects/sunflake" \
             "$HOME/sunflake" \
             "$HOME/src/sunflake" \

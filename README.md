@@ -177,8 +177,10 @@ nix run .#home-manager -- switch --flake .#user@<host>
 ```
 
 On all three hosts, `rebuild` (`modules/features/rebuild`) wraps both switches.
-It resolves the checkout at runtime — a run from inside the repo, else
-`SUNFLAKE_DIR`, else `~/Projects/sunflake` — so it works from any directory:
+It resolves the checkout at runtime — `SUNFLAKE_DIR`, else a run from inside the
+repo, else `/srv/buddy/ricebuddy/repositories/sunflake` (the canonical portable
+checkout, when present), else `~/Projects/sunflake` — so it works from any
+directory:
 
 ```sh
 rebuild          # usage
