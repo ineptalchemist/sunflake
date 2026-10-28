@@ -40,13 +40,14 @@
       }) (lib.remove "inbox" registry.lanes);
 
       # Each buddy's rig comes from the flake input of the same name; the
-      # registry keeps the launcher names, ports and the notes bind in one
-      # place. `rootbuddy` is not here: it is not sandboxed.
+      # registry keeps the launcher names, ports, default repo and notes bind
+      # in one place. `rootbuddy` is not here: it is not sandboxed.
       buddies = builtins.listToAttrs (
         map (
           buddy:
           lib.nameValuePair buddy.name {
             inherit (buddy) port;
+            defaultRepo = "/srv/buddy/${buddy.name}/${buddy.defaultRepo or "work"}";
             rig = inputs.${buddy.name}.rigs.${system}."${buddy.name}-rig";
             extraBinds = [
               {
@@ -54,6 +55,10 @@
                 mode = "rw";
               }
             ]
+            ++ map (repo: {
+              src = "/srv/buddy/${buddy.name}/${repo}";
+              mode = "rw";
+            }) (lib.remove (buddy.defaultRepo or "work") (buddy.repositories or [ ]))
             ++ lib.optional buddy.notes {
               src = "/srv/buddy/notes";
               mode = "rw";
@@ -84,7 +89,7 @@
           };
 
           stateDir = "/srv/buddy/${name}";
-          defaultRepo = "/srv/buddy/${name}/work";
+          defaultRepo = buddy.defaultRepo;
           servicePort = buddy.port;
           extraBinds = commonBinds ++ buddy.extraBinds;
         };

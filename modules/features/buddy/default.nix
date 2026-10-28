@@ -21,6 +21,18 @@
       shared = registry.shared;
       names = map (b: b.name) registry.buddies;
 
+      # Each buddy has one checkout, except ricebuddy's sunflake/ricebuddy pair.
+      repoPaths = lib.concatMap (
+        buddy:
+        let
+          base = "/srv/buddy/${buddy.name}";
+        in
+        if (buddy.repositories or [ ]) == [ ] then
+          [ "${base}/work" ]
+        else
+          [ "${base}/repositories" ] ++ map (repo: "${base}/${repo}") buddy.repositories
+      ) registry.buddies;
+
       # The human-facing launchers. Each opens a logind session as `buddy` and
       # execs the inner sandbox launcher built by modules/features/ricebuddy.
       launcher =
@@ -47,7 +59,7 @@
       ]
       ++ map (lane: "${shared}/${lane}") (lib.remove "inbox" registry.lanes)
       ++ map (name: "${shared}/${name}") names
-      ++ map (name: "/srv/buddy/${name}/work") names;
+      ++ repoPaths;
 
       dirs = [
         "d /srv 0755 root root -"
@@ -57,12 +69,24 @@
       ]
       ++ map (lane: "d ${shared}/${lane} 2775 buddy buddies -") (lib.remove "inbox" registry.lanes)
       ++ [ "d /srv/buddy/notes 2775 buddy buddies -" ]
-      ++ lib.concatMap (name: [
-        "d ${shared}/${name} 2775 buddy buddies -"
-        "d /srv/buddy/${name} 0750 buddy buddies -"
-        "d /srv/buddy/${name}/home 0700 buddy buddies -"
-        "d /srv/buddy/${name}/work 0750 buddy buddies -"
-      ]) names;
+      ++ lib.concatMap (
+        buddy:
+        let
+          base = "/srv/buddy/${buddy.name}";
+        in
+        [
+          "d ${shared}/${buddy.name} 2775 buddy buddies -"
+          "d ${base} 0750 buddy buddies -"
+          "d ${base}/home 0700 buddy buddies -"
+        ]
+        ++ (
+          if (buddy.repositories or [ ]) == [ ] then
+            [ "d ${base}/work 0750 buddy buddies -" ]
+          else
+            [ "d ${base}/repositories 2770 buddy buddies -" ]
+            ++ map (repo: "d ${base}/${repo} 2770 buddy buddies -") buddy.repositories
+        )
+      ) registry.buddies;
 
       acls = map (path: "a ${path} - - - - g:buddies:rwx,d:g:buddies:rwx") writable ++ [
         "a ${shared}/inbox - - - - g:buddies:r-x,d:g:buddies:r-x"

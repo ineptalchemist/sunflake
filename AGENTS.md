@@ -49,9 +49,11 @@ a module.
 
 ## Repository boundaries
 
-One write repository per session. The workspace is a checkout of one repo; do
-not mount sibling rigs or edit them from here. Reading a rig's flake output to
-integrate it is fine; vendoring its instructions or tools is not.
+One write domain per session. `ricebuddy` gets two checkouts — `sunflake` and
+its own `ricebuddy` rig. Every other buddy gets one. The host agent and the
+sandboxed ricebuddy are the same domain, so both use that pair; no agent gets
+another buddy's rig. Reading a rig's flake output to integrate it is fine;
+vendoring its instructions or tools is not.
 
 - **`sunflake` owns the host.** This repo owns the host-side wiring —
   `modules/_buddies.nix`, `modules/features/buddy`, `modules/features/ricebuddy`,
@@ -61,9 +63,10 @@ integrate it is fine; vendoring its instructions or tools is not.
   `rootbuddy` own their `AGENTS.md`, README, riglets, tools, entrypoint and
   domain checks. A change to one is made in a session checked out on that repo,
   under that repo's rules. That keeps each rig light: it carries only its own
-  context and tools, and improves itself there. `ricebuddy` is also the host
-  agent's rig; changing it affects both the host agent and the sandboxed
-  ricebuddy, so verify both.
+  context and tools, and improves itself there. The host agent may work in
+  `repositories/ricebuddy` because that is its own rig; changing it affects both
+  the host agent and the sandboxed ricebuddy, so verify both. `codebuddy`,
+  `notebuddy` and `rootbuddy` are not mounted here.
 - **`buddybox` is shared infrastructure.** It supplies the sandbox argv, init
   stage and argv checks to every rig. Treat it as read-only during host work;
   changes need a dedicated cross-repo session and all launcher checks.

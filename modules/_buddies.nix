@@ -16,13 +16,20 @@
     "troubleshooting"
   ];
 
-  # state = /srv/buddy/<name> (its `home/` is the sandbox $HOME); work = the
-  # checkout the human seeds. `notes = true` binds /srv/buddy/notes read-write.
+  # state = /srv/buddy/<name> (its `home/` is the sandbox $HOME); `work` is the
+  # single checkout, or `repositories/<name>` when a buddy keeps more than one.
+  # `notes = true` binds /srv/buddy/notes read-write.
   buddies = [
     {
       name = "ricebuddy";
       port = 50974;
       notes = false;
+      # The host agent works on sunflake and its own rig side by side.
+      defaultRepo = "repositories/sunflake";
+      repositories = [
+        "repositories/sunflake"
+        "repositories/ricebuddy"
+      ];
     }
     {
       name = "codebuddy";

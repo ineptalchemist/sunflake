@@ -102,8 +102,10 @@ The `buddy` account is locked (no password). `machinectl` opens a session as
 │   └── README.md                   0644 root:root       human-facing note
 ├── ricebuddy/                      0750 buddy:buddies
 │   ├── home/                       0700 buddy:buddies   sandbox $HOME and state
-│   └── work/                       0750 buddy:buddies   the checkout the human seeds
-├── codebuddy/…                     same
+│   └── repositories/               2770 buddy:buddies
+│       ├── sunflake/               2770 buddy:buddies   the host checkout
+│       └── ricebuddy/              2770 buddy:buddies   the rig's own checkout
+├── codebuddy/…                     work/ is its one checkout
 └── notebuddy/…                     same, plus a read-write bind of notes/
 ```
 
