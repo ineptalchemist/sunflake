@@ -54,6 +54,11 @@ a module.
 - **A flake in a git working tree is read as the tracked tree**, so an unstaged
   file is invisible: `nix eval` and rebuilds quietly use the old tree. `git add`
   first, then evaluate.
+- **`programs.git` in a home config makes `~/.config/git/config` a store
+  symlink**, so `gh auth setup-git` and `git config --global` fail with
+  "Read-only file system". System-wide pager settings live in
+  `modules/features/git/` (`/etc/gitconfig`); the user layer (`~/.gitconfig`)
+  must stay writable and out of Nix.
 - **`home.sessionVariables` only reaches login shells.** Anything a GUI app or a
   session service must see — Qt plugin paths, portal environment — goes in
   `systemd.user.sessionVariables`, which writes `environment.d`.

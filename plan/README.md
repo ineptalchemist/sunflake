@@ -33,8 +33,10 @@ restored from somewhere else:
 - the LUKS passphrase — the disk is unrecoverable without it;
 - SSH private keys (`~/.ssh`) — `server` only accepts the committed public key;
 - GPG keys and the login keyring;
-- `gh` auth (`gh auth login`) and the GitHub token in `~/.config/nix/nix.conf`,
-  which is what makes the private `buddybox` input evaluable;
+- `gh` auth (`gh auth login`, which stores the token in the login keyring) and
+  the GitHub token in `~/.config/nix/nix.conf`, which is what makes the private
+  `buddybox` input evaluable; the git identity and the credential helper live
+  in `~/.gitconfig`, outside this tree;
 - OpenCode/provider credentials (`opencode auth login`, or let `srt-opencode`
   seed its own copy);
 - browser profiles (Zen/Firefox), Proton app data and other Flatpak state under

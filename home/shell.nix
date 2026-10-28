@@ -101,14 +101,10 @@
     extraOptions = [ "--group-directories-first" ];
   };
 
-  # A pager that degrades to ANSI when it cannot see a 24-bit terminal. The git
-  # integration is what writes the pager config — without `programs.git` it
-  # would be inert, hence both.
-  programs.delta = {
-    enable = true;
-    enableGitIntegration = true;
-  };
-  programs.git.enable = true;
+  # The delta pager is declared system-wide in modules/features/git (as
+  # /etc/gitconfig), not here: `programs.git` would claim ~/.config/git/config
+  # as a read-only store link, and `gh auth setup-git` needs to write the
+  # credential helper into the user layer.
 
   # Downloads its cache on first use (`tldr --update`); nothing to configure.
   programs.tealdeer.enable = true;

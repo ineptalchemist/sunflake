@@ -157,7 +157,21 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
    `buddy` uid can read it, and the token grants GitHub write. For a
    `sudo nixos-rebuild`, root's own `~/.config/nix/nix.conf` is the equivalent
    place; sops-nix is the intended end state.
-4. Switch the home config. This is the source build; it takes a while.
+4. Authenticate `gh` and give git its identity. The token goes to the login
+   keyring, not to a file; the credential helper `gh` writes lands in
+   `~/.gitconfig`, which is user state and is not in this repository:
+   ```sh
+   gh auth login
+   git config --global user.name  "…"
+   git config --global user.email "…"
+   gh auth setup-git
+   ```
+   This works because `/etc/gitconfig` (declared in `modules/features/git`)
+   holds the system-wide pager settings, leaving the user layer a normal
+   writable file. If `~/.config/git/config` is a symlink into `/nix/store`,
+   `programs.git` has come back into a home config and the helper write fails
+   with "Read-only file system".
+5. Switch the home config. This is the source build; it takes a while.
    ```sh
    rebuild home
    ```
@@ -165,7 +179,7 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
    passes `-b backup`, so the old file is kept as `config.fish.backup` and the
    switch proceeds. A fresh home should not have one; if it does, something
    (often `fish_config`) wrote it.
-5. Check the vault mode and the snapshots:
+6. Check the vault mode and the snapshots:
    ```sh
    stat -c '%a %U:%G' /data          # expect 700 user users
    sudo snapper -c home list
@@ -174,7 +188,7 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
    If `/data` is still `755 root:root`, the tmpfiles rule did not run; fix it
    with `chown user:users /data && chmod 700 /data` and investigate. (The group
    is `users`, gid 100 — `user:user` fails because no `user` group exists.)
-6. Log out and back in at SDDM, choosing **Hyprland (uwsm-managed)**.
+7. Log out and back in at SDDM, choosing **Hyprland (uwsm-managed)**.
 
 ## 5. Post-install
 

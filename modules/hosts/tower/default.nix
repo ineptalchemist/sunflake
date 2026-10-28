@@ -12,6 +12,11 @@
       # too.
       self.nixosModules.shell
 
+      # System-wide git config (/etc/gitconfig): delta as the pager, on every
+      # account. The user layer (~/.gitconfig) stays writable for
+      # `gh auth setup-git` and the identity — never declare it in Home Manager.
+      self.nixosModules.git
+
       # Foundation for a machine with a display: graphics, audio, bluetooth,
       # fonts and session plumbing. The compositor and desktop shell get
       # built on top of this.
