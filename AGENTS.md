@@ -19,7 +19,8 @@ a module.
   the declaration model, `sunflake-conventions` for this tree's rules and the
   check loop, `sunflake-install` for the install sequence) and the harness. The
   buddy rigs live in their own repos (`ricebuddy`, `codebuddy`, `notebuddy`,
-  `rootbuddy`); read them before changing anything.
+  `rootbuddy`); sunflake consumes their `rigs` outputs but does not own their
+  internals — see [Repository boundaries](#repository-boundaries).
 - `home/hypr/` + `home/hypr-vars.lua` / `home/hypr-user.lua` — the compositor's
   Lua config and its overrides. `~/.config/hypr/` belongs to Home Manager except
   `scheme/current.lua`, which the caelestia CLI rewrites at runtime; the
@@ -45,6 +46,38 @@ a module.
   `<name>-sandbox` launchers, built with `buddybox.lib.mkSandbox` from each rig
   input (`ricebuddy`, `codebuddy`, `notebuddy`). The bwrap argv, the init stage
   and the argv check live in buddybox, not here.
+
+## Repository boundaries
+
+One write repository per session. The workspace is a checkout of one repo; do
+not mount sibling rigs or edit them from here. Reading a rig's flake output to
+integrate it is fine; vendoring its instructions or tools is not.
+
+- **`sunflake` owns the host.** This repo owns the host-side wiring —
+  `modules/_buddies.nix`, `modules/features/buddy`, `modules/features/ricebuddy`,
+  the flake inputs and lock, the install/storage docs, and the launcher checks.
+  This agent writes here.
+- **Each buddy owns its rig.** `ricebuddy`, `codebuddy`, `notebuddy` and
+  `rootbuddy` own their `AGENTS.md`, README, riglets, tools, entrypoint and
+  domain checks. A change to one is made in a session checked out on that repo,
+  under that repo's rules. That keeps each rig light: it carries only its own
+  context and tools, and improves itself there. `ricebuddy` is also the host
+  agent's rig; changing it affects both the host agent and the sandboxed
+  ricebuddy, so verify both.
+- **`buddybox` is shared infrastructure.** It supplies the sandbox argv, init
+  stage and argv checks to every rig. Treat it as read-only during host work;
+  changes need a dedicated cross-repo session and all launcher checks.
+- **The contract is small.** A rig exposes
+  `rigs.<system>.<name>-rig` with `entrypoint` and `toolRoot`. Sunflake supplies
+  `stateDir`, `defaultRepo`, `servicePort`, `gitIdentity`, `extraBinds` and the
+  check. Keep that interface stable; do not pull rig internals into this repo.
+- **Cross-agent data is not source sharing.** Use
+  `/srv/buddy/shared/{inbox,outbox,common,tmp,troubleshooting}` for hand-offs.
+  Do not add another buddy's `work/` or `home/` to a sandbox bind, and do not
+  add another rig's tools to the host agent's PATH.
+- **Cross-repo changes are separate reviews.** If a change needs sunflake and a
+  rig, update the contract here and make the rig change in its own session;
+  merge and test them as two changes, not one sprawling branch.
 
 ## Traps that do not error
 
