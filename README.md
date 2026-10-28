@@ -47,8 +47,8 @@ modules/
   hosts/<host>/
     default.nix               the `flake.nixosConfigurations.<host>` output
     configuration.nix         host-specific NixOS module
-    _hardware-configuration.nix   PLACEHOLDER — regenerate per machine
-  installer/                  the install medium: ISO + repo, inputs, target closure
+    _hardware-configuration.nix   real on portable; stubs on tower/server
+  installer/                  the install medium: live ISO + repo + private inputs
   checks/                     flake checks for what a build cannot observe
     hypr-lua/                 parses and loads the compositor's tree, drives the gestures
 home/                         standalone home-manager configs (NOT under modules/)
@@ -323,21 +323,20 @@ sandboxed builds):
   including apps installed by hand; `uninstallUnmanaged` stays false so those
   survive a rebuild. Only `tower` and `portable` import it.
 - **The btrfs storage layout, the shared buddy workspace and the installer ISO
-  are in the tree** (2026-10-23; builds only, not applied): disko owns
-  `portable`'s disk (`@`/`@nix`/`@home`/`@agents`, plus a separate vault on
-  `/data`), snapper covers `/home` and `/srv`, one `buddy` uid runs the three
-  sandboxed rigs from `/srv/buddy`, and `nix build .#installerIso` builds a
-  minimal install medium carrying this repo at `/iso/sunflake` and the private
-  inputs at `/iso/repos/*`; the install is a normal `nixos-install --flake`
-  built from those sources. The running
-  `portable` is still the ext4 tree and **must not** be switched with this one;
+  are in the tree** (2026-10-23; the layout was applied to `portable` on
+  2026-10-26): disko owns `portable`'s disk (`@`/`@nix`/`@home`/`@agents`, plus
+  a separate vault on `/data`), snapper covers `/home` and `/srv`, one `buddy`
+  uid runs the three sandboxed rigs from `/srv/buddy`, and the installer ISO
+  (`nix build .#installerIso`) is a minimal install medium carrying this repo
+  at `/iso/sunflake` and the private inputs at `/iso/repos/*`; the install is a
+  normal `nixos-install --flake` built from those sources.
   [`docs/install.md`](docs/install.md) is the reinstall runbook.
-- **Only `portable` has booted, and only on the pre-btrfs layout.** Its hardware
-  config is regenerated and the laptop runs the ext4 tree end to end; the
-  btrfs/disko layout is unapplied. `tower` and `server` still carry placeholder
-  hardware configs, so their first rebuilds are their real tests — including
-  whether the shell appears at all, which depends on UWSM reaching
-  `graphical-session.target`.
+- **Only `portable` has booted, and it now runs the btrfs/disko layout.** Its
+  hardware config is real; the laptop was reinstalled from the minimal ISO on
+  2026-10-26 with plain systemd-boot (no Lanzaboote). `tower` and `server` still
+  carry placeholder hardware configs, so their first rebuilds are their real
+  tests — including whether the shell appears at all, which depends on UWSM
+  reaching `graphical-session.target`.
 
 ## Deferred
 
@@ -368,9 +367,10 @@ Chosen rather than blocked:
   buy only the battery-death case. The cost, stated plainly: if the battery dies
   in sleep, the session is gone.
 - **Timezone still UTC** on all three hosts.
-- **No password in Nix** — the installer stages a hashed user password and
-  `nixos-install` sets root at install time; `sops-nix` is the intended end
-  state.
+- **No password in Nix** — no password is committed. `nixos-install` prompts for
+  root's password, and `user` is set on first boot with `passwd user`; `sops-nix`
+  is the intended end state. The dormant `firstboot` module is left over from
+  the dropped automatic installer.
 - **No configured editor** — core ships `vim` and `nano` as escape hatches, but
   nothing here is set up for editing (no neovim or helix); and `avahi`,
   `printing`, `thermald` and `fwupd` are all absent until something wants them.

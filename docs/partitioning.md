@@ -1,15 +1,18 @@
 # Storage and the agent workspace
 
-Status: **implemented** in `modules/hosts/portable/_disko.nix` (2026-10-23); not
-yet applied to a machine. [`install.md`](install.md) is the install runbook.
+Status: **implemented** in `modules/hosts/portable/_disko.nix` (2026-10-23) and
+**applied to `portable`** on 2026-10-26. `tower` and `server` have not been
+migrated. [`install.md`](install.md) is the install runbook.
 
 The layout is one LUKS + btrfs pool with subvolumes, plus a separate encrypted
 vault. The earlier proposal — a second agent LUKS pool, one system user per
 buddy, and per-buddy quotas — was dropped: disk exhaustion is not the threat,
 snapshots and rollback are worth more than a hard size ceiling, and the boundary
 that matters is agents versus the human, not agent versus agent. The details of
-that decision are in `~/.opencode/plan/sunflake-reinstall-2026-10-23.md` and
-Basic Memory `[[sunflake agent boundary and reinstall plan]]`.
+that decision are in
+[`../plan/encrypted-vault-and-agent-isolation.md`](../plan/encrypted-vault-and-agent-isolation.md)
+(partly superseded) and the notes indexed by
+[`../plan/README.md`](../plan/README.md).
 
 ## Disk
 

@@ -1,13 +1,16 @@
 # Sunflake installer session — 2026-10-24/25
 
 A factual record of the first attempt at the semi-autonomous installer, why it
-failed, and what was learned. The build plan for the replacement is
-[`sunflake-installer-v2-plan.md`](sunflake-installer-v2-plan.md). The v1 design
-note is [`sunflake-installer-automation.md`](sunflake-installer-automation.md).
+failed, and what was learned. The replacement plan that followed (and was
+dropped) is [`sunflake-installer-v2-plan.md`](sunflake-installer-v2-plan.md).
+The v1 design note is
+[`sunflake-installer-automation.md`](sunflake-installer-automation.md).
 
-Status: **v1 installer abandoned; manual reinstall is the recovery path; v2 is
-planned.** The laptop was left with a Lanzaboote install that booted to SDDM but
-had no usable accounts.
+Status: **historical record (2026-10-24/25).** The v1 installer was abandoned,
+v2 was dropped, and the manual `nixos-install --flake` path became the runbook.
+The laptop was reinstalled from the minimal ISO on 2026-10-26 with plain
+systemd-boot and usable accounts; see [`../docs/install.md`](../docs/install.md).
+The sections below describe the state at the time of the attempt.
 
 ## Outcome in one paragraph
 
@@ -186,7 +189,7 @@ nixos-install --root /mnt --no-channel-copy --system "$SYSTEM"
 The manual install path is sound. The missing pieces were password provisioning
 and the automatic wrapper.
 
-## Current source state
+## Source state at the time (2026-10-25)
 
 In `~/projects/sunflake` (dirty, mostly staged; no commit):
 
@@ -199,8 +202,8 @@ In `~/projects/sunflake` (dirty, mostly staged; no commit):
 - The ISO was rebuilt with the v2 script; the old `~/isos/sunflake-installer.iso`
   is the v1 image and is still broken.
 - `modules/features/secureboot` and the flake input are in place.
-- `docs/install.md` and `README.md` describe the v1 automatic path; they need a
-  v2 update.
+- `docs/install.md` and `README.md` still described the v1 automatic path at
+  that point; they were updated for the minimal-ISO path on 2026-10-26.
 
 ## Files and artifacts to preserve
 
@@ -214,7 +217,7 @@ In `~/projects/sunflake` (dirty, mostly staged; no commit):
 - The old `sbctl` key archive was lost with the old root; the new install
   generates a new set.
 
-## Open items
+## Open items at the time (2026-10-25)
 
 - v2 first-boot password service and installer changes.
 - Rebuild and QEMU/OVMF test.

@@ -319,7 +319,11 @@ Run all of these before writing the laptop USB.
 8. After first login, back up the new `/var/lib/sbctl` encrypted and set the
    BIOS supervisor password before relying on Secure Boot.
 
-## Current tree state (2026-10-25, after implementation)
+## Tree state at hand-off (2026-10-25, after implementation)
+
+> Superseded 2026-10-26: the Lanzaboote import was removed from `portable` and
+> the machine was reinstalled from the minimal ISO with plain systemd-boot. This
+> section is a snapshot of the tree at hand-off, not the current state.
 
 - `flake.nix` has the `lanzaboote` input.
 - `modules/features/secureboot/*` exists.

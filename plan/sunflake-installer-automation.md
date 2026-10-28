@@ -7,8 +7,8 @@
 > [`sunflake-installer-session-2026-10-25.md`](sunflake-installer-session-2026-10-25.md)
 > for the failure record.
 
-A build plan. Owner: the build agent. Status: **implemented 2026-10-24**
-(offline ISO build in progress; hardware test pending).
+A build plan. Owner: the build agent. Status: **historical; superseded** by the
+minimal-ISO install path and the 2026-10-26 reinstall.
 
 Goal: turn the manual `docs/install.md` runbook into an installer that boots,
 asks a handful of front-loaded questions, and runs `disko` + `nixos-install` +

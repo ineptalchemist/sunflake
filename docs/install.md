@@ -6,8 +6,8 @@ in hand and that its disk may be wiped: `disko` destroys the target disk.
 - **Target here:** `portable` (LG Gram, `nvme0n1`, ~953.9 GiB).
 - **Installer:** built from this repo: `nix build .#installerIso`.
 - **Storage reference:** [`partitioning.md`](partitioning.md).
-- **Design and decisions:** `~/.opencode/plan/sunflake-reinstall-2026-10-23.md`
-  and Basic Memory `[[sunflake agent boundary and reinstall plan]]`.
+- **Design and decisions:** [`../plan/README.md`](../plan/README.md) indexes the
+  notes; [`partitioning.md`](partitioning.md) is the storage reference.
 
 The ISO is a minimal live system. It carries this repository at `/iso/sunflake`
 and the five private inputs at `/iso/repos/*`, plus `disko`. It does **not**
@@ -49,9 +49,9 @@ wipe.
    Compare the `boot.initrd.availableKernelModules`, `boot.kernelModules`,
    `hardware.cpu.intel.updateMicrocode` and `nixpkgs.hostPlatform` entries with
    the committed file. **Do not copy `fileSystems`, `swapDevices` or
-   `boot.initrd.luks.devices`** — they describe the old ext4 layout and disko
-   replaces them. If a non-storage fact differs, update the stripped file,
-   commit, and rebuild the ISO.
+   `boot.initrd.luks.devices`** — disko owns those entries and replaces them.
+   If a non-storage fact differs, update the stripped file, commit, and rebuild
+   the ISO.
 4. **Decide the two passphrases.** The root LUKS device (`cryptroot`) and the
    vault (`vault`) are independent: enter each separately at disko time, and
    the vault asks again on every boot. Use different passphrases. There is no
@@ -76,7 +76,7 @@ wipe.
 
 ```sh
 nix build .#installerIso
-ls -l result/iso/*.iso          # several GB: carries the target closure
+ls -l result/iso/*.iso          # live system + sources; no target closure
 sha256sum result/iso/*.iso
 
 # Confirm the target device first; this overwrites the whole stick.

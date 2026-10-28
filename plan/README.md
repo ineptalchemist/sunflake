@@ -4,12 +4,14 @@ Working notes kept in the tree so a reinstall does not lose the reasoning
 behind it. They are not user documentation: `README.md` is the overview and
 `docs/` holds the reference docs (`partitioning.md`, `srt.md`).
 
-Status is current as of 2026-10-25: the btrfs layout and Lanzaboote are in the
-tree. The automatic installer was dropped after two failed attempts (see the
-session note); the ISO is now a minimal live system carrying the flake and the
-private inputs, and the install is a normal `nixos-install --flake`. The laptop
-has a v1 Lanzaboote install but no usable accounts; a hard reset/reinstall is
-pending.
+Status is current as of 2026-10-27: the btrfs/disko layout is applied on
+`portable` (reinstalled 2026-10-26 from the minimal ISO with plain systemd-boot;
+no Lanzaboote), and the machine has usable accounts. `tower` and `server` remain
+build-only. The automatic installer was dropped after two failed attempts (see
+the session note); the ISO is a minimal live system carrying the flake and the
+private inputs, and the install is a normal `nixos-install --flake`.
+[`../docs/install.md`](../docs/install.md) is the current runbook; the installer
+plans below are historical.
 
 | note | status | keeps |
 | --- | --- | --- |
@@ -22,7 +24,7 @@ pending.
 | [`ricebuddy-sigwinch-relay.md`](ricebuddy-sigwinch-relay.md) | implemented upstream | why the sandbox missed resizes, and the relay |
 | [`sunflake-hyprland-riglet.md`](sunflake-hyprland-riglet.md) | implemented | how the compositor config is mapped for agents |
 | [`sunflake-installer-automation.md`](sunflake-installer-automation.md) | v1, superseded | the original installer design, Secure Boot auto-enroll, TPM2 |
-| [`sunflake-installer-session-2026-10-25.md`](sunflake-installer-session-2026-10-25.md) | record | why the automatic install failed and what was learned |
+| [`sunflake-installer-session-2026-10-25.md`](sunflake-installer-session-2026-10-25.md) | record; resolved 2026-10-26 | why the automatic install failed and what was learned |
 | [`sunflake-installer-v2-plan.md`](sunflake-installer-v2-plan.md) | dropped 2026-10-25 | the auto-installer plan; the offline copy never held, so the minimal ISO + manual install replaced it |
 
 ## What is not in this repository
