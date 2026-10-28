@@ -121,12 +121,15 @@
         ];
 
       # machinectl shell on .host asks for this action, not machine1.shell.
+      # The action exposes no target-UID detail, so a blanket YES would also
+      # allow `machinectl shell --uid=root`. Require the admin password on
+      # every host shell instead of caching an authorization.
       security.polkit.enable = true;
       security.polkit.extraConfig = ''
         polkit.addRule(function(action, subject) {
           if (action.id == "org.freedesktop.machine1.host-shell" &&
               subject.user == "${human}") {
-            return polkit.Result.YES;
+            return polkit.Result.AUTH_ADMIN;
           }
         });
       '';
