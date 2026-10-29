@@ -37,14 +37,20 @@
       # modules/features/proton supplies. That is what makes Flatpak's sandbox a
       # good fit.
       #
-      # Caveat: these are Flathub community builds, not Flathub-verified, and
-      # the VPN listing says outright that it is not an official Proton app.
-      # Flathub is their update channel — the weekly timer below — not this
-      # repository.
+      # Bazaar is the fourth: nixpkgs carries 0.7.15 while Flathub is the
+      # storefront's own update channel, and a store that goes stale is worse
+      # than the small cost of one Flatpak. Warehouse stays a native package
+      # (2.2.0 at the pin) and is the local manager.
+      #
+      # Caveat: the Proton entries are Flathub community builds, not
+      # Flathub-verified, and the VPN listing says outright that it is not an
+      # official Proton app. Flathub is their update channel — the weekly timer
+      # below — not this repository.
       packages = [
         "me.proton.Mail"
         "me.proton.Pass"
         "com.protonvpn.www"
+        "io.github.kolunmi.Bazaar"
       ];
 
       # A rebuild installs what is missing, but never upgrades. Upgrading at

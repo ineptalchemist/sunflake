@@ -64,21 +64,109 @@
     # one, blueman, is deliberately only the manager — enabling
     # `services.blueman` would add a second bluetooth indicator next to the
     # shell's own widget, the same reason networkmanagerapplet stays out.
-    pavucontrol # volume mixer; pamixer is the CLI half (system/audio)
+    pwvucontrol # volume mixer; pamixer is the CLI half (system/audio)
     blueman # bluetooth manager
     playerctl # MPRIS control
-    imv # images
-    mpv # video
-    thunar # file manager; its CSS template ships with the CLI (enableGtk)
+    loupe # images; imv's own desktop entries were all NoDisplay
+    # mpv with the MPRIS script: Caelestia's Players service reads MPRIS, so
+    # this is what puts mpv in the media widget and on the hardware media keys.
+    (mpv.override { scripts = [ mpvScripts.mpris ]; })
+    # File manager plus the archive plugin: right-click Extract Here and
+    # Create Archive in Thunar. Its CSS template ships with the CLI
+    # (enableGtk); `file-roller` below is the backend the plugin calls.
+    (thunar.override {
+      thunarPlugins = [ thunar-archive-plugin ];
+    })
+    file-roller # archives; the backend for Thunar's archive plugin
+    gnome-disk-utility # disks: format, image write, SMART, benchmarks (udisks2/polkit)
+    warehouse # Flatpak manager: installed apps, versions, data, remotes
     zathura # PDFs
-    wf-recorder # screen recording
-    satty # screenshot annotation
+    wf-recorder # manual fallback; `caelestia record` is the primary recorder
+    xdg-utils # xdg-open/xdg-mime for the shell; the CLI carries its own copy
 
     # The GTK theme the generated gtk.css pairs with: `apply_gtk`
     # dconf-writes `gtk-theme='adw-gtk3-dark'`, and without this package that
     # name resolves to nothing.
     adw-gtk3
   ];
+
+  # Default handlers for the apps above. `home/browser.nix` enables
+  # `xdg.mimeApps` and fills the browser entries; this adds the rest. The
+  # package list is read at build time, so the mappings track what each package
+  # ships instead of a hand-copied MIME list; order is priority (loupe before
+  # any later image handler).
+  #
+  # Zathura is deliberately *not* in that list: its comic plugin advertises
+  # `application/zip`, `application/x-7z-compressed`, `application/x-rar`,
+  # `application/x-tar` and even `inode/directory`, which would make a generic
+  # archive or folder open in a comic reader. Its document types are named
+  # explicitly instead, and those generic associations are removed.
+  xdg.mimeApps = {
+    enable = true;
+
+    defaultApplicationPackages = with pkgs; [
+      thunar
+      loupe
+      mpv
+      file-roller
+      warehouse
+    ];
+
+    defaultApplications = {
+      # Zed (home/editor.nix). `text/plain` is the important one: the Zen
+      # module claims it as a mkDefault, and this is what stops `xdg-open
+      # README.md` from opening a browser. The remaining entries are the code
+      # and data types Zed actually edits.
+      "text/plain" = "dev.zed.Zed.desktop";
+      "application/x-zerosize" = "dev.zed.Zed.desktop";
+      "application/json" = "dev.zed.Zed.desktop";
+      "application/toml" = "dev.zed.Zed.desktop";
+      "application/yaml" = "dev.zed.Zed.desktop";
+      "text/yaml" = "dev.zed.Zed.desktop";
+      "text/markdown" = "dev.zed.Zed.desktop";
+      "text/x-nix" = "dev.zed.Zed.desktop";
+      "text/x-lua" = "dev.zed.Zed.desktop";
+
+      # Bazaar is a Flatpak now (modules/features/flatpak), but its exported
+      # desktop entry still owns these schemes. Local `.flatpakref` files stay
+      # with Warehouse through defaultApplicationPackages above.
+      "x-scheme-handler/appstream" = "io.github.kolunmi.Bazaar.desktop";
+      "x-scheme-handler/flatpak+https" = "io.github.kolunmi.Bazaar.desktop";
+
+      "application/pdf" = "org.pwmt.zathura-pdf-mupdf.desktop";
+      "application/epub+zip" = "org.pwmt.zathura-pdf-mupdf.desktop";
+      "application/oxps" = "org.pwmt.zathura-pdf-mupdf.desktop";
+      "application/x-fictionbook" = "org.pwmt.zathura-pdf-mupdf.desktop";
+      "application/x-mobipocket-ebook" = "org.pwmt.zathura-pdf-mupdf.desktop";
+      "application/x-cbr" = "org.pwmt.zathura-cb.desktop";
+      "application/x-cbz" = "org.pwmt.zathura-cb.desktop";
+      "application/x-cb7" = "org.pwmt.zathura-cb.desktop";
+      "application/x-cbt" = "org.pwmt.zathura-cb.desktop";
+      "image/vnd.djvu" = "org.pwmt.zathura-djvu.desktop";
+      "application/postscript" = "org.pwmt.zathura-ps.desktop";
+    };
+
+    associations.removed = {
+      "application/zip" = "org.pwmt.zathura-cb.desktop";
+      "application/x-7z-compressed" = "org.pwmt.zathura-cb.desktop";
+      "application/x-rar" = "org.pwmt.zathura-cb.desktop";
+      "application/x-tar" = "org.pwmt.zathura-cb.desktop";
+      "inode/directory" = "org.pwmt.zathura-cb.desktop";
+    };
+  };
+
+  # The standard user directories. No Desktop (Caelestia draws no desktop
+  # icons), no Public share and no Templates: nothing here reads them, and a
+  # fresh home should not grow folders for their own sake. Pictures and Videos
+  # are what the caelestia screenshot and recording paths use; Downloads is
+  # what Zen uses.
+  xdg.userDirs = {
+    enable = true;
+    createDirectories = true;
+    desktop = null;
+    publicShare = null;
+    templates = null;
+  };
 
   # btop follows the scheme through the CLI's `enableBtop`, which writes
   # ~/.config/btop/themes/caelestia.theme on every scheme change. The theme

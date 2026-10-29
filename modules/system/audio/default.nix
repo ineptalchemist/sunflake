@@ -23,8 +23,8 @@
     # falls back to scheduling that glitches under load.
     security.rtkit.enable = true;
 
-    # The mixer that volume keys and shell widgets drive. `pavucontrol`, the
-    # GUI mixer, belongs with the desktop shell rather than here.
+    # The CLI mixer for scripts. The GUI mixer (`pwvucontrol`) belongs with the
+    # desktop shell rather than here.
     environment.systemPackages = [ pkgs.pamixer ];
   };
 }

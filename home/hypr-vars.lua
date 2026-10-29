@@ -2,6 +2,17 @@
 -- over them by hyprland.lua. Everything that differs from upstream lives here,
 -- so the ported files stay verbatim for re-syncs.
 return {
+  -- The dots' app table names foot, firefox and codium, none of which this
+  -- tree installs; its `fileExplorer` and `audioSettings` already match. The
+  -- current keybinds do not read these keys (they came from the dots'
+  -- keybinds.lua, which was not ported), but keeping them truthful costs
+  -- nothing and avoids a trap if one is wired.
+  terminal = "ghostty",
+  browser = "zen-beta",
+  editor = "zeditor",
+  fileExplorer = "thunar",
+  audioSettings = "pwvucontrol",
+
   -- The dots' default is `systemctl suspend-then-hibernate`; this machine's
   -- power module has no hibernation configured (deep S3 only), so the
   -- hibernate half would fail after the suspend.

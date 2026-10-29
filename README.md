@@ -54,7 +54,8 @@ modules/
     rig/                      builds the agent rig; `rigs` is a top-level output
                               Nix's own flake check skips
 home/                         standalone home-manager configs (NOT under modules/)
-  common.nix  shell.nix  wallpapers.nix  hyprland.nix  caelestia.nix  browser.nix
+  common.nix  editor.nix  hyprsunset.nix  shell.nix  wallpapers.nix
+  hyprland.nix  caelestia.nix  browser.nix
   tower.nix  portable.nix  server.nix
   hypr/                       the compositor's Lua config tree — deployed to ~/.config/hypr/
   hypr-vars.lua hypr-user.lua the compositor overrides — deployed to ~/.config/caelestia/
@@ -334,12 +335,55 @@ sandboxed builds):
   (2026-10-19; builds only, not yet run): `modules/features/flatpak` enables
   `services.flatpak` system-wide and imports `nix-flatpak` (pinned at v0.8.0)
   for the app list, the Flathub remote and the global overrides. The list holds
-  the three Proton apps and starts from there — an app earns a place when
-  nixpkgs has no package for it, or when it must track upstream releases;
+  the three Proton apps plus Bazaar — an app earns a place when nixpkgs has no
+  package for it, carries it badly, or when it must track upstream releases;
   anything else stays a Nix package or a flake input. A weekly systemd timer
   updates the whole installation,
   including apps installed by hand; `uninstallUnmanaged` stays false so those
   survive a rebuild. Only `tower` and `portable` import it.
+- **Warehouse and Bazaar are the Flatpak GUI** (2026-10-29): Warehouse is the
+  native manager — installed apps, versions and rollbacks, pins, user data and
+  leftovers, remotes — while Bazaar is the Flathub-first storefront, declared
+  as a Flatpak so it tracks upstream (the nixpkgs pin carries 0.7.15; Flathub
+  is current). The declared Proton apps and Bazaar stay the tree's floor: a GUI
+  uninstall is reconciled at the next activation, and the weekly timer owns
+  updates. Bazaar's exported desktop entry still owns the `appstream:` and
+  `flatpak+https:` schemes; Warehouse owns local `.flatpakref` files.
+- **Desktop defaults and utilities** (2026-10-29): default file handlers are
+  derived from the packages themselves (`xdg.mimeApps`: Thunar for
+  directories, Loupe for images, mpv for audio/video, File Roller for
+  archives, and explicit Zathura handlers for PDFs, EPUBs and comics),
+  `xdg.userDirs` creates the standard
+  folders on activation, `xdg-utils` is on the user PATH, Caelestia's default
+  apps are named explicitly (pwvucontrol, mpv, thunar), and the
+  region-screenshot and clipboard-delete binds are wired (`SUPER+SHIFT+S`,
+  `SUPER+SHIFT+ALT+S`, `SUPER+ALT+V`). Thunar carries
+  `thunar-archive-plugin`, so its context menu extracts and creates archives
+  through File Roller; GNOME Disks covers formatting, writing the installer ISO,
+  SMART and benchmarks through the existing udisks2/polkit services. mpv is
+  wrapped with `mpvScripts.mpris`, so the shell's media widget and the hardware
+  media keys see it, and Yazi gets `compress.yazi` for creating archives while
+  extraction and preview stay built in. The unused
+  `satty` package is gone: the CLI annotates with swappy. `wf-recorder` remains
+  as a manual fallback; `caelestia record` is the primary path.
+- **Screen recording is wired** (2026-10-29): `modules/features/recording`
+  enables `programs.gpu-screen-recorder` for the setcap `gsr-kms-server`; the
+  CLI's gpu-screen-recorder follows this tree's nixpkgs, so it matches the
+  server, and `CTRL+ALT+R`, `SUPER+ALT+R` and `SUPER+SHIFT+ALT+R` call
+  `caelestia record` (plain, with sound, region). `wf-recorder` remains a
+  manual fallback.
+- **Hyprsunset is the blue-light filter** (2026-10-29): `home/hyprsunset.nix`
+  runs the daemon on `graphical-session.target`, and
+  `home/hypr/hyprsunset.conf` defines a neutral profile from 07:00 and 4000 K
+  from 20:00 — local time, which is currently UTC. Temporary overrides are the
+  `hyprctl hyprsunset …` commands listed in that file.
+- **Zed is the GUI editor** (2026-10-29): `home/editor.nix` installs it with
+  the Caelestia theme (`enableZed` in `home/caelestia.nix`), AI disabled,
+  telemetry off, Rubik and JetBrains Mono, and the Nix and Lua extensions.
+  Text and code MIME types — plain text, Nix, Lua, JSON, TOML, YAML and
+  Markdown — now open Zed instead of the browser. It is installed, not
+  `EDITOR`: `defaultEditor` stays false so `git commit` remains a terminal
+  prompt. The first launch downloads the two extensions from Zed's registry.
 - **The btrfs storage layout, the shared buddy workspace and the installer ISO
   are in the tree** (2026-10-23; the layout was applied to `portable` on
   2026-10-26): disko owns `portable`'s disk (`@`/`@nix`/`@home`/`@agents`, plus
@@ -365,8 +409,6 @@ Blocked on something, roughly in the order they could be unblocked:
 | real per-machine hardware configs | `portable`'s is real; `tower` and `server` still carry the hand-written stubs. Needs those machines. |
 | per-host user config | `home/tower.nix` / `home/portable.nix` stay empty until something is genuinely machine-specific — monitor layout, most likely. |
 | Intel VA-API on the laptop | one line, once the GPU is confirmed: `hardware.graphics.extraPackages`. |
-| `qs` — the interactive region-picker screenshot | the shell's CLI calls Quickshell's binary, which lives inside the shell package's PATH. nixpkgs has 0.3.0 against the shell's 0.3.2, and 0.3.2 is not in the binary cache, so the fix costs a second nixpkgs *and* a source build for one keybind. `PRINT` works without it. |
-| `gpu-screen-recorder` | only `caelestia record` needs it. |
 | `ydotool` | the paste-latest-clipboard binding needs its daemon running as root. |
 
 Chosen rather than blocked:
@@ -392,11 +434,12 @@ Chosen rather than blocked:
   `passwd` no longer changes either password. `tower` and `server` still use the
   install-time password (`passwd user`) until they are moved over. The old
   `firstboot` module is unused; sops-nix replaced it on `portable`.
-- **No configured editor** — core ships `vim` and `nano` as escape hatches, but
-  nothing here is set up for editing (no neovim or helix); and `avahi`,
-  `printing`, `thermald` and `fwupd` are all absent until something wants them.
-  (`services.gvfs` and `services.tumbler` left that list when thunar arrived —
-  `home/common.nix` and `modules/system/session`.)
+- **No terminal editor setup** — the GUI editor is Zed (`home/editor.nix`);
+  core still ships `vim` and `nano` as escape hatches, and there is no neovim
+  or helix configuration. `avahi`, `printing`, `thermald` and `fwupd` are all
+  absent until something wants them. (`services.gvfs` and `services.tumbler`
+  left that list when thunar arrived — `home/common.nix` and
+  `modules/system/session`.)
 - **Flatpak is a second package manager, by design** — for GUI apps nixpkgs lacks
   or carries badly, and apps that must keep themselves current. That state lives
   in `/var/lib/flatpak`, outside the Nix store: `nix.gc` never reclaims it, and a

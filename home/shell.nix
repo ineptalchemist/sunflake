@@ -114,9 +114,29 @@
 
   # yazi's stock theme is already written in ANSI colour names — verified in
   # its `theme-dark.toml`, whose only hex values are file-type icon colours —
-  # so enabling it is the whole integration. Do not add `programs.yazi.theme`
-  # "to follow the scheme": that would replace palette indexing with pinned hex.
-  programs.yazi.enable = true;
+  # so the theme is left alone. Do not add `programs.yazi.theme` "to follow the
+  # scheme": that would replace palette indexing with pinned hex.
+  #
+  # `compress.yazi` adds archive creation (`c a a`); extraction and preview are
+  # built into Yazi and use the 7zz its package wraps, so the TUI needs no
+  # archive manager. The plugin calls zip/tar/7zz, all already on the host.
+  programs.yazi = {
+    enable = true;
+
+    plugins.compress = pkgs.yaziPlugins.compress;
+
+    keymap.mgr.prepend_keymap = [
+      {
+        on = [
+          "c"
+          "a"
+          "a"
+        ];
+        run = "plugin compress";
+        desc = "Archive selected files";
+      }
+    ];
+  };
 
   # zellij ships a theme named `ansi` that addresses the 16 palette entries
   # directly. `enableFishIntegration` is left alone (it defaults false here) —

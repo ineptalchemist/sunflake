@@ -19,6 +19,8 @@
       modules = [
         inputs.caelestia.homeManagerModules.default
         ../home/common.nix
+        ../home/editor.nix
+        ../home/hyprsunset.nix
         ../home/shell.nix
         ../home/wallpapers.nix
         ../home/hyprland.nix
@@ -34,6 +36,8 @@
       modules = [
         inputs.caelestia.homeManagerModules.default
         ../home/common.nix
+        ../home/editor.nix
+        ../home/hyprsunset.nix
         ../home/shell.nix
         ../home/wallpapers.nix
         ../home/hyprland.nix

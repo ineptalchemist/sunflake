@@ -23,11 +23,11 @@
     #
     # On: the two the shell needs (Hyprland's window colours, the terminal
     # palette), the toolkits (GTK/Qt), and the tools installed here that have a
-    # generated theme (btop, fuzzel). The terminal palette only reaches a *new*
-    # terminal because home/shell.nix re-emits sequences.txt at fish startup.
+    # generated theme (btop, fuzzel, Zed). The terminal palette only reaches a
+    # *new* terminal because home/shell.nix re-emits sequences.txt at fish startup.
     #
     # Off: every application that is not installed — Discord, Spicetify,
-    # Pandora, Warp, Chromium, Zed, htop (deliberately out), nvtop and cava.
+    # Pandora, Warp, Chromium, htop (deliberately out), nvtop and cava.
     cli.settings.theme = {
       enableTerm = true;
       enableHypr = true;
@@ -36,12 +36,16 @@
       enableBtop = true;
       enableFuzzel = true;
 
+      # The theme file Zed reads, written to
+      # ~/.config/zed/themes/caelestia.json on every scheme change. Zed is
+      # installed by home/editor.nix.
+      enableZed = true;
+
       enableDiscord = false;
       enableSpicetify = false;
       enablePandora = false;
       enableWarp = false;
       enableChromium = false;
-      enableZed = false;
       enableHtop = false;
       enableNvtop = false;
       enableCava = false;
@@ -153,10 +157,21 @@
       #   cli:2:yazi: invalid field
       # and opens no window. This is also the calculator entry's path, which
       # appends `fish -C …` the same way.
-      general.apps.terminal = [
-        "ghostty"
-        "-e"
-      ];
+      general.apps = {
+        terminal = [
+          "ghostty"
+          "-e"
+        ];
+
+        # Caelestia's default audio app; this tree installs it in
+        # home/common.nix, and the dots' table names it too.
+        audio = [ "pwvucontrol" ];
+
+        # The shell's media widget reads MPRIS; mpv is what this tree installs.
+        playback = [ "mpv" ];
+
+        explorer = [ "thunar" ];
+      };
 
       # A Nix list REPLACES the shell's default list rather than merging into
       # it: the loader deletes every element and rebuilds from the array, and
@@ -210,8 +225,13 @@
       # launcher lists "Thunar Preferences" as an app once it has been opened.
       # `hiddenApps` matches desktop-entry ids, not display names — an exact
       # match unless the entry is written as `^...$` — and hides the launcher
-      # entry only; the dialog still opens from Thunar's own menu.
-      launcher.hiddenApps = [ "thunar-settings" ];
+      # entry only; the dialog still opens from Thunar's own menu. The
+      # Bluetooth Adapters window has its own entry too, and the manager is the
+      # only part of blueman this tree installs on purpose.
+      launcher.hiddenApps = [
+        "thunar-settings"
+        "blueman-adapters"
+      ];
     };
   };
 

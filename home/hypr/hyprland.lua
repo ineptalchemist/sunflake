@@ -147,10 +147,26 @@ hl.bind(mod .. " + E", hl.dsp.exec_cmd("thunar"))
 
 -- CLI subcommands rather than shortcuts.
 hl.bind(mod .. " + C", hl.dsp.exec_cmd("pkill fuzzel || caelestia clipboard"))
+-- Delete from clipboard history. `caelestia clipboard --delete` opens the same
+-- fuzzel picker in delete mode; the bind is the dots' `kbClipboardDel`.
+hl.bind(mod .. " + ALT + V", hl.dsp.exec_cmd("caelestia clipboard --delete"))
 -- The emoji picker, moved off SUPER + E to where that same table keeps it
 -- (`kbEmoji`): the file manager took the key.
 hl.bind(mod .. " + Period", hl.dsp.exec_cmd("pkill fuzzel || caelestia emoji -p"))
 hl.bind("PRINT",       hl.dsp.exec_cmd("caelestia screenshot"))
+-- Region screenshots go through the shell's own picker, not grim's `slurp`
+-- invocation: `caelestia screenshot --region` calls `caelestia-shell ipc call
+-- picker`, which is already on PATH. That is why the old `qs` deferral does
+-- not apply to these two binds.
+hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("caelestia screenshot --region slurp --freeze"))
+hl.bind(mod .. " + SHIFT + ALT + S", hl.dsp.exec_cmd("caelestia screenshot --region slurp"))
+-- Screen recording. `caelestia record` toggles start/stop; the CLI's wrapper
+-- carries gpu-screen-recorder and modules/features/recording supplies the
+-- setcap gsr-kms-server. Keys are the dots' kbRecord, kbRecordSound and
+-- kbRecordRegion.
+hl.bind("CTRL + ALT + R", hl.dsp.exec_cmd("caelestia record"))
+hl.bind(mod .. " + ALT + R", hl.dsp.exec_cmd("caelestia record --sound"))
+hl.bind(mod .. " + SHIFT + ALT + R", hl.dsp.exec_cmd("caelestia record --region slurp"))
 hl.bind(mod .. " + SHIFT + P", hl.dsp.exec_cmd("hyprpicker -a"))
 
 -- Restart via systemd, which is how the shell runs here — not the dots'
@@ -176,12 +192,8 @@ hl.bind("XF86AudioLowerVolume",
   hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),
   { locked = true, repeating = true })
 
--- Deliberately not wired, in each case for want of a dependency:
---   * `caelestia record` — gpu-screen-recorder (see home.packages);
---   * clipboard-paste-latest — ydotool and its root daemon;
---   * the interactive region picker — `qs`, Quickshell's CLI, which lives
---     inside the shell package's own PATH. PRINT is unaffected: the
---     fullscreen screenshot path uses grim, wl-copy and notify-send.
+-- Deliberately not wired:
+--   * clipboard-paste-latest — ydotool and its root daemon.
 
 -- Loaded last, as upstream intends: sunflake's overrides for options the dots
 -- do not expose as variables. See hypr-user.lua in the repo.

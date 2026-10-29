@@ -119,7 +119,10 @@ in
   # The terminal, plus the tools Caelestia's CLI shells out to. The package
   # wraps its *own* PATH, and a keybind runs in the user's environment — so
   # anything the CLI calls has to be here. gpu-screen-recorder is deliberately
-  # absent: only `caelestia record` needs it.
+  # absent as a home package: the CLI's own wrapper carries it, and
+  # modules/features/recording supplies the setcap gsr-kms-server wrapper its
+  # KMS capture needs. The CLI's gpu-screen-recorder follows this tree's
+  # nixpkgs, so the recorder and the setcap server are the same version.
   #
   # ghostty is not listed: `programs.ghostty.enable` above supplies it, and the
   # package has exactly one owner.
