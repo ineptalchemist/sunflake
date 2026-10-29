@@ -11,8 +11,10 @@
 #     The wrapper therefore gives OpenCode its own $HOME/XDG tree under
 #     ~/.local/state/srt-opencode/home, so the sandbox cannot read the host's
 #     OpenCode database/logs and two OpenCode instances do not share state.
-#     The host credentials are exported on the host and imported into the
-#     sandbox once; no credential file is written to the host.
+#     The sandbox starts unauthenticated: log in inside it once
+#     (`opencode auth login`) and the credential persists in that tree. Nothing
+#     is copied from the host, so the agent can never read the host's provider
+#     credentials — and buddybox's no-op copy is not repeated here.
 #
 #   * Nix builds need the daemon socket, which is a Unix socket. srt's Linux
 #     seccomp blocks Unix sockets by default, so `allowAllUnixSockets` is on.
@@ -21,7 +23,7 @@
 #
 # The settings file is /etc/srt/opencode.json. It contains no secrets; the
 # wrapper may be pointed at another settings file with SRT_SETTINGS for tests.
-{ self, inputs, ... }:
+{ inputs, ... }:
 {
   flake.nixosModules.srt =
     {
@@ -34,7 +36,6 @@
 
       srt = pkgs.callPackage ../../../pkgs/sandbox-runtime.nix { };
 
-      hostAgent = self.rigs.${system}.sunflake-rig.entrypoint;
       sandboxAgent = inputs.ricebuddy.rigs.${system}.ricebuddy-rig.entrypoint;
 
       userId =
@@ -114,12 +115,6 @@
           pkgs.coreutils
         ];
         text = ''
-          HOST_HOME="''${HOME:?}"
-          HOST_XDG_CONFIG="''${XDG_CONFIG_HOME:-$HOST_HOME/.config}"
-          HOST_XDG_DATA="''${XDG_DATA_HOME:-$HOST_HOME/.local/share}"
-          HOST_XDG_STATE="''${XDG_STATE_HOME:-$HOST_HOME/.local/state}"
-          HOST_XDG_CACHE="''${XDG_CACHE_HOME:-$HOST_HOME/.cache}"
-
           STATE_DIR="${stateDir}"
           SANDBOX_HOME="${sandboxHome}"
           SETTINGS="''${SRT_SETTINGS:-/etc/srt/opencode.json}"
@@ -132,29 +127,9 @@
           mkdir -p "$STATE_DIR" "$SANDBOX_HOME" \
             "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME"
 
-          if [ "''${SRT_REFRESH_AUTH:-0}" = 1 ]; then
-            rm -f "$STATE_DIR/.seeded"
-          fi
-
-          # Seed the sandbox's credential store from the host once. The export
-          # runs in a subshell with the host HOME/XDG tree; the import inherits
-          # the sandbox tree exported above, so it writes only there. The JSON
-          # travels over a pipe and is never written to the host.
-          if [ ! -e "$STATE_DIR/.seeded" ]; then
-            if ! (
-              export HOME="$HOST_HOME"
-              export XDG_CONFIG_HOME="$HOST_XDG_CONFIG"
-              export XDG_DATA_HOME="$HOST_XDG_DATA"
-              export XDG_STATE_HOME="$HOST_XDG_STATE"
-              export XDG_CACHE_HOME="$HOST_XDG_CACHE"
-              "${hostAgent}/bin/opencode" auth export
-            ) | "${srt}/bin/srt" --settings "$SETTINGS" -- \
-                  "${sandboxAgent}/bin/opencode" auth import; then
-              echo "srt-opencode: failed to import the host OpenCode credentials" >&2
-              exit 1
-            fi
-            touch "$STATE_DIR/.seeded"
-          fi
+          # `opencode auth login` inside the sandbox is the only credential
+          # source: nothing is copied from the host, and the login persists in
+          # $SANDBOX_HOME/.local/share/opencode for later runs.
 
           cd "${repo}"
 

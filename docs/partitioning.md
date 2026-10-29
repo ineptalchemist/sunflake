@@ -121,7 +121,8 @@ space. The launchers are `<name>` (the `machinectl` wrapper) and
 The boundary is **identity**: the agents run as `buddy` (uid 3000), the human as
 `user` (uid 1001). Bubblewrap decides what each rig can *see* by bind-mounting
 only the paths it needs: no host `$HOME`, no `sudo`/`su`/`doas`, the session bus
-and user systemd socket masked, no git credentials, `/nix/store` read-only.
+and user systemd socket masked, no git credentials, no OpenCode credentials,
+`/nix/store` read-only.
 Builds go through the host Nix daemon.
 
 One uid hosts all three agents, so per-agent isolation is bind selection, not a

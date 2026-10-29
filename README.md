@@ -49,8 +49,10 @@ modules/
     configuration.nix         host-specific NixOS module
     _hardware-configuration.nix   real on portable; stubs on tower/server
   installer/                  the install medium: live ISO + repo + private inputs
-  checks/                     flake checks for what a build cannot observe
+  checks/                     flake checks for what a plain build does not reach
     hypr-lua/                 parses and loads the compositor's tree, drives the gestures
+    rig/                      builds the agent rig; `rigs` is a top-level output
+                              Nix's own flake check skips
 home/                         standalone home-manager configs (NOT under modules/)
   common.nix  shell.nix  wallpapers.nix  hyprland.nix  caelestia.nix  browser.nix
   tower.nix  portable.nix  server.nix
@@ -129,7 +131,8 @@ install medium, not a machine: `nix build .#installerIso`.
 ```sh
 nix fmt                # format every .nix file (nixfmt, RFC 166 style)
 nix fmt -- --ci        # the same, but exit non-zero if anything is unformatted
-nix flake check        # systems, checks and packages — not the home configs
+nix flake check        # systems, checks and packages — including the agent rig
+                       # (checks.sunflake-rig); home configs are NOT evaluated
 
 # Home configs are only evaluated by building one:
 nix build .#homeConfigurations."user@<host>".activationPackage
@@ -242,7 +245,10 @@ sandboxed builds):
   pinned revision); `nix flake update` moves it.
 - The **rigup rig** builds: `nix build .#rigs.x86_64-linux.sunflake-rig.home`
   produces the activated rig tree (`RIG.md`, `docs/`, tools), and the
-  `nixos-operations` riglet is byte-identical to its upstream original.
+  `nixos-operations` riglet is byte-identical to its upstream original. Since
+  2026-10-29 `nix flake check` builds it too, as `checks.sunflake-rig` —
+  flake-parts registers `rigs` as a top-level output, so Nix's own check
+  skipped it and a broken riglet doc used to pass the loop clean.
 - **OpenCode v2.0.26 is on `tower` and `portable`**, wired to the rig: the
   entrypoint launches it with the rig manifest as `instructions`, `bash` allowed
   for exactly the rig's tools (with `git-setup` denying
@@ -254,15 +260,16 @@ sandboxed builds):
   `codebuddy` (coding) and `notebuddy` (notes/research), each in a bubblewrap
   sandbox from the private `buddybox` library, with its own rig from its own
   repository. No host `$HOME`, no `sudo`/`su`/`doas`, the session bus and user
-  systemd socket masked (the keyring is unreachable), no git credentials, and
-  `/nix/store` read-only — builds go through the host daemon. They share one
-  `buddy` UID and a workspace under `/srv/buddy`: `shared/` (inbox/outbox,
-  `common`, `tmp`, `troubleshooting`, per-buddy drops), `notes/`, and per-buddy
-  state. The `<name>` commands open the `machinectl` session; `<name>-sandbox`
-  runs the rig. The shared dirs use group ACLs and the human joins `buddies`.
-  `rootbuddy` is a break-glass recovery account, not sandboxed, and is
-  deferred. Verified by the build and the three argv checks; the three-buddy
-  runtime is untested.
+  systemd socket masked (the keyring is unreachable), no git credentials, no
+  OpenCode credentials — a sandbox logs in itself and the login stays in its own
+  home — and `/nix/store` read-only; builds go through the host daemon. They
+  share one `buddy` UID and a workspace under `/srv/buddy`: `shared/`
+  (inbox/outbox, `common`, `tmp`, `troubleshooting`, per-buddy drops), `notes/`,
+  and per-buddy state. The `<name>` commands open the `machinectl` session;
+  `<name>-sandbox` runs the rig. The shared dirs use group ACLs and the human
+  joins `buddies`. `rootbuddy` is a break-glass recovery account, not sandboxed,
+  and is deferred. Verified by the build and the three argv checks; the
+  three-buddy runtime is untested.
 - **Zen Browser is on `tower` and `portable`** (`home/browser.nix`), with a pinned
   uBlock Origin, Dark Reader, Vimium and Proton Pass, Betterfox and a Catppuccin
   Mocha theme, DuckDuckGo by default plus `@np`/`@no`/`@nw`/`@ng` aliases, and

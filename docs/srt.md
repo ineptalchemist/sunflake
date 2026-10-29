@@ -22,7 +22,7 @@ flake's 26.05 nixpkgs, then exercised it directly on `portable`:
 | `nix build nixpkgs#hello` | works, with `~/.cache/nix` writable |
 | session bus / user systemd socket | masked as `/dev/null`; keyring unreachable |
 | rig entrypoint under srt | `opencode v2.0.26` (`--standalone --version`) |
-| `srt-opencode --version` | works; imports one credential into the sandbox state |
+| `srt-opencode --version` | works; starts unauthenticated, as designed |
 | `srt-opencode run --model …` | works; the model replied `srt-ok` |
 | bash tool + repo write | works; created and read `srt-tool-test.txt` in the repo |
 
@@ -46,14 +46,18 @@ The wrapper gives OpenCode its own state tree:
 
 ```text
 ~/.local/state/srt-opencode/
-  .seeded                  marker: credentials imported
   home/                    the sandbox's $HOME and XDG dirs
 ```
 
-On first run it exports the host's OpenCode credentials on the host and imports
-them into the sandbox over a pipe; the JSON never lands in a host file. It then
-runs OpenCode with `--standalone`, so the server stays inside the sandbox
+It runs OpenCode with `--standalone`, so the server stays inside the sandbox
 instead of attaching to the host's background server.
+
+**No credential is copied from the host.** The sandbox starts unauthenticated;
+log in inside it once (`srt-opencode` then `opencode auth login`, or the
+provider's flow), and the credential persists in
+`~/.local/state/srt-opencode/home`. This is deliberate: the agent can never read
+the host's provider credentials, and a copied credential would be readable by
+every tool call in the sandbox.
 
 The settings deliberately keep the host's OpenCode database, logs and cache out
 of reach, and deny the local `service.json` password. The sandbox uses its own
@@ -62,9 +66,8 @@ copies under `~/.local/state/srt-opencode/home`.
 ## Usage
 
 ```sh
-srt-opencode                         # interactive TUI
+srt-opencode                         # interactive TUI; log in on first run
 srt-opencode run --model opencode-go/deepseek-v4.1-flash "say hi"
-SRT_REFRESH_AUTH=1 srt-opencode      # re-import host credentials
 SRT_SETTINGS=/path/to/settings.json srt-opencode
 ```
 
@@ -84,8 +87,11 @@ the wrapper does not add `-d`.
 
 - **Same UID, shared kernel.** srt is namespace/seccomp isolation for a
   semi-trusted agent, not a VM boundary. A kernel exploit escapes it.
-- **Credentials are copied into the sandbox,** as with buddybox. The agent can
-  read its own OpenCode auth; srt cannot inject credentials the way nono can.
+- **No credential is copied in,** deliberately. The sandbox starts
+  unauthenticated and keeps whatever is entered inside it; the host's provider
+  credentials are never readable from the sandbox, which is the point. buddybox
+  attempted the same copy in its launcher and it could never work there (it runs
+  as `buddy`); the shared outbox note asks for its removal too.
 - **`allowAllUnixSockets` is on** so `nix build` can reach the daemon. The
   session bus and user systemd socket are masked, but other Unix sockets in the
   filesystem view are reachable.
@@ -112,6 +118,7 @@ the wrapper does not add `-d`.
    check that the private server, repository writes, and model calls work.
 2. If it works, add systemd resource limits (or a `buddies` launcher) and
    decide whether the wrapper should be the default for one buddy.
-3. Compare with `nono` on the same task; nono's credential injection and
-   audit/rollback are the main additions if the srt copy is acceptable.
+3. Compare with `nono` on the same task. Its audit/rollback are the interesting
+   additions; its credential injection is the one thing this wrapper
+   deliberately does without.
 4. Move the package back to `pkgs.sandbox-runtime` once 26.05 carries it.

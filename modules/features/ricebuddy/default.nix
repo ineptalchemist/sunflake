@@ -79,9 +79,11 @@
             tools
           ];
 
-          # `opencode auth export` runs on the host before the sandbox starts,
-          # so the first launch needs no login inside.
-          hostAgent = self.rigs.${system}.sunflake-rig.entrypoint;
+          # No `hostAgent`: buddybox's credential copy used to be pointed at the
+          # host agent's entrypoint, but the launcher runs as `buddy` (through
+          # `machinectl`), so it could never read the human's credentials — it
+          # only ever printed a warning. The sandbox logs in itself, and the
+          # shared outbox note asks buddybox to drop the copy outright.
 
           gitIdentity = {
             name = name;
