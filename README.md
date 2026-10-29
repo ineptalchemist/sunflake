@@ -248,7 +248,9 @@ sandboxed builds):
   `nixos-operations` riglet is byte-identical to its upstream original. Since
   2026-10-29 `nix flake check` builds it too, as `checks.sunflake-rig` —
   flake-parts registers `rigs` as a top-level output, so Nix's own check
-  skipped it and a broken riglet doc used to pass the loop clean.
+  skipped it and a rig that no longer evaluated passed the loop clean. It
+  builds the manifest; it does not parse prose, so a dead link inside a doc
+  still passes.
 - **OpenCode v2.0.26 is on `tower` and `portable`**, wired to the rig: the
   entrypoint launches it with the rig manifest as `instructions`, `bash` allowed
   for exactly the rig's tools (with `git-setup` denying
