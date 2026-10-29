@@ -262,7 +262,9 @@ sandboxed builds):
   repository. No host `$HOME`, no `sudo`/`su`/`doas`, the session bus and user
   systemd socket masked (the keyring is unreachable), no git credentials, no
   OpenCode credentials — a sandbox logs in itself and the login stays in its own
-  home — and `/nix/store` read-only; builds go through the host daemon. They
+  home. buddybox still attempts a host copy on every launch, but it runs as
+  `buddy` and can never find anything; the outbox brief asks buddybox to remove
+  it. `/nix/store` is read-only, and builds go through the host daemon. They
   share one `buddy` UID and a workspace under `/srv/buddy`: `shared/`
   (inbox/outbox, `common`, `tmp`, `troubleshooting`, per-buddy drops), `notes/`,
   and per-buddy state. The `<name>` commands open the `machinectl` session;
