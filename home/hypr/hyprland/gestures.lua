@@ -23,7 +23,9 @@ hl.gesture({ fingers = vars.workspaceSwipeFingers, direction = "horizontal", act
 --   * three down: park the active window;
 --   * three up:   the most recently parked window back — to the top, focused;
 --   * four down:  close the active window;
---   * four up:    maximize the active window (one way, see below).
+--   * four up:    give it an empty workspace of its own (see below);
+--   * three pinch, fingers apart: fullscreen it;
+--   * three pinch, fingers together: come back out of fullscreen.
 --
 -- Hyprland 0.55 has no minimize dispatcher (checked against its Lua stubs and
 -- the live API), so "park" means a dedicated special workspace: out of the
@@ -121,17 +123,65 @@ hl.gesture({
     end,
 })
 
--- Four fingers up: maximize the active window. `maximized` is Hyprland's
--- fullscreen mode 1 — the whole working area with the gaps and the border kept
--- — not mode 2, which `SUPER + F` toggles. One way for now: `set`, not
--- `toggle`, so the way back is `SUPER + F` (0.55 takes both `mode` and
--- `action` as strings here).
+-- Four fingers up: give the active window a workspace of its own. `emptyn` is
+-- Hyprland's next-available-empty workspace — created when none exists — and
+-- `follow = true` takes the focus there, so the window ends up alone on
+-- screen: the working area, the gaps and the border, without a fullscreen
+-- state to escape. A window already alone on its workspace is a no-op; it
+-- owns that workspace as it is. One way: the window leaves its old workspace
+-- and nothing here brings it back.
 hl.gesture({
     fingers   = vars.gestureFingersMore,
     direction = "up",
     action    = function()
+        local win = hl.get_active_window()
+        local active = hl.get_active_workspace()
+        if not win or not active then return end
+
+        local sharing = false
+        for _, other in ipairs(windows()) do
+            if other.stable_id ~= win.stable_id and other.workspace and other.workspace.id == active.id then
+                sharing = true
+                break
+            end
+        end
+
+        if sharing then
+            hl.dispatch(hl.dsp.window.move({ window = win, workspace = "emptyn", follow = true }))
+        end
+    end,
+})
+
+-- Three fingers, pinched apart: fullscreen the active window. Hyprland's
+-- direction names run the other way round from the hand — `pinchin` is the
+-- parser's alias for "zoomin" and is what a spread is (pinch scale > 1),
+-- while `pinchout`/zoomout is the squeeze. `mode = "fullscreen"` is the real
+-- thing, gaps and the shell's band gone; `set`, not `toggle`, so the way out
+-- is `SUPER + F` or the squeeze below. Pinch is its own axis, so this does not
+-- shadow the three-finger horizontal workspace swipe or the vertical park
+-- pair; only the two directional names are registered, since a `pinch` (any
+-- pinch) would shadow both.
+hl.gesture({
+    fingers   = vars.gestureFingers,
+    direction = "pinchin",
+    action    = function()
         if hl.get_active_window() then
-            hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "set" }))
+            hl.dispatch(hl.dsp.window.fullscreen({ mode = "fullscreen", action = "set" }))
+        end
+    end,
+})
+
+-- Three fingers, pinched together: leave fullscreen. `unset` with mode
+-- "fullscreen" only acts when the window is in that mode — Hyprland's
+-- `dsp_fullscreenWindowWithAction` no-ops otherwise — so it pairs with the
+-- spread and leaves a tiled or maximized window alone. `SUPER + F` stays the
+-- ordinary toggle.
+hl.gesture({
+    fingers   = vars.gestureFingers,
+    direction = "pinchout",
+    action    = function()
+        if hl.get_active_window() then
+            hl.dispatch(hl.dsp.window.fullscreen({ mode = "fullscreen", action = "unset" }))
         end
     end,
 })

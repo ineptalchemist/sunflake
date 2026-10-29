@@ -29,12 +29,12 @@ return {
 
   -- The dots swipe the workspace with four fingers (`workspaceSwipeFingers` in
   -- variables.lua, read by hyprland/gestures.lua); three here, which is also
-  -- the count of the vertical park pair. That sharing is safe — Hyprland
-  -- shadows a gesture only against one with the same finger count *and* axis —
-  -- and it leaves four free for the horizontal move gesture. The pad's
-  -- three-finger tap is not a gesture at all (it is the middle button, see
-  -- hyprland.lua), so it does not compete for the count; a three-finger tap
-  -- that drifts sideways is a workspace swipe.
+  -- the count the vertical park pair and the pinch pair use. That sharing is
+  -- safe — Hyprland shadows a gesture only against one with the same finger
+  -- count *and* axis — and it leaves four free for the horizontal move
+  -- gesture. The pad's three-finger tap is not a gesture at all (it is the
+  -- middle button, see hyprland.lua), so it does not compete for the count; a
+  -- three-finger tap that drifts sideways is a workspace swipe.
   workspaceSwipeFingers = 3,
 
   -- The dots round window corners at 15px; the shell's screen-edge frame is
