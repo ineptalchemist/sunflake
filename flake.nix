@@ -11,6 +11,13 @@
 
     import-tree.url = "github:denful/import-tree"; # auto-imports modules/
 
+    # Declarative secrets: the encrypted YAML lives in secrets/, the age key
+    # stays on root at /var/lib/sops-nix/key.txt. See modules/features/sops.
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     nixos-hardware = {
       url = "github:NixOS/nixos-hardware";
       inputs.nixpkgs.follows = "nixpkgs";

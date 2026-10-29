@@ -60,10 +60,9 @@
       # `rebuild` — system + home switches, and their launcher entries.
       self.nixosModules.rebuild
 
-      # First-boot account provisioning: apply the installer-generated user
-      # password after activation and before the display manager. Runs only
-      # when the installer left /var/lib/sunflake/initial-passwords.
-      self.nixosModules.firstboot
+      # Declarative secrets: the encrypted file in secrets/ plus the root-owned
+      # age key. The account password hashes come from here.
+      self.nixosModules.sops
 
       self.nixosModules.portableConfiguration
 

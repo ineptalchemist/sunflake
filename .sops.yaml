@@ -1,0 +1,19 @@
+# Public age recipients for sunflake's sops files.
+#
+# The private keys never live here:
+#   portable  /var/lib/sops-nix/key.txt       (0600 root, on the machine)
+#   admin     ~/.config/sops/age/keys.txt     (the human's, backed up)
+#
+# `sops` reads this when creating or updating a secret. sops-nix reads the
+# recipients recorded inside the encrypted file, not this file.
+keys:
+  # 1st key from the host key generation; 2nd from the admin key.
+  - &portable age1n5qf7hg9xg3ladqqhdd6xlgll0guqp2pfm8eza92ulfwlfqgcarqv20lfe
+  - &admin age1x0splpsmcpr6ke3gkqet3kpcvk48ajgnyfe3xlp4cl2p7eqeya2qlrvzkk
+
+creation_rules:
+  - path_regex: secrets/portable\.yaml$
+    key_groups:
+      - age:
+          - *portable
+          - *admin

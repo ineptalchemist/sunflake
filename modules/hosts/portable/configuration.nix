@@ -29,6 +29,12 @@
       ];
     };
 
+    # --- Secrets
+    # The ciphertext lives in the repo; the age key is on root at
+    # /var/lib/sops-nix/key.txt. The sops module reads the password hashes from
+    # this file and makes `users.mutableUsers = false` the source of truth.
+    sops.defaultSopsFile = ../../../secrets/portable.yaml;
+
     # --- Storage
     # disko (./_disko.nix) owns the partitions, the LUKS devices and every
     # fileSystems entry.
