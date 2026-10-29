@@ -344,8 +344,8 @@ sandboxed builds):
 - **Warehouse and Bazaar are the Flatpak GUI** (2026-10-29): Warehouse is the
   native manager — installed apps, versions and rollbacks, pins, user data and
   leftovers, remotes — while Bazaar is the Flathub-first storefront, declared
-  as a Flatpak so it tracks upstream (the nixpkgs pin carries 0.7.15; Flathub
-  is current). The declared Proton apps and Bazaar stay the tree's floor: a GUI
+  as a Flatpak so it tracks upstream (the native pin was 0.7.15; Flathub is
+  current). The declared Proton apps and Bazaar stay the tree's floor: a GUI
   uninstall is reconciled at the next activation, and the weekly timer owns
   updates. Bazaar's exported desktop entry still owns the `appstream:` and
   `flatpak+https:` schemes; Warehouse owns local `.flatpakref` files.
@@ -353,9 +353,9 @@ sandboxed builds):
   derived from the packages themselves (`xdg.mimeApps`: Thunar for
   directories, Loupe for images, mpv for audio/video, File Roller for
   archives, and explicit Zathura handlers for PDFs, EPUBs and comics),
-  `xdg.userDirs` creates the standard
-  folders on activation, `xdg-utils` is on the user PATH, Caelestia's default
-  apps are named explicitly (pwvucontrol, mpv, thunar), and the
+  `xdg.userDirs` creates the standard folders on activation, `xdg-utils` is on
+  the user PATH, Caelestia's default apps are named explicitly (pwvucontrol,
+  mpv, thunar), and the
   region-screenshot and clipboard-delete binds are wired (`SUPER+SHIFT+S`,
   `SUPER+SHIFT+ALT+S`, `SUPER+ALT+V`). Thunar carries
   `thunar-archive-plugin`, so its context menu extracts and creates archives
@@ -363,9 +363,8 @@ sandboxed builds):
   SMART and benchmarks through the existing udisks2/polkit services. mpv is
   wrapped with `mpvScripts.mpris`, so the shell's media widget and the hardware
   media keys see it, and Yazi gets `compress.yazi` for creating archives while
-  extraction and preview stay built in. The unused
-  `satty` package is gone: the CLI annotates with swappy. `wf-recorder` remains
-  as a manual fallback; `caelestia record` is the primary path.
+  extraction and preview stay built in. The unused `satty` package is gone:
+  the CLI annotates with swappy.
 - **Screen recording is wired** (2026-10-29): `modules/features/recording`
   enables `programs.gpu-screen-recorder` for the setcap `gsr-kms-server`; the
   CLI's gpu-screen-recorder follows this tree's nixpkgs, so it matches the

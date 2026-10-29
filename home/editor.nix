@@ -22,9 +22,9 @@
         diagnostics = false;
       };
 
-      # The shell uses Rubik and the terminal uses JetBrains Mono Nerd Font
-      # (modules/system/fonts). Naming them here keeps the editor in the same
-      # typeface family as the rest of the desktop; sizes stay at Zed's
+      # The shell uses Rubik and the font set provides JetBrains Mono Nerd
+      # Font (modules/system/fonts). Naming them here keeps the editor in the
+      # same typeface family as the rest of the desktop; sizes stay at Zed's
       # defaults so the 1.6-scale panel is not pre-tuned against a guess.
       ui_font_family = "Rubik";
       buffer_font_family = "JetBrainsMono Nerd Font";

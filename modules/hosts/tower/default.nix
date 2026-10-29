@@ -25,8 +25,8 @@
       # The compositor itself (user configuration: home/hyprland.nix).
       self.nixosModules.hyprland
 
-      # Screen recording: the setcap half of gpu-screen-recorder; the CLI is
-      # wired in home/caelestia.nix and the keybinds in home/hypr/hyprland.lua.
+      # Screen recording: the setcap half of gpu-screen-recorder; keybinds are
+      # in home/hypr/hyprland.lua and the CLI's gsr follows the pin.
       self.nixosModules.recording
 
       # Display manager: SDDM and its themed greeter, which launches the
