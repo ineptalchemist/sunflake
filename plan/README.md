@@ -4,12 +4,14 @@ Working notes kept in the tree so a reinstall does not lose the reasoning
 behind it. They are not user documentation: `README.md` is the overview and
 `docs/` holds the reference docs (`partitioning.md`, `srt.md`).
 
-Status is current as of 2026-10-27: the btrfs/disko layout is applied on
+Status is current as of 2026-10-29: the btrfs/disko layout is applied on
 `portable` (reinstalled 2026-10-26 from the minimal ISO with plain systemd-boot;
-no Lanzaboote), and the machine has usable accounts. `tower` and `server` remain
-build-only. The automatic installer was dropped after two failed attempts (see
-the session note); the ISO is a minimal live system carrying the flake and the
-private inputs, and the install is a normal `nixos-install --flake`.
+no Lanzaboote), the machine has usable accounts, and `portable`'s `user` and
+`root` password hashes are managed by sops-nix (the host age key is on root).
+`tower` and `server` remain build-only. The automatic installer was dropped
+after two failed attempts (see the session note); the ISO is a minimal live
+system carrying the flake and the private inputs, and the install is a normal
+`nixos-install --flake`.
 [`../docs/install.md`](../docs/install.md) is the current runbook; the installer
 plans below are historical.
 
@@ -33,6 +35,9 @@ The ground rule is no secrets. These are needed after a wipe and must be
 restored from somewhere else:
 
 - the LUKS passphrase — the disk is unrecoverable without it;
+- the sops age keys — the host key at `/var/lib/sops-nix/key.txt` and the admin
+  key at `~/.config/sops/age/keys.txt`; without the host key a reinstall cannot
+  decrypt `secrets/portable.yaml`, and without the admin key you cannot edit it;
 - SSH private keys (`~/.ssh`) — `server` only accepts the committed public key;
 - GPG keys and the login keyring;
 - `gh` auth (`gh auth login`, which stores the token in the login keyring) and

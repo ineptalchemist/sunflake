@@ -24,10 +24,8 @@
     sops.secrets."user-password".neededForUsers = true;
     sops.secrets."root-password".neededForUsers = true;
 
-    users.users.user.hashedPasswordFile =
-      config.sops.secrets."user-password".path;
-    users.users.root.hashedPasswordFile =
-      config.sops.secrets."root-password".path;
+    users.users.user.hashedPasswordFile = config.sops.secrets."user-password".path;
+    users.users.root.hashedPasswordFile = config.sops.secrets."root-password".path;
 
     users.mutableUsers = false;
   };

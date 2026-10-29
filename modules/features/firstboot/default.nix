@@ -1,5 +1,8 @@
 # First-boot account provisioning for the installer.
 #
+# Unused since `portable` moved to sops-nix. Do not import this together with
+# `self.nixosModules.sops`: both set `users.mutableUsers`, and they disagree.
+#
 # The installer cannot set the user's password before the first boot: NixOS
 # creates the user database during first-boot activation, so a `chpasswd` from
 # the installer is written before the account exists and is unreliable (the v1

@@ -85,6 +85,10 @@ The `buddy` account is locked (no password). `machinectl` opens a session as
 `modules/features/buddy`); the account has no `wheel`, `video`, `render` or
 `docker` membership, each of which would undo the separation.
 
+On `portable`, the `user` and `root` password hashes are supplied by sops-nix
+from `secrets/portable.yaml`; `users.mutableUsers = false`, so `passwd` does not
+change them. The host age key is at `/var/lib/sops-nix/key.txt` (`0600 root`).
+
 ## Workspace (`/srv`, on `@agents`)
 
 ```text

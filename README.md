@@ -156,8 +156,13 @@ is the full runbook.
    `nixos-install --flake /iso/sunflake#portable` with the five
    `--override-input` paths. The install builds from the sources on the stick
    and needs a network for the public packages.
-3. **First boot.** Log in as `root`, run `passwd user`, then `rebuild home`.
-   Secure Boot stays off; the system boots through plain systemd-boot.
+3. **First boot.** After `nixos-install`, while `/mnt` is still mounted, restore
+   the host's sops age key to `/mnt/var/lib/sops-nix/key.txt` (`0600 root`).
+   Then log in with the passwords you set in `secrets/portable.yaml`;
+   `portable`'s `user` and `root` hashes are supplied by sops-nix, not
+   `passwd`. Finish with
+   `rebuild home`. Secure Boot stays off; the system boots through plain
+   systemd-boot.
 
 The exact commands are in [`docs/install.md`](docs/install.md).
 
@@ -380,10 +385,13 @@ Chosen rather than blocked:
   buy only the battery-death case. The cost, stated plainly: if the battery dies
   in sleep, the session is gone.
 - **Timezone still UTC** on all three hosts.
-- **No password in Nix** — no password is committed. `nixos-install` prompts for
-  root's password, and `user` is set on first boot with `passwd user`; `sops-nix`
-  is the intended end state. The dormant `firstboot` module is left over from
-  the dropped automatic installer.
+- **No plaintext password in Nix** — `portable`'s `user` and `root` password
+  hashes live in `secrets/portable.yaml`, encrypted with sops-nix; the host age
+  key is on root at `/var/lib/sops-nix/key.txt` and the admin key is outside the
+  repo. `users.mutableUsers = false` makes that file the source of truth, so
+  `passwd` no longer changes either password. `tower` and `server` still use the
+  install-time password (`passwd user`) until they are moved over. The old
+  `firstboot` module is unused; sops-nix replaced it on `portable`.
 - **No configured editor** — core ships `vim` and `nano` as escape hatches, but
   nothing here is set up for editing (no neovim or helix); and `avahi`,
   `printing`, `thermald` and `fwupd` are all absent until something wants them.

@@ -102,6 +102,9 @@ vendoring its instructions or tools is not.
   tree: `git add -A` (or commit) before `nix build .#installerIso`, or an
   untracked file is silently missing from `/iso/sunflake`. The ISO is read-only,
   so `nixos-install` needs `--no-write-lock-file`.
+- **The sops host key is not in the repo or the ISO.** On `portable`, activation
+  reads `/var/lib/sops-nix/key.txt` before accounts are created; a reinstall
+  that does not restore it from the offline backup fails at user setup.
 - **`nixos-install` builds with `--store /mnt`**, not the live RAM store: the
   stick carries sources, not the target closure, and the install needs network
   for cache.nixos.org.
@@ -114,8 +117,11 @@ vendoring its instructions or tools is not.
   hardware configs), so treat their runtime behaviour as unverified — and
   prefer checking the running machine to reasoning. `docs/install.md` is the
   reinstall runbook.
-- **No secrets in this repository.** It is private, but it ships no credentials —
-  including no account password, which is set on the machine at install time.
+- **No plaintext secrets in this repository.** It is private, but it ships no
+  credentials. `portable`'s account password hashes are sops-encrypted in
+  `secrets/portable.yaml`; the host age key is on root at
+  `/var/lib/sops-nix/key.txt` and the admin key is outside the repo. Never commit
+  either private key.
 - **The GitHub token is a secret.** Keep it in the account's 0600
   `~/.config/nix/nix.conf` (or root's), never `/etc/nix/nix.conf`: that file is
   world-readable, the `buddy` uid can read it, and the token grants GitHub

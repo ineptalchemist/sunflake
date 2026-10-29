@@ -33,9 +33,11 @@ Do these while the old system still boots. Several are unrecoverable after the
 wipe.
 
 1. **Back up what is not in Git.** At minimum `~/.ssh`, GPG keys and the login
-   keyring, the browser profile, `gh` auth, and anything under the home
-   directory that is not in a repository. The list of things this repository
-   deliberately does not contain is in [`../plan/README.md`](../plan/README.md).
+   keyring, the browser profile, `gh` auth, the sops age keys (the host key at
+   `/var/lib/sops-nix/key.txt` and the admin key at
+   `~/.config/sops/age/keys.txt`), and anything under the home directory that is
+   not in a repository. The list of things this repository deliberately does
+   not contain is in [`../plan/README.md`](../plan/README.md).
 2. **Confirm the disk.** `lsblk -o NAME,SIZE,TYPE,MODEL` — the target must be
    `nvme0n1` at ~953.9 GiB, and the USB must be a different device. `_disko.nix`
    hardcodes `/dev/nvme0n1`.
@@ -114,7 +116,8 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
    ```
    `--no-write-lock-file` is required: the ISO is read-only. The install prompts
    for the **root account** password (not a LUKS passphrase); `user` is still
-   locked at this point.
+   locked at this point. On `portable`, both hashes are supplied by sops-nix at
+   first activation, so the install-time root password is replaced then.
 5. While `/mnt` is still mounted, copy the repository into the target. The
    installer's `/iso` mount does not exist after the reboot, so this is the
    moment:
@@ -126,12 +129,28 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
    ```
    The store modes are read-only; `chmod` makes the copy editable. `1001` is
    `user`'s pinned uid and `100` is the `users` gid.
+6. Restore the host's sops age key into the target. `setupSecretsForUsers` runs
+   before the accounts are created on first boot; without this key, activation
+   cannot decrypt `secrets/portable.yaml`:
+   ```sh
+   sudo install -d -m 0700 -o root -g root /mnt/var/lib/sops-nix
+   sudo install -m 0600 -o root -g root /path/to/backed-up-key.txt \
+     /mnt/var/lib/sops-nix/key.txt
+   ```
+   The public half must be one of the recipients in `.sops.yaml`. This key is
+   not on the ISO and not in the repository; without the offline backup a
+   reinstall cannot unlock the account passwords.
 
 ## 4. First boot
 
-1. Boot the installed system. SDDM takes VT1; Ctrl-Alt-F2 is a console. Log in
-   as `root` with the password `nixos-install` set, then set the account
-   password:
+1. Boot the installed system. SDDM takes VT1; Ctrl-Alt-F2 is a console. On
+   `portable`, sops-nix has already applied the `user` and `root` hashes from
+   `secrets/portable.yaml` during activation; log in with those passwords, not
+   the install-time root password. Do **not** run `passwd user`:
+   `users.mutableUsers = false` makes the encrypted file the source of truth and
+   the next activation would overwrite it. On `tower` and `server`, which do not
+   import the sops module yet, log in as `root` with the install-time password
+   and run:
    ```sh
    passwd user
    ```
@@ -156,7 +175,8 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
    **Never** put it in `/etc/nix/nix.conf`: that file is world-readable, the
    `buddy` uid can read it, and the token grants GitHub write. For a
    `sudo nixos-rebuild`, root's own `~/.config/nix/nix.conf` is the equivalent
-   place; sops-nix is the intended end state.
+   place. The account passwords are already sops-managed on `portable`; the
+   token is a separate, still-manual secret.
 4. Authenticate `gh` and give git its identity. The token goes to the login
    keyring, not to a file; the credential helper `gh` writes lands in
    `~/.gitconfig`, which is user state and is not in this repository:
@@ -196,6 +216,10 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
   `cryptsetup luksHeaderBackup /dev/nvme0n1p2 --header-backup-file cryptroot.img`
   and the same for `/dev/nvme0n1p3` (`vault.img`). The passphrase is still the
   key; the header backup protects against corruption, not a forgotten phrase.
+- **sops age key backups** to an external medium: the host key at
+  `/var/lib/sops-nix/key.txt` and the admin key at
+  `~/.config/sops/age/keys.txt`. Without the host key a reinstall cannot decrypt
+  `secrets/portable.yaml`; without the admin key you cannot edit it.
 - Remove `/etc/nixos` if the installer created one; a plain `nixos-rebuild
   switch` must not become the source of truth.
 - Secure Boot is **not** part of the `portable` configuration: plain
@@ -204,7 +228,13 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
   `modules/features/secureboot/` and can be restored by adding
   `self.nixosModules.secureboot` to `modules/hosts/portable/default.nix` — that
   path is untested on this layout and was removed because it blocked recovery.
-  sops-nix is still a post-install task.
+  sops-nix now manages `portable`'s account passwords; `tower` and `server` are
+  not wired yet, and the GitHub token remains manual.
+- **Adding another host to sops.** Generate its own host age key, add the public
+  key to `.sops.yaml`, create or update its `secrets/<host>.yaml`, run
+  `sops updatekeys` on the files it needs, then import
+  `self.nixosModules.sops` in that host and set `sops.defaultSopsFile`. Do not
+  reuse `portable`'s key.
 - Migrate and curate the notes, seed the buddy clones, and wire `rootbuddy`
   when its account is added.
 
@@ -216,10 +246,17 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
   gone after the reboot; the runbook copies the tree into `/mnt` while it is
   still mounted. The copy is read-only until `chmod -R u+w`, and it is not a
   git checkout. Clone or `git init` later if history matters.
+- **The sops host key must be in the target before first boot.**
+  `setupSecretsForUsers` runs before accounts are created; without
+  `/var/lib/sops-nix/key.txt`, activation cannot decrypt the password hashes.
+  The key is not on the ISO and not in the repo — restore it from the offline
+  backup while `/mnt` is still mounted.
 - **The token is a secret.** Keep it in `user`'s 0600 nix.conf (or root's), never
   in `/etc/nix/nix.conf`, and never on the USB.
-- **Two LUKS passphrases, one root password, one user password.** They are four
-  different things; the runbook uses each at a different step.
+- **Two LUKS passphrases, one root password, one user password, plus the sops
+  age keys.** They are different things. On `portable` the two account passwords
+  come from `secrets/portable.yaml` and the install-time root password is
+  replaced at first activation; the age keys must be backed up outside the disk.
 - **The install needs network.** The ISO carries the flake and the private
   inputs, not a pre-built system; `nixos-install --flake` evaluates the flake
   and substitutes from cache.nixos.org.

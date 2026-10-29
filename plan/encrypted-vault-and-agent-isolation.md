@@ -57,7 +57,8 @@ fileSystems."/data" = {
 
 Proposed layout inside it:
 
-- `/data/private` — `0700 user` — keys, sops age identity, personal files.
+- `/data/private` — `0700 user` — personal files and non-sops keys. The sops
+  age identity is on root; see [Secrets](#secrets).
 - `/data/agent` — `0700 agent` — the agent's own encrypted workspace.
 - `/data/shared` — group `dev`, `rwX` — shared work.
 
@@ -66,12 +67,20 @@ there is no `crypttab` option. Unlocking in initrd also orders sops activation.
 
 ## Secrets
 
+> **Update 2026-10-29:** `portable` now implements this. `sops-nix` is in the
+> flake, `secrets/portable.yaml` holds the account password hashes, and the host
+> age key is at `/var/lib/sops-nix/key.txt` (`0600 root`). `tower` and `server`
+> are not wired yet.
+
 - Add `sops-nix` with `inputs.nixpkgs.follows = "nixpkgs"`.
 - Commit ciphertext (`secrets/<host>.yaml`); agents may read and edit it, and it
   is useless without the age key.
-- Keep the age identity on the vault at `/data/private/keys/sops-age.txt`.
+- Keep the age identity on root at `/var/lib/sops-nix/key.txt` (`0600 root`),
+  not on the vault: activation must not depend on `/data` being unlocked. See
+  [`../docs/partitioning.md`](../docs/partitioning.md).
 - Materialise plaintext only under `/run/secrets/<name>` (tmpfs), with the
-  owner/mode the service needs.
+  owner/mode the service needs. Account password hashes use
+  `/run/secrets-for-users`, because they are needed before `users` activation.
 
 Net: an agent can contribute a secret blind, and can never read the plaintext.
 
