@@ -25,6 +25,8 @@ _G.hl = {
   dsp = {
     focus = function(args) return { name = "focus", args = args } end,
     window = {
+      close = function(args) return { name = "close", args = args or {} } end,
+      fullscreen = function(args) return { name = "fullscreen", args = args } end,
       move = function(args)
         if args.window and args.workspace then
           if args.workspace == "special:minimized" then
@@ -58,7 +60,9 @@ local function assert_dispatched(expected)
   for i, e in ipairs(expected) do
     local d = dispatched[i]
     assert(d.name == e[1], ("dispatch %d: expected %s, got %s"):format(i, e[1], d.name))
-    assert(d.args.window == e[2], ("dispatch %d: wrong window"):format(i))
+    if e[2] then
+      assert(d.args.window == e[2], ("dispatch %d: wrong window"):format(i))
+    end
     if e[3] then
       assert(d.args.workspace == e[3],
         ("dispatch %d: expected workspace %s, got %s"):format(i, e[3], tostring(d.args.workspace)))
@@ -98,34 +102,36 @@ three_up.action()
 assert(#dispatched == 0, "3-up with nothing parked must do nothing")
 print("closed windows are dropped; nothing parked is a no-op: ok")
 
--- 3. four down parks the current workspace, even while other windows are parked
-local w3 = win(3, "2", 2)
-local parked = win(9, "special:minimized", 99)
-w1.workspace = { id = 1, name = "1" }
-windows = { w1, w3, parked }
+-- 3. four down closes the active window (the swipe form of SUPER + Q)
+windows = { w1, w2 }
 active_win = w1
 dispatched = {}
 four_down.action()
-assert_dispatched({ { "move", w1, "special:minimized" } })
-print("4-down parks the current workspace: ok")
+assert_dispatched({ { "close" } })
+print("4-down closes the active window: ok")
 
--- 4. and it must never restore — the old toggle would have here
+-- 4. with no active window there is nothing to close
+active_win = nil
 dispatched = {}
 four_down.action()
-assert(#dispatched == 0, "4-down must never restore")
-print("4-down never restores: ok")
+assert(#dispatched == 0, "4-down with no active window must do nothing")
+print("4-down with no active window: ok")
 
--- 5. four up shows everything parked (move only) and clears the recall order
+-- 5. four up maximizes, one way: mode "maximized" and action "set", never a
+-- toggle — the way back is a keybind, not this gesture
+active_win = w1
 dispatched = {}
 four_up.action()
-assert_dispatched({ { "move", w1, "e+0" }, { "move", parked, "e+0" } })
-dispatched = {}
-three_up.action()
-assert(#dispatched == 0, "show-all clears the recall order")
-print("4-up shows everything parked and clears the order: ok")
+assert(#dispatched == 1, ("expected 1 dispatch, got %d"):format(#dispatched))
+local fs = dispatched[1]
+assert(fs.name == "fullscreen", "4-up must dispatch fullscreen, got " .. fs.name)
+assert(fs.args.mode == "maximized", "4-up must maximize, not fullscreen")
+assert(fs.args.action == "set", "4-up must be one way, not a toggle")
+print("4-up maximizes the active window, one way: ok")
 
--- 6. four up with nothing parked is a no-op
+-- 6. and with no active window it is a no-op too
+active_win = nil
 dispatched = {}
 four_up.action()
-assert(#dispatched == 0, "4-up with nothing parked must do nothing")
-print("4-up with nothing parked: ok")
+assert(#dispatched == 0, "4-up with no active window must do nothing")
+print("4-up with no active window: ok")

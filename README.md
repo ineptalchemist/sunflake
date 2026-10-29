@@ -313,7 +313,8 @@ sandboxed builds):
   config is the `home/hypr/` tree — Caelestia's modules, GPL-3.0-only, with this
   repo's deviations marked — and each switch reloads Hyprland itself. Window
   borders, blur, shadow and rounding follow the shell's colour scheme; touchpad
-  scrolling is smoothed; three- and four-finger swipes park and recall windows;
+  scrolling is smoothed; three-finger swipes park and recall windows, four-finger
+  down closes and four-finger up maximizes the active one;
   and `qtengine` themes Qt apps from the next login (its environment lands in
   `environment.d`).
 - **The wallpaper set is in the repository** (2026-10-22): four
