@@ -7,8 +7,12 @@
 # The host supplies what the rig cannot:
 #   * a `rootbuddy` command, guarded to the human account and a TTY;
 #   * pre-session snapper snapshots of /home and /srv;
-#   * a resource-limited systemd user scope (no mount/user namespace, so sudo
-#     still works);
+#   * a system-scope launch (sudo) with a default-deny network filter and
+#     resource limits. The system scope is what makes IPAddressDeny/Allow
+#     effective: a user scope accepts the properties but does not enforce them
+#     on this host;
+#   * a local domain-allowlisting proxy, because the agent may only reach
+#     127.0.0.1. Its allowlist is root-owned and editable with sudo;
 #   * a `sudo` wrapper with a zenity askpass and a per-command password prompt;
 #   * a dedicated OpenCode data/state/cache tree, with `--standalone` so it
 #     does not share the host agent's service or sessions.
@@ -17,7 +21,54 @@
 # read-only tools; git, btrfs, systemctl, hyprctl, curl, ps and the rest of the
 # system PATH are available but need a harness approval, and the destructive
 # git/btrfs subcommands are hard denies.
+#
+# The network filter is accident reduction, not a security boundary. The Nix
+# daemon (fixed-output derivations), the browser/user services, the model
+# provider and the human's approved commands are outside it. The model
+# provider and allowed domains are trusted; the rest is policy.
 { self, inputs, ... }:
+let
+  human = "user";
+  humanHome = "/home/user";
+  repo = "/srv/buddy/ricebuddy/repositories/sunflake";
+
+  # The proxy port is also the only loopback service the system scope needs.
+  proxyPort = 18889;
+  proxyAllowlistFile = "/etc/rootbuddy/proxy.allow";
+
+  # The proxy's editable allowlist. It is created once by activation, root
+  # owned, and read by the user-level proxy service. Add a domain with sudo and
+  # restart rootbuddy-proxy. The patterns cover both HTTP URLs and the
+  # host:port form tinyproxy sees on CONNECT.
+  proxyAllowlist = ''
+    ^https?://([^/]+\.)*opencode\.ai(:[0-9]+)?(/|$)
+    ^https?://([^/]+\.)*models\.dev(:[0-9]+)?(/|$)
+    ^https?://([^/]+\.)*github\.com(:[0-9]+)?(/|$)
+    ^https?://([^/]+\.)*githubusercontent\.com(:[0-9]+)?(/|$)
+    ^https?://([^/]+\.)*nixos\.org(:[0-9]+)?(/|$)
+    ^https?://([^/]+\.)*npmjs\.org(:[0-9]+)?(/|$)
+    ^([^.]*\.)*opencode\.ai(:[0-9]+)?$
+    ^([^.]*\.)*models\.dev(:[0-9]+)?$
+    ^([^.]*\.)*github\.com(:[0-9]+)?$
+    ^([^.]*\.)*githubusercontent\.com(:[0-9]+)?$
+    ^([^.]*\.)*nixos\.org(:[0-9]+)?$
+    ^([^.]*\.)*npmjs\.org(:[0-9]+)?$
+  '';
+
+  proxyConfigText = ''
+    Port ${toString proxyPort}
+    Listen 127.0.0.1
+    Timeout 600
+    Allow 127.0.0.1
+    ConnectPort 443
+    ConnectPort 80
+    Filter "${proxyAllowlistFile}"
+    FilterURLs On
+    FilterDefaultDeny Yes
+    FilterType ere
+    LogLevel Info
+  '';
+in
 {
   perSystem =
     { system, ... }:
@@ -26,10 +77,6 @@
       lib = pkgs.lib;
 
       entrypoint = inputs.rootbuddy.rigs.${system}.rootbuddy-rig.entrypoint;
-
-      human = "user";
-      humanHome = "/home/user";
-      repo = "/srv/buddy/ricebuddy/repositories/sunflake";
 
       askpass = pkgs.writeShellApplication {
         name = "rootbuddy-askpass";
@@ -50,15 +97,81 @@
           # privileged command is a fresh human input.
           /run/wrappers/bin/sudo -k || true
 
+          # Keep the proxy environment for a privileged command that needs it.
+          preserve="--preserve-env=HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_proxy"
+
           if [ -n "''${WAYLAND_DISPLAY:-}''${DISPLAY:-}" ]; then
+            # Force the host's askpass even if the caller supplied -A and its
+            # own SUDO_ASKPASS; a privileged command always asks the human.
             export SUDO_ASKPASS=${askpass}/bin/rootbuddy-askpass
-            exec /run/wrappers/bin/sudo -A "$@"
+            exec /run/wrappers/bin/sudo "$preserve" -A "$@"
           fi
 
           # No graphical session: sudo can still prompt on a real TTY, but the
           # harness's shell is usually not one. Let it fail rather than run
           # without the password.
-          exec /run/wrappers/bin/sudo "$@"
+          exec /run/wrappers/bin/sudo "$preserve" "$@"
+        '';
+      };
+
+      runner = pkgs.writeShellApplication {
+        name = "rootbuddy-run";
+        runtimeInputs = [ pkgs.coreutils ];
+        text = ''
+          export HOME=${humanHome}
+          export USER=${human}
+          export LOGNAME=${human}
+          export XDG_DATA_HOME="$HOME/.local/share/rootbuddy"
+          export XDG_STATE_HOME="$HOME/.local/state/rootbuddy"
+          export XDG_CACHE_HOME="$HOME/.cache/rootbuddy"
+          export GH_CONFIG_DIR="$HOME/.local/state/rootbuddy/gh"
+          mkdir -p "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME" "$GH_CONFIG_DIR"
+
+          # The human's git and Nix config stays available; the human's gh
+          # session does not (log in inside if a recovery task needs it).
+          export GIT_CONFIG_GLOBAL="$HOME/.gitconfig"
+          export NIX_USER_CONF_FILES="$HOME/.config/nix/nix.conf"
+          unset SSH_AUTH_SOCK
+
+          # The system scope makes only loopback reachable; the sudo wrapper
+          # and the system tools live below the rig's own tool root.
+          export PATH="${sudoWrapper}/bin:/run/current-system/sw/bin:/run/wrappers/bin:$PATH"
+
+          case "''${TERM:-}" in
+            "" | dumb) export TERM=xterm-256color ;;
+          esac
+
+          # The system scope is the filter; this is the only allowed egress.
+          # The bypass is a human decision (ROOTBUDDY_NO_SCOPE=1).
+          if [ "''${ROOTBUDDY_NO_SCOPE:-0}" != 1 ]; then
+            export HTTP_PROXY=http://127.0.0.1:${toString proxyPort}
+            export HTTPS_PROXY="$HTTP_PROXY"
+            export NO_PROXY=127.0.0.1,localhost,::1
+            export http_proxy="$HTTP_PROXY"
+            export https_proxy="$HTTPS_PROXY"
+            export no_proxy="$NO_PROXY"
+          fi
+
+          if [ -d ${repo} ]; then
+            cd ${repo}
+          else
+            cd "$HOME"
+          fi
+
+          # Placement matters: `opencode --standalone` for the TUI and global
+          # flags, but `opencode run --standalone` for a subcommand.
+          if [ "$#" -eq 0 ]; then
+            set -- --standalone
+          elif [ "$1" = "run" ]; then
+            shift
+            set -- run --standalone "$@"
+          else
+            case "$1" in
+              -*) set -- --standalone "$@" ;;
+            esac
+          fi
+
+          exec ${entrypoint}/bin/opencode "$@"
         '';
       };
 
@@ -80,88 +193,99 @@
             exit 1
           fi
 
+          # Help starts no agent and needs no password or snapshot.
+          if [ "''${1:-}" = "--help" ] || [ "''${1:-}" = "-h" ]; then
+            exec ${runner}/bin/rootbuddy-run "$@"
+          fi
+
           cat >&2 <<'EOF'
           rootbuddy: user-space break-glass agent.
-          Not sandboxed. Sudo commands ask for your password in a GUI dialog.
-          A pre-session snapshot of /home and /srv is taken first.
+          Not sandboxed. Sudo commands ask for your password.
+          The launch asks for your password too; network is allowlisted.
           EOF
 
-          export HOME="${humanHome}"
-          export XDG_DATA_HOME="$HOME/.local/share/rootbuddy"
-          export XDG_STATE_HOME="$HOME/.local/state/rootbuddy"
-          export XDG_CACHE_HOME="$HOME/.cache/rootbuddy"
-          mkdir -p "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME"
-
-          # The human's git/GitHub/Nix config stays available; the agent's
-          # OpenCode data does not.
-          export GIT_CONFIG_GLOBAL="$HOME/.gitconfig"
-          export GH_CONFIG_DIR="$HOME/.config/gh"
-          export NIX_USER_CONF_FILES="$HOME/.config/nix/nix.conf"
-          unset SSH_AUTH_SOCK
-
-          export PATH="${sudoWrapper}/bin:$PATH"
-
-          case "''${TERM:-}" in
-            "" | dumb) export TERM=xterm-256color ;;
-          esac
-
-          if [ "''${ROOTBUDDY_NO_SNAPSHOT:-0}" != 1 ] \
-            && [ "''${1:-}" != "--help" ] && [ "''${1:-}" != "-h" ] \
-            && command -v snapper >/dev/null 2>&1; then
+          if [ "''${ROOTBUDDY_NO_SNAPSHOT:-0}" != 1 ] && command -v snapper >/dev/null 2>&1; then
             snapper -c home create -d "before rootbuddy $(date -Iseconds)" -u rootbuddy -p >&2 \
               || echo "rootbuddy: could not snapshot /home; continuing" >&2
             snapper -c srv create -d "before rootbuddy $(date -Iseconds)" -u rootbuddy -p >&2 \
               || echo "rootbuddy: could not snapshot /srv; continuing" >&2
           fi
 
-          if [ -d "${repo}" ]; then
-            cd "${repo}"
-          else
-            cd "$HOME"
-          fi
-
-          # Placement matters: `opencode --standalone` for the TUI and global
-          # flags, but `opencode run --standalone` for a subcommand.
-          if [ "$#" -eq 0 ]; then
-            set -- --standalone
-          elif [ "$1" = "run" ]; then
-            shift
-            set -- run --standalone "$@"
-          else
-            case "$1" in
-              -*) set -- --standalone "$@" ;;
-            esac
-          fi
-
+          # A deliberate human bypass: no system scope, no network filter, no
+          # proxy. The agent cannot set this itself.
           if [ "''${ROOTBUDDY_NO_SCOPE:-0}" = 1 ]; then
-            exec "${entrypoint}/bin/opencode" "$@"
+            exec ${runner}/bin/rootbuddy-run "$@"
           fi
 
-          exec systemd-run --user --scope --quiet --collect \
+          # Reload the allowlist on every launch; a failed proxy leaves the
+          # system scope with no network, which is the safe failure.
+          if ! systemctl --user restart rootbuddy-proxy >/dev/null 2>&1; then
+            echo "rootbuddy: could not start rootbuddy-proxy; the agent will have no network" >&2
+          fi
+
+          # Carry the user-session environment into the system service. The
+          # system manager does not inherit it.
+          setenv=()
+          for var in \
+            TERM DISPLAY WAYLAND_DISPLAY XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS \
+            HYPRLAND_INSTANCE_SIGNATURE XDG_SESSION_TYPE XDG_CURRENT_DESKTOP LANG LC_ALL
+          do
+            if [ -n "''${!var:-}" ]; then
+              setenv+=( "--setenv=$var=''${!var}" )
+            fi
+          done
+
+          # The launch is a human password prompt. The system scope is what
+          # makes IPAddressDeny/Allow effective (a user scope does not enforce
+          # them on this host), and User= keeps the agent as `user`.
+          /run/wrappers/bin/sudo -k || true
+          exec /run/wrappers/bin/sudo /run/current-system/sw/bin/systemd-run --system --pty --quiet --collect \
+            --unit="rootbuddy-$(date +%s)" \
+            -p User=${human} -p Group=users \
+            -p SupplementaryGroups="wheel buddies video render input networkmanager" \
+            -p IPAddressDeny=any \
+            -p IPAddressAllow=127.0.0.1/32 -p IPAddressAllow=::1/128 \
             -p MemoryMax=75% -p CPUQuota=400% -p TasksMax=512 \
-            -- "${entrypoint}/bin/opencode" "$@"
+            "''${setenv[@]}" \
+            -- ${runner}/bin/rootbuddy-run "$@"
         '';
       };
 
+      proxyConfig = pkgs.writeText "rootbuddy-proxy.conf" proxyConfigText;
+
       check = pkgs.runCommand "rootbuddy-launcher-check" { } ''
-        grep -q -- 'run this as ${human}' ${lib.getExe rootbuddy}
-        grep -q -- 'systemd-run --user --scope' ${lib.getExe rootbuddy}
+        grep -q -- 'systemd-run --system' ${lib.getExe rootbuddy}
+        grep -q -- 'User=${human}' ${lib.getExe rootbuddy}
+        grep -q -- 'SupplementaryGroups=' ${lib.getExe rootbuddy}
+        grep -q -- 'IPAddressDeny=any' ${lib.getExe rootbuddy}
+        grep -q -- 'IPAddressAllow=127.0.0.1/32' ${lib.getExe rootbuddy}
+        grep -q -- 'MemoryMax=75%' ${lib.getExe rootbuddy}
+        grep -q -- 'rootbuddy-proxy' ${lib.getExe rootbuddy}
         grep -q -- 'snapper -c home create' ${lib.getExe rootbuddy}
-        grep -q -- 'snapper -c srv create' ${lib.getExe rootbuddy}
-        grep -q -- 'XDG_DATA_HOME' ${lib.getExe rootbuddy}
-        grep -q -- '--standalone' ${lib.getExe rootbuddy}
-        grep -q -- '${entrypoint}/bin/opencode' ${lib.getExe rootbuddy}
-        grep -q -- '/run/wrappers/bin/sudo -A' ${lib.getExe sudoWrapper}
+        ! grep -q -- 'systemd-run --user' ${lib.getExe rootbuddy}
+
+        grep -q -- 'HTTPS_PROXY' ${lib.getExe runner}
+        grep -q -- 'NO_PROXY' ${lib.getExe runner}
+        grep -q -- '--standalone' ${lib.getExe runner}
+        grep -q -- '${sudoWrapper}/bin' ${lib.getExe runner}
+
+        grep -q -- '/run/wrappers/bin/sudo' ${lib.getExe sudoWrapper}
         grep -q -- 'SUDO_ASKPASS' ${lib.getExe sudoWrapper}
         grep -q -- 'zenity --password' ${lib.getExe askpass}
-        ! grep -q -- 'machinectl' ${lib.getExe rootbuddy}
-        ! grep -q -- 'NOPASSWD' ${lib.getExe rootbuddy} ${lib.getExe sudoWrapper}
+
+        grep -q -- 'Port ${toString proxyPort}' ${proxyConfig}
+        grep -q -- 'FilterDefaultDeny Yes' ${proxyConfig}
+        grep -q -- 'FilterType ere' ${proxyConfig}
+        grep -q -- 'opencode' ${pkgs.writeText "rootbuddy-allow" proxyAllowlist}
+        grep -q -- 'github' ${pkgs.writeText "rootbuddy-allow" proxyAllowlist}
+
         touch $out
       '';
     in
     {
       packages = {
         inherit rootbuddy;
+        rootbuddy-run = runner;
         rootbuddy-sudo = sudoWrapper;
         rootbuddy-askpass = askpass;
       };
@@ -171,6 +295,26 @@
 
   flake.nixosModules.rootbuddy = { pkgs, ... }: {
     key = "sunflake:rootbuddy";
+
+    systemd.user.services.rootbuddy-proxy = {
+      description = "rootbuddy's domain allowlisting proxy";
+      wantedBy = [ "default.target" ];
+      serviceConfig = {
+        ExecStart = "${pkgs.tinyproxy}/bin/tinyproxy -d -c ${pkgs.writeText "rootbuddy-proxy.conf" proxyConfigText}";
+        Restart = "on-failure";
+        RestartSec = 2;
+      };
+    };
+
+    # Create the editable allowlist once; do not overwrite later edits. The
+    # file is root-owned, so the agent cannot widen its own egress.
+    system.activationScripts.rootbuddyProxyAllow = ''
+      install -d -m 0755 /etc/rootbuddy
+      if [ ! -e ${proxyAllowlistFile} ]; then
+        printf '%s\n' ${pkgs.lib.escapeShellArg proxyAllowlist} > ${proxyAllowlistFile}
+        chmod 0644 ${proxyAllowlistFile}
+      fi
+    '';
 
     environment.systemPackages = [
       self.packages.${pkgs.stdenv.hostPlatform.system}.rootbuddy

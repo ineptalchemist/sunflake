@@ -142,8 +142,13 @@ agent versus agent.
 the recovery tasks the sandboxed buddies cannot reach (the user systemd
 manager, the compositor, `~/.config`, app data). It is not an isolation
 boundary. Its root path is a human-approved `sudo` password prompt; its file
-recovery is the pre-session `/home` and `/srv` snapper snapshots. The rest is
-the SKILL policy.
+recovery is the pre-session `/home` and `/srv` snapper snapshots. The launch is
+also a password prompt into a resource-limited system scope with a
+default-deny network filter: only a user-level domain-allowlisting proxy on
+loopback is reachable, and the allowlist is root-owned at
+`/etc/rootbuddy/proxy.allow`. This is accident reduction, not a boundary: the
+Nix daemon, the browser/user services, the model provider and allowed domains
+are outside it. The rest is the SKILL policy.
 
 ## Install
 

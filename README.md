@@ -282,12 +282,18 @@ sandboxed builds):
 - **rootbuddy is the user-space break-glass agent on `portable`**: it runs as
   `user`, outside the sandbox, for the user-session work the sandboxed buddies
   cannot reach — GUI and compositor, user systemd, `~/.config`, browser/app
-  data. It takes `/home` and `/srv` snapper snapshots before launch, runs in a
-  resource-limited systemd user scope, pre-allows only read-only tools, and
-  asks for your sudo password in a zenity dialog for every privileged command.
-  Its OpenCode state is under `~/.local/{share,state,cache}/rootbuddy`, so it
-  does not share the host agent's service or sessions. It is not an isolation
-  boundary: the SKILL policy and the snapshots are the limits.
+  data. It takes `/home` and `/srv` snapper snapshots before launch, then asks
+  for your password at launch and enters a resource-limited **system scope**
+  with a default-deny network filter; only a user-level, domain-allowlisting
+  proxy on loopback is reachable. The proxy allowlist is root-owned at
+  `/etc/rootbuddy/proxy.allow`; add a domain with sudo and restart the proxy.
+  The rig pre-allows only read-only tools, and every privileged command asks
+  for your password in a zenity dialog. Its OpenCode state is under
+  `~/.local/{share,state,cache}/rootbuddy`, so it does not share the host
+  agent's service or sessions. It is not an isolation boundary: the SKILL
+  policy, the snapshots, and the password prompts are the limits. The Nix
+  daemon, the browser/user services, the model provider and allowed domains
+  are outside the network filter.
 - **Zen Browser is on `tower` and `portable`** (`home/browser.nix`), with a pinned
   uBlock Origin, Dark Reader, Vimium and Proton Pass, Betterfox and a Catppuccin
   Mocha theme, DuckDuckGo by default plus `@np`/`@no`/`@nw`/`@ng` aliases, and

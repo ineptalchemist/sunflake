@@ -249,8 +249,10 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
   `self.nixosModules.sops` in that host and set `sops.defaultSopsFile`. Do not
   reuse `portable`'s key.
 - Migrate and curate the notes, seed the buddy clones. `rootbuddy` is wired as
-  the user-space command on `portable`; its first launch snapshots `/home` and
-  `/srv` and logs in to OpenCode inside `~/.local/share/rootbuddy`.
+  the user-space command on `portable`; its first launch asks for the launch
+  password, snapshots `/home` and `/srv`, and starts behind the allowlisting
+  proxy. Log in to OpenCode inside `~/.local/share/rootbuddy`; blocked domains
+  are in `/etc/rootbuddy/proxy.allow` (edit with sudo).
 
 ## Traps
 
