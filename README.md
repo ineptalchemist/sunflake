@@ -339,8 +339,9 @@ sandboxed builds):
   (2026-10-19; builds only, not yet run): `modules/features/flatpak` enables
   `services.flatpak` system-wide and imports `nix-flatpak` (pinned at v0.8.0)
   for the app list, the Flathub remote and the global overrides. The list holds
-  the three Proton apps plus Bazaar — an app earns a place when nixpkgs has no
-  package for it, carries it badly, or when it must track upstream releases;
+  the Proton apps, Bazaar, Flatseal, Signal, Element, Obsidian and TIDAL Hi-Fi
+  — an app earns a place when nixpkgs has no package for it, carries it badly,
+  or when it must track upstream releases;
   anything else stays a Nix package or a flake input. A weekly systemd timer
   updates the whole installation,
   including apps installed by hand; `uninstallUnmanaged` stays false so those
@@ -349,7 +350,7 @@ sandboxed builds):
   native manager — installed apps, versions and rollbacks, pins, user data and
   leftovers, remotes — while Bazaar is the Flathub-first storefront, declared
   as a Flatpak so it tracks upstream (the native pin was 0.7.15; Flathub is
-  current). The declared Proton apps and Bazaar stay the tree's floor: a GUI
+  current). The declared apps stay the tree's floor: a GUI
   uninstall is reconciled at the next activation, and the weekly timer owns
   updates. Bazaar's exported desktop entry still owns the `appstream:` and
   `flatpak+https:` schemes; Warehouse owns local `.flatpakref` files.
@@ -401,6 +402,14 @@ sandboxed builds):
   `intel-media-driver` on `portable` for VA-API. The scheduled restic target is
   deliberately still open: [`docs/backup.md`](docs/backup.md) records the
   options and the restore test.
+- **The P1 daily apps are on `tower` and `portable`** (2026-10-30): Signal,
+  Element, Obsidian and TIDAL Hi-Fi as Flatpaks, with Mission Center native.
+  Signal and Element have X11 exceptions because their Electron wrappers need
+  them; Obsidian and TIDAL stay Wayland-first with a fallback. Obsidian's
+  Flathub manifest grants the whole home directory, so Flatseal is the place to
+  narrow it. Office is native **LibreOffice**, not a Flatpak, with Writer, Calc
+  and Impress handlers wired explicitly; the lighter alternatives remain a
+  catalog decision.
 - **The btrfs storage layout, the shared buddy workspace and the installer ISO
   are in the tree** (2026-10-23; the layout was applied to `portable` on
   2026-10-26): disko owns `portable`'s disk (`@`/`@nix`/`@home`/`@agents`, plus
@@ -467,8 +476,8 @@ Chosen rather than blocked:
   Only the cursor theme crosses the
   sandbox boundary — the shell's GTK/Qt colours do not. The global override is
   Wayland-only; an app without Wayland support needs a per-app
-  `Context.sockets = [ "x11" ]` override, and Pass already has one because its
-  clipboard library asks for X11 even under Wayland.
+  `Context.sockets = [ "x11" ]` override. Pass, Signal and Element already have
+  one: Pass for arboard, and the two Electron apps for their wrappers.
 - **No `patch`, `make`, `rsync` or `nixos-rebuild` inside the sandbox** — the
   toolbelt in `riglets/sandbox.nix` is deliberately short, and the sandbox cannot
   activate a system anyway: its check loop is `nix build` / `nix flake check`.

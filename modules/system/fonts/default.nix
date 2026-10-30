@@ -11,6 +11,12 @@
 
     fonts.packages = with pkgs; [
       dejavu_fonts # the safe sans/serif/mono default for the web
+      # Document fidelity for LibreOffice and incoming Office files:
+      # Liberation is metric-compatible with Arial/Times/Courier; Carlito and
+      # Caladea do the same for Calibri and Cambria.
+      liberation_ttf
+      carlito
+      caladea
       noto-fonts-color-emoji # emoji, including the colour ones
       # CJK. The old `noto-fonts-cjk` package was split into these two; without
       # them, CJK text in the browser, a PDF or a chat client is tofu.

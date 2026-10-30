@@ -80,11 +80,13 @@
     file-roller # archives; the backend for Thunar's archive plugin
     gnome-disk-utility # disks: format, image write, SMART, benchmarks (udisks2/polkit)
     warehouse # Flatpak manager: installed apps, versions, data, remotes
+    mission-center # GUI system monitor; btop remains the CLI view
     # Backups. pika-backup is the GUI for borg repositories, usually an
     # external disk; restic is the scriptable CLI in modules/system/cli. A
     # scheduled restic timer needs a destination and a password in sops, so
     # that is deliberately not guessed here — docs/backup.md has the options.
     pika-backup
+    libreoffice # native, so the GTK theme applies; PDFs stay with Zathura
     zathura # PDFs
     wf-recorder # manual fallback; `caelestia record` is the primary recorder
     xdg-utils # xdg-open/xdg-mime for the shell; the CLI carries its own copy
@@ -131,6 +133,25 @@
       "text/markdown" = "dev.zed.Zed.desktop";
       "text/x-nix" = "dev.zed.Zed.desktop";
       "text/x-lua" = "dev.zed.Zed.desktop";
+
+      # LibreOffice, native from home.packages below. These are the generic
+      # desktop ids the nixpkgs package exports; writer/calc/impress are named
+      # explicitly rather than putting LibreOffice in
+      # `defaultApplicationPackages`, because Writer also advertises
+      # `text/plain` (Zed owns that) and Draw advertises PDF (Zathura owns it).
+      "application/msword" = "writer.desktop";
+      "application/rtf" = "writer.desktop";
+      "application/vnd.oasis.opendocument.text" = "writer.desktop";
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document" = "writer.desktop";
+
+      "application/vnd.ms-excel" = "calc.desktop";
+      "text/csv" = "calc.desktop";
+      "application/vnd.oasis.opendocument.spreadsheet" = "calc.desktop";
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" = "calc.desktop";
+
+      "application/vnd.ms-powerpoint" = "impress.desktop";
+      "application/vnd.oasis.opendocument.presentation" = "impress.desktop";
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation" = "impress.desktop";
 
       # Bazaar is a Flatpak now (modules/features/flatpak), but its exported
       # desktop entry still owns these schemes. Local `.flatpakref` files stay
