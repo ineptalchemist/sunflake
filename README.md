@@ -315,7 +315,8 @@ sandboxed builds):
   borders, blur, shadow and rounding follow the shell's colour scheme; touchpad
   scrolling is smoothed; three-finger swipes park and recall windows, a double
   three-finger tap closes the active one (a single tap is still a middle click),
-  and a three-finger pinch fullscreens it or brings it back;
+  a four-finger swipe down fullscreens it and up brings it back, and pinch does
+  nothing;
   and `qtengine` themes Qt apps from the next login (its environment lands in
   `environment.d`).
 - **The wallpaper set is in the repository** (2026-10-22): four

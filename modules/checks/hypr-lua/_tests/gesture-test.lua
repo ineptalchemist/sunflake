@@ -52,11 +52,11 @@ end
 
 local three_down = assert(find(3, "down"), "no 3-finger down gesture")
 local three_up = assert(find(3, "up"), "no 3-finger up gesture")
-assert(not find(4, "down"), "the four-finger down gesture must stay removed")
-assert(not find(4, "up"), "the four-finger up gesture must stay removed")
-local spread = assert(find(3, "pinchin"), "no 3-finger spread (pinchin) gesture")
-local squeeze = assert(find(3, "pinchout"), "no 3-finger squeeze (pinchout) gesture")
-assert(not find(4, "pinchin") and not find(4, "pinchout"), "the pinch pair must not stay on four fingers")
+local four_down = assert(find(4, "down"), "no 4-finger down gesture")
+local four_up = assert(find(4, "up"), "no 4-finger up gesture")
+for _, g in ipairs(gestures) do
+  assert(not g.direction:find("pinch"), "pinch must do nothing; found a " .. g.direction .. " gesture")
+end
 
 local function assert_dispatched(expected)
   assert(#dispatched == #expected, ("expected %d dispatches, got %d"):format(#expected, #dispatched))
@@ -105,42 +105,42 @@ three_up.action()
 assert(#dispatched == 0, "3-up with nothing parked must do nothing")
 print("closed windows are dropped; nothing parked is a no-op: ok")
 
--- 3. a spread is `pinchin` (the parser's "zoomin" alias), and fullscreens one
--- way: mode "fullscreen", action "set", never a toggle
+-- 3. four down fullscreens the active window, one way: mode "fullscreen",
+-- action "set", never a toggle
 active_win = w1
 dispatched = {}
-spread.action()
+four_down.action()
 assert(#dispatched == 1, ("expected 1 dispatch, got %d"):format(#dispatched))
 local fs = dispatched[1]
-assert(fs.name == "fullscreen", "a spread must dispatch fullscreen, got " .. fs.name)
-assert(fs.args.mode == "fullscreen", "a spread must be fullscreen, not maximize")
-assert(fs.args.action == "set", "a spread must be one way, not a toggle")
-print("spread fullscreens the active window, one way: ok")
+assert(fs.name == "fullscreen", "4-down must dispatch fullscreen, got " .. fs.name)
+assert(fs.args.mode == "fullscreen", "4-down must be fullscreen, not maximize")
+assert(fs.args.action == "set", "4-down must be one way, not a toggle")
+print("4-down fullscreens the active window, one way: ok")
 
 -- 4. with no active window it is a no-op
 active_win = nil
 dispatched = {}
-spread.action()
-assert(#dispatched == 0, "a spread with no active window must do nothing")
-print("spread with no active window: ok")
+four_down.action()
+assert(#dispatched == 0, "4-down with no active window must do nothing")
+print("4-down with no active window: ok")
 
--- 5. a squeeze is `pinchout`, and comes back out of fullscreen — unset on
--- the "fullscreen" mode, never a toggle of some other state
+-- 5. four up comes back out of fullscreen — unset on the "fullscreen" mode,
+-- never a toggle of some other state
 w1.workspace = { id = 1, name = "1" }
 windows = { w1 }
 active_win = w1
 dispatched = {}
-squeeze.action()
+four_up.action()
 assert(#dispatched == 1, ("expected 1 dispatch, got %d"):format(#dispatched))
 local out = dispatched[1]
-assert(out.name == "fullscreen", "a squeeze must dispatch fullscreen, got " .. out.name)
-assert(out.args.mode == "fullscreen", "a squeeze must target the fullscreen mode")
-assert(out.args.action == "unset", "a squeeze must unset, not toggle")
-print("squeeze leaves fullscreen, one way: ok")
+assert(out.name == "fullscreen", "4-up must dispatch fullscreen, got " .. out.name)
+assert(out.args.mode == "fullscreen", "4-up must target the fullscreen mode")
+assert(out.args.action == "unset", "4-up must unset, not toggle")
+print("4-up leaves fullscreen, one way: ok")
 
 -- 6. with no active window it is a no-op
 active_win = nil
 dispatched = {}
-squeeze.action()
-assert(#dispatched == 0, "a squeeze with no active window must do nothing")
-print("squeeze with no active window: ok")
+four_up.action()
+assert(#dispatched == 0, "4-up with no active window must do nothing")
+print("4-up with no active window: ok")
