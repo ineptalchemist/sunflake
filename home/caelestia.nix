@@ -173,6 +173,30 @@
         explorer = [ "thunar" ];
       };
 
+      # Idle policy. Caelestia's default ends with `suspendThenHibernate`;
+      # its SessionManager already falls back to `suspend` when hibernation is
+      # unavailable, but this tree has no swap and sets AllowHibernation = "no",
+      # so name the action directly instead of taking the fallback path.
+      general.idle = {
+        lockBeforeSleep = true;
+        inhibitWhenAudio = true;
+        timeouts = [
+          {
+            timeout = 180;
+            idleAction = "lock";
+          }
+          {
+            timeout = 300;
+            idleAction = "dpms off";
+            returnAction = "dpms on";
+          }
+          {
+            timeout = 600;
+            idleAction = "suspend";
+          }
+        ];
+      };
+
       # A Nix list REPLACES the shell's default list rather than merging into
       # it: the loader deletes every element and rebuilds from the array, and
       # elements parsed from JSON carry no fallback. So this has to name all

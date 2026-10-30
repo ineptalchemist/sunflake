@@ -212,6 +212,19 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
 
 ## 5. Post-install
 
+- **Firmware and disk health.** `sudo fwupdmgr get-devices` lists what LVFS
+  can update; `sudo fwupdmgr refresh` and then `sudo fwupdmgr update` apply a
+  release when you have read its notes. `sudo smartctl -a /dev/nvme0n1` and
+  `sudo nvme smart-log /dev/nvme0n1` cover the disk.
+- **VA-API on `portable`.** `LIBVA_DRIVER_NAME=iHD vainfo` should name the iHD
+  driver and list the decode profiles. If it does not, the iGPU is older than
+  Broadwell and wants `intel-vaapi-driver` instead.
+- **Flatpak updates.** `systemctl --user list-timers flatpak-autoupdate` should
+  show the user timer; the system timer is
+  `systemctl list-timers flatpak-autoupdate`.
+- **Backups.** Start with `pika-backup` on an external disk, or follow
+  [`backup.md`](backup.md) to wire a scheduled `restic` target. A backup that
+  has never been restored from is not yet a backup.
 - **LUKS header backups** to an external medium (not the same disk):
   `cryptsetup luksHeaderBackup /dev/nvme0n1p2 --header-backup-file cryptroot.img`
   and the same for `/dev/nvme0n1p3` (`vault.img`). The passphrase is still the

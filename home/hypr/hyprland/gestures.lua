@@ -18,12 +18,16 @@ hl.gesture({ fingers = vars.workspaceSwipeFingers, direction = "horizontal", act
 
 -- sunflake delta: upstream toggles the special workspace on a three-finger
 -- down swipe, shows it on a three-finger up swipe, and suspends on a
--- four-finger down swipe. Here the four vertical swipes park windows instead:
+-- four-finger down swipe. Here the vertical swipes do something else:
 --
---   * three down: the active window;
+--   * three down: park the active window;
 --   * three up:   the most recently parked window back — to the top, focused;
---   * four down:  everything on the current workspace;
---   * four up:    everything parked, back.
+--   * four up:    fullscreen it;
+--   * four down:  come back out of fullscreen.
+--
+-- Pinch is deliberately unbound: it does nothing here. Upstream's pinch
+-- gestures are gone with the rest of its vertical pair, and nothing replaces
+-- them — the fullscreen pair lives on the four-finger vertical swipes below.
 --
 -- Hyprland 0.55 has no minimize dispatcher (checked against its Lua stubs and
 -- the live API), so "park" means a dedicated special workspace: out of the
@@ -33,9 +37,9 @@ local minimize_ws = "special:minimized"
 
 -- Parking order, most recent last. Ids, not window objects: a reload re-runs
 -- this config and clears the table, and an id that no longer resolves (the
--- window closed) is simply skipped. The four-finger gestures do not depend on
--- this table — they scan the workspace — so nothing becomes unreachable when
--- it is reset.
+-- window closed) is simply skipped. Nothing is stranded when it resets: the
+-- three-finger up swipe falls back to scanning what is still parked, so a
+-- reload at worst costs the recall order, never the windows.
 local parked_order = {}
 
 local function windows()
@@ -107,38 +111,32 @@ hl.gesture({
     end,
 })
 
--- Four fingers down: park everything on the current workspace.
-hl.gesture({
-    fingers   = vars.gestureFingersMore,
-    direction = "down",
-    action    = function()
-        local active = hl.get_active_workspace()
-        if not active then return end
-
-        for _, win in ipairs(windows()) do
-            if win.workspace and win.workspace.id == active.id then
-                park(win)
-            end
-        end
-    end,
-})
-
--- Four fingers up: bring everything parked back. Move only — showing the
--- desktop back should not steal focus.
+-- Four fingers up: fullscreen the active window. `mode = "fullscreen"` is
+-- the real thing, gaps and the shell's band gone; `set`, not `toggle`, so the
+-- way out is `SUPER + F` or the down swipe below. The vertical pair shares the
+-- four count with the horizontal move at the bottom of this file; that is
+-- safe, because Hyprland shadows a gesture only against another on the same
+-- count *and* axis.
 hl.gesture({
     fingers   = vars.gestureFingersMore,
     direction = "up",
     action    = function()
-        local restored = false
-        for _, win in ipairs(windows()) do
-            if is_parked(win) then
-                return_to_workspace(win)
-                restored = true
-            end
+        if hl.get_active_window() then
+            hl.dispatch(hl.dsp.window.fullscreen({ mode = "fullscreen", action = "set" }))
         end
+    end,
+})
 
-        if restored then
-            parked_order = {}
+-- Four fingers down: leave fullscreen. `unset` with mode "fullscreen" only acts
+-- when the window is in that mode — Hyprland's `dsp_fullscreenWindowWithAction`
+-- no-ops otherwise — so it pairs with the up swipe and leaves a tiled or
+-- maximized window alone. `SUPER + F` stays the ordinary toggle.
+hl.gesture({
+    fingers   = vars.gestureFingersMore,
+    direction = "down",
+    action    = function()
+        if hl.get_active_window() then
+            hl.dispatch(hl.dsp.window.fullscreen({ mode = "fullscreen", action = "unset" }))
         end
     end,
 })

@@ -109,19 +109,39 @@ hl.bind(mod .. " + SHIFT + down",  hl.dsp.window.move({ direction = "down" }))
 hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
--- Three-finger tap on the touchpad closes the active window. Not a gesture:
--- Hyprland 0.55 has no tap gesture (hl.gesture takes swipe/pinch directions
--- only, and the `close` action needs 20% of 200px of travel), and libinput's
--- default tap map sends a 1/2/3-finger tap as left/right/middle — so the tap
--- arrives as the pad's middle button, and binding that is what makes it one.
--- Scoped to the pad, so a mouse's middle click stays a middle click; on a host
--- whose touchpad carries another name the bind simply never fires, and 274 is
--- also the pad's middle *button area* (input touchpad clickfinger is off).
--- The bind swallows the click — incl. the groupbar's middle-click close, and
--- `middle_click_paste` is off already (misc.lua) — and it returns before the
--- click-to-refocus step, so it closes the focused window wherever the cursor
--- is. Verified on portable: three fingers on the pad, window goes.
-hl.bind("mouse:274", hl.dsp.window.close(), {
+-- Three-finger tap, twice, closes the active window. A tap is not a gesture:
+-- libinput's tap map turns 1/2/3 fingers into left/right/middle, so three
+-- fingers arrive as the pad's middle button — and four fingers never arrive at
+-- all (the map has three entries and drops the rest), which is why this is the
+-- only spare tap. The bind is scoped to the pad.
+--
+-- The first tap is still a middle click: the dispatcher returns `pass_event`,
+-- so Hyprland hands the button on to the window under the cursor. That keeps
+-- the middle button (the pad's button area and anything that uses it) working;
+-- only the second tap, the one that closes, is swallowed. Note that the first
+-- tap is a real click: it can focus the window under the cursor, so a double
+-- tap closes that window rather than whichever was focused before.
+--
+-- Hyprland has no double-click detection of its own, so this counts them: the
+-- first tap arms a oneshot timer for the window, the second inside it closes
+-- and disarms. A lone tap therefore only middle-clicks, and a slow second tap
+-- just re-arms instead of closing. The state is plain Lua, reset on reload.
+local tap_window_ms = 350
+local tap_timer = nil
+
+hl.bind("mouse:274", function()
+  if tap_timer then
+    tap_timer:set_enabled(false)
+    tap_timer = nil
+    hl.dispatch(hl.dsp.window.close())
+    return
+  end
+
+  tap_timer = hl.timer(function()
+    tap_timer = nil
+  end, { timeout = tap_window_ms, type = "oneshot" })
+  return { pass_event = true }
+end, {
   device = { inclusive = true, list = { "pxic2642:00-04ca:00b1-touchpad" } },
 })
 

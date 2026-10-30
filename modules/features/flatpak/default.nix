@@ -42,6 +42,23 @@
       # than the small cost of one Flatpak. Warehouse stays a native package
       # (2.2.0 at the pin) and is the local manager.
       #
+      # Flatseal is the permissions half of the story: it shows and edits each
+      # app's filesystem, device and socket access. Warehouse manages versions
+      # and data; Bazaar installs; Flatseal audits the sandbox. It is a Flatpak
+      # itself, so it lives under the same global Wayland-only override as
+      # everything else.
+      #
+      # The P1 daily apps are Signal, Element, Obsidian and TIDAL Hi-Fi.
+      # Signal and Element are Electron apps whose Flatpak wrappers need X11;
+      # Obsidian and TIDAL have Wayland wrappers but their manifests ask for a
+      # fallback. The per-app overrides below keep them working without
+      # weakening the global Wayland-only rule.
+      #
+      # TIDAL Hi-Fi is the unofficial MIT-licensed Electron wrapper
+      # (com.mastermindzh.tidal-hifi): TIDAL ships no official Linux desktop
+      # app, and Flathub is where the wrapper's Widevine support is packaged.
+      # It is Flathub-verified, unlike the Proton entries.
+      #
       # Caveat: the Proton entries are Flathub community builds, not
       # Flathub-verified, and the VPN listing says outright that it is not an
       # official Proton app. Flathub is their update channel — the weekly timer
@@ -51,6 +68,11 @@
         "me.proton.Pass"
         "com.protonvpn.www"
         "io.github.kolunmi.Bazaar"
+        "com.github.tchx84.Flatseal"
+        "org.signal.Signal"
+        "im.riot.Riot"
+        "md.obsidian.Obsidian"
+        "com.mastermindzh.tidal-hifi"
       ];
 
       # A rebuild installs what is missing, but never upgrades. Upgrading at
@@ -102,6 +124,36 @@
         "me.proton.Pass".Context.sockets = [
           "wayland"
           "x11"
+        ];
+
+        # Signal's Flatpak wrapper does not force the Wayland backend, and
+        # its manifest asks for fallback-x11 for calls and screen sharing.
+        # Allow both sockets; Electron picks what it can use.
+        "org.signal.Signal".Context.sockets = [
+          "wayland"
+          "x11"
+        ];
+
+        # Element's manifest requires X11, and its wrapper only enables
+        # Wayland when the socket is present. Both are allowed so the wrapper
+        # can choose Wayland and still fall back for call/window features.
+        "im.riot.Riot".Context.sockets = [
+          "wayland"
+          "x11"
+        ];
+
+        # Obsidian's wrapper enables Wayland when the socket exists; fallback
+        # keeps it usable if Electron cannot take the Wayland path.
+        "md.obsidian.Obsidian".Context.sockets = [
+          "wayland"
+          "fallback-x11"
+        ];
+
+        # TIDAL Hi-Fi's run script forces `--ozone-platform=wayland` whenever
+        # the Wayland socket is present. Fallback only matters if it is not.
+        "com.mastermindzh.tidal-hifi".Context.sockets = [
+          "wayland"
+          "fallback-x11"
         ];
       };
     };

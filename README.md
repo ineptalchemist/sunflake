@@ -17,7 +17,7 @@ flake.nix                     inputs + `import-tree ./modules`
 flake.lock                    pinned inputs
 AGENTS.md                     agent entry point: points at README + the rig
 rigup.toml                    the host rig: extends ricebuddy's `nixos-rig`
-docs/                         reference docs (install, partitioning, srt)
+docs/                         reference docs (install, partitioning, srt, backup)
 plan/                         working notes and plans, indexed in plan/README.md
 wallpapers/                   the source images installed into ~/Pictures
 modules/
@@ -76,7 +76,8 @@ Three conventions worth knowing:
 
 ## Notes and plans
 
-`docs/` holds the long-form reference docs; `plan/` holds the working notes that
+`docs/` holds the long-form reference docs (`install.md`, `partitioning.md`,
+`srt.md`, `backup.md`); `plan/` holds the working notes that
 used to live outside the repository. [`plan/README.md`](plan/README.md) is the
 index, with a status per note and the list of things that are deliberately *not*
 in Git (keys, tokens, browser profiles). Read it before rediscovering a result.
@@ -320,7 +321,10 @@ sandboxed builds):
   config is the `home/hypr/` tree — Caelestia's modules, GPL-3.0-only, with this
   repo's deviations marked — and each switch reloads Hyprland itself. Window
   borders, blur, shadow and rounding follow the shell's colour scheme; touchpad
-  scrolling is smoothed; three- and four-finger swipes park and recall windows;
+  scrolling is smoothed; three-finger swipes park and recall windows, a double
+  three-finger tap closes the active one (a single tap is still a middle click),
+  a four-finger swipe up fullscreens it and down brings it back, and pinch does
+  nothing;
   and `qtengine` themes Qt apps from the next login (its environment lands in
   `environment.d`).
 - **The wallpaper set is in the repository** (2026-10-22): four
@@ -342,8 +346,9 @@ sandboxed builds):
   (2026-10-19; builds only, not yet run): `modules/features/flatpak` enables
   `services.flatpak` system-wide and imports `nix-flatpak` (pinned at v0.8.0)
   for the app list, the Flathub remote and the global overrides. The list holds
-  the three Proton apps plus Bazaar — an app earns a place when nixpkgs has no
-  package for it, carries it badly, or when it must track upstream releases;
+  the Proton apps, Bazaar, Flatseal, Signal, Element, Obsidian and TIDAL Hi-Fi
+  — an app earns a place when nixpkgs has no package for it, carries it badly,
+  or when it must track upstream releases;
   anything else stays a Nix package or a flake input. A weekly systemd timer
   updates the whole installation,
   including apps installed by hand; `uninstallUnmanaged` stays false so those
@@ -352,7 +357,7 @@ sandboxed builds):
   native manager — installed apps, versions and rollbacks, pins, user data and
   leftovers, remotes — while Bazaar is the Flathub-first storefront, declared
   as a Flatpak so it tracks upstream (the native pin was 0.7.15; Flathub is
-  current). The declared Proton apps and Bazaar stay the tree's floor: a GUI
+  current). The declared apps stay the tree's floor: a GUI
   uninstall is reconciled at the next activation, and the weekly timer owns
   updates. Bazaar's exported desktop entry still owns the `appstream:` and
   `flatpak+https:` schemes; Warehouse owns local `.flatpakref` files.
@@ -372,6 +377,11 @@ sandboxed builds):
   media keys see it, and Yazi gets `compress.yazi` for creating archives while
   extraction and preview stay built in. The unused `satty` package is gone:
   the CLI annotates with swappy.
+- **Nix browsing is two tools** (2026-10-30): `nix-search-tv` plus the `ns`
+  fzf wrapper (the package's own `nixpkgs.sh`) searches nixpkgs, NixOS options,
+  Home Manager and Noogle; `nix-inspect -p .` browses the *merged* config tree
+  of this checkout, which is the question the index search cannot answer. The
+  Zen aliases (`@np`, `@no`, `@nw`, `@ng`) remain the no-terminal path.
 - **Screen recording is wired** (2026-10-29): `modules/features/recording`
   enables `programs.gpu-screen-recorder` for the setcap `gsr-kms-server`; the
   CLI's gpu-screen-recorder follows this tree's nixpkgs, so it matches the
@@ -390,6 +400,23 @@ sandboxed builds):
   Markdown — now open Zed instead of the browser. It is installed, not
   `EDITOR`: `defaultEditor` stays false so `git commit` remains a terminal
   prompt. The first launch downloads the two extensions from Zed's registry.
+- **The P0 fill-out is in the tree** (2026-10-30): firmware and hardware health
+  (`services.fwupd` on every host, Bolt and thermald on `portable`,
+  `smartmontools`, `nvme-cli` and `inxi` in the CLI), CJK fonts,
+  `libqalculate` for Caelestia's calculator, an idle policy that names
+  `suspend` instead of the hibernation fallback, Flatseal plus a weekly
+  **user** Flatpak update timer, `pika-backup` and `restic`, and
+  `intel-media-driver` on `portable` for VA-API. The scheduled restic target is
+  deliberately still open: [`docs/backup.md`](docs/backup.md) records the
+  options and the restore test.
+- **The P1 daily apps are on `tower` and `portable`** (2026-10-30): Signal,
+  Element, Obsidian and TIDAL Hi-Fi as Flatpaks, with Mission Center native.
+  Signal and Element have X11 exceptions because their Electron wrappers need
+  them; Obsidian and TIDAL stay Wayland-first with a fallback. Obsidian's
+  Flathub manifest grants the whole home directory, so Flatseal is the place to
+  narrow it. Office is native **LibreOffice**, not a Flatpak, with Writer, Calc
+  and Impress handlers wired explicitly; the lighter alternatives remain a
+  catalog decision.
 - **The btrfs storage layout, the shared buddy workspace and the installer ISO
   are in the tree** (2026-10-23; the layout was applied to `portable` on
   2026-10-26): disko owns `portable`'s disk (`@`/`@nix`/`@home`/`@agents`, plus
@@ -414,7 +441,7 @@ Blocked on something, roughly in the order they could be unblocked:
 | --- | --- |
 | real per-machine hardware configs | `portable`'s is real; `tower` and `server` still carry the hand-written stubs. Needs those machines. |
 | per-host user config | `home/tower.nix` / `home/portable.nix` stay empty until something is genuinely machine-specific — monitor layout, most likely. |
-| Intel VA-API on the laptop | one line, once the GPU is confirmed: `hardware.graphics.extraPackages`. |
+| off-machine backup target | `pika-backup` and `restic` are installed; the schedule needs a destination and a restic password in sops — see [`docs/backup.md`](docs/backup.md). |
 | `ydotool` | the paste-latest-clipboard binding needs its daemon running as root. |
 
 Chosen rather than blocked:
@@ -442,21 +469,22 @@ Chosen rather than blocked:
   `firstboot` module is unused; sops-nix replaced it on `portable`.
 - **No terminal editor setup** — the GUI editor is Zed (`home/editor.nix`);
   core still ships `vim` and `nano` as escape hatches, and there is no neovim
-  or helix configuration. `avahi`, `printing`, `thermald` and `fwupd` are all
-  absent until something wants them. (`services.gvfs` and `services.tumbler`
-  left that list when thunar arrived — `home/common.nix` and
-  `modules/system/session`.)
+  or helix configuration. `avahi` and `printing` are still absent until
+  something wants them; `fwupd` and `thermald` arrived with the P0 fill-out.
+  (`services.gvfs` and `services.tumbler` left that list when thunar arrived —
+  `home/common.nix` and `modules/system/session`.)
 - **Flatpak is a second package manager, by design** — for GUI apps nixpkgs lacks
   or carries badly, and apps that must keep themselves current. That state lives
   in `/var/lib/flatpak`, outside the Nix store: `nix.gc` never reclaims it, and a
   rollback converges *which* apps the declaration installs but cannot restore an
   app's previous **version**. `uninstallUnmanaged` stays false, so the declared
-  list is a floor rather than the whole installation; a weekly timer updates
-  everything, hand-installed apps included. Only the cursor theme crosses the
+  list is a floor rather than the whole installation; a weekly system timer
+  updates the system installation and a user timer updates user-installed apps.
+  Only the cursor theme crosses the
   sandbox boundary — the shell's GTK/Qt colours do not. The global override is
   Wayland-only; an app without Wayland support needs a per-app
-  `Context.sockets = [ "x11" ]` override, and Pass already has one because its
-  clipboard library asks for X11 even under Wayland.
+  `Context.sockets = [ "x11" ]` override. Pass, Signal and Element already have
+  one: Pass for arboard, and the two Electron apps for their wrappers.
 - **No `patch`, `make`, `rsync` or `nixos-rebuild` inside the sandbox** — the
   toolbelt in `riglets/sandbox.nix` is deliberately short, and the sandbox cannot
   activate a system anyway: its check loop is `nix build` / `nix flake check`.

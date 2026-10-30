@@ -28,12 +28,15 @@ return {
   cursorTheme = "BreezeX-RosePine-Linux",
 
   -- The dots swipe the workspace with four fingers (`workspaceSwipeFingers` in
-  -- variables.lua, read by hyprland/gestures.lua); three here, so it shares a
-  -- count with the three-finger tap that closes a window (hyprland.lua).
-  -- Hyprland shadows a gesture only against one with the same finger count and
-  -- axis, so 3-horizontal coexists with the 3-finger vertical park pair — but a
-  -- three-finger tap that drifts sideways is now a workspace swipe rather than
-  -- a close. The 4-finger park/recall pair is untouched.
+  -- variables.lua, read by hyprland/gestures.lua); three here, which is also
+  -- the count the vertical park pair uses. That sharing is safe — Hyprland
+  -- shadows a gesture only against one with the same finger count *and* axis —
+  -- and it leaves four for the vertical fullscreen pair and the horizontal
+  -- move gesture, which sit on different axes. Pinch is deliberately unused.
+  -- The pad's three-finger tap is not a gesture at all (it is the middle
+  -- button — a single tap is still a middle click, a double tap closes, see
+  -- hyprland.lua), so it does not compete for the count; a three-finger tap
+  -- that drifts sideways is a workspace swipe.
   workspaceSwipeFingers = 3,
 
   -- The dots round window corners at 15px; the shell's screen-edge frame is

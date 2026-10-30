@@ -8,6 +8,11 @@
     # this a lot of laptop and desktop hardware simply has no driver.
     hardware.enableRedistributableFirmware = true;
 
+    # Firmware updates through LVFS. `fwupdmgr` is the CLI; this tree has no
+    # GNOME Software to front it. Firmware is machine state, not a Nix
+    # generation, so read the release notes before applying a UEFI update.
+    services.fwupd.enable = true;
+
     # The default set is only { ext4, vfat }, and nothing warns or errors if a
     # declared filesystem is missing from it — the per-filesystem modules just
     # stay off, so the filesystem has no tools and possibly no module once the

@@ -1,6 +1,6 @@
 # `portable` — the laptop.
 { ... }: {
-  flake.nixosModules.portableConfiguration = { ... }: {
+  flake.nixosModules.portableConfiguration = { pkgs, ... }: {
     key = "sunflake:portableConfiguration";
 
     imports = [
@@ -87,7 +87,17 @@
 
     # --- Laptop specifics
     # Battery, backlight and power profiles come from modules/system/power.
-    # Hardware video decode is per-GPU and unset — an Intel Gen9+ iGPU wants
-    # `hardware.graphics.extraPackages = [ pkgs.intel-media-driver ]`.
+    #
+    # The iGPU is Intel Gen9+ (Iris Xe), so the iHD driver is the one for
+    # VA-API decode; only a pre-Broadwell part needs intel-vaapi-driver.
+    # `vainfo` is the check: LIBVA_DRIVER_NAME=iHD vainfo.
+    hardware.graphics.extraPackages = [ pkgs.intel-media-driver ];
+    environment.systemPackages = [ pkgs.libva-utils ];
+
+    # The hardware config lists `thunderbolt` in the initrd and the CPU is
+    # Intel: Bolt manages Thunderbolt security levels and thermald handles
+    # thermal throttling. Both are daemons; neither conflicts with PPD.
+    services.hardware.bolt.enable = true;
+    services.thermald.enable = true;
   };
 }
