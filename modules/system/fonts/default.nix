@@ -12,6 +12,10 @@
     fonts.packages = with pkgs; [
       dejavu_fonts # the safe sans/serif/mono default for the web
       noto-fonts-color-emoji # emoji, including the colour ones
+      # CJK. The old `noto-fonts-cjk` package was split into these two; without
+      # them, CJK text in the browser, a PDF or a chat client is tofu.
+      noto-fonts-cjk-sans
+      noto-fonts-cjk-serif
       nerd-fonts.jetbrains-mono # the monospace face, glyph-patched
       nerd-fonts.symbols-only # icon glyphs alone, for bars and status widgets
 

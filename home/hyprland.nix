@@ -128,6 +128,7 @@ in
   # package has exactly one owner.
   home.packages = with pkgs; [
     fuzzel # clipboard and emoji pickers
+    libqalculate # qalc, the shell's calculator entry
     grim
     slurp
     swappy # screenshot annotation

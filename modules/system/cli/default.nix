@@ -28,9 +28,10 @@
       ncdu
       trash-cli
 
-      # Data
+      # Data and backup
       jq
       yq-go
+      restic # the scriptable half of the backup story; docs/backup.md
 
       # System and process inspection
       procs
@@ -39,6 +40,11 @@
       fastfetch
       tealdeer
       lsof
+      inxi # support-style hardware/OS summary
+
+      # Disks and health
+      smartmontools # smartctl
+      nvme-cli # nvme
 
       # Network
       dnsutils # dig

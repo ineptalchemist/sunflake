@@ -80,6 +80,11 @@
     file-roller # archives; the backend for Thunar's archive plugin
     gnome-disk-utility # disks: format, image write, SMART, benchmarks (udisks2/polkit)
     warehouse # Flatpak manager: installed apps, versions, data, remotes
+    # Backups. pika-backup is the GUI for borg repositories, usually an
+    # external disk; restic is the scriptable CLI in modules/system/cli. A
+    # scheduled restic timer needs a destination and a password in sops, so
+    # that is deliberately not guessed here — docs/backup.md has the options.
+    pika-backup
     zathura # PDFs
     wf-recorder # manual fallback; `caelestia record` is the primary recorder
     xdg-utils # xdg-open/xdg-mime for the shell; the CLI carries its own copy
@@ -196,5 +201,33 @@
     # left with no gvfs at all. environment.d is the copy a GUI is guaranteed
     # to read. `gnome.gvfs` because that is the build services.gvfs enables.
     GIO_EXTRA_MODULES = "${pkgs.gnome.gvfs}/lib/gio/modules:${pkgs.dconf.lib}/lib/gio/modules";
+  };
+
+  # The system timer in modules/features/flatpak updates the system
+  # installation. Bazaar and Warehouse can also install into the *user*
+  # installation, which that timer never sees; this is the other half. It runs
+  # as the user, so it needs no sudo and cannot touch the system installation.
+  systemd.user.services.flatpak-autoupdate = {
+    Unit.Description = "Update user-installed Flatpak applications";
+    Service = {
+      Type = "oneshot";
+      TimeoutStartSec = "1h";
+      ExecStart = [
+        "${pkgs.flatpak}/bin/flatpak update --user --noninteractive -y"
+        "${pkgs.flatpak}/bin/flatpak uninstall --user --unused --noninteractive -y"
+      ];
+    };
+  };
+
+  systemd.user.timers.flatpak-autoupdate = {
+    Unit.Description = "Weekly update of user-installed Flatpak applications";
+    Timer = {
+      OnCalendar = "weekly";
+      # A window missed while the laptop was asleep fires after resume.
+      Persistent = true;
+      # Not at exactly midnight on every machine.
+      RandomizedDelaySec = "1h";
+    };
+    Install.WantedBy = [ "timers.target" ];
   };
 }

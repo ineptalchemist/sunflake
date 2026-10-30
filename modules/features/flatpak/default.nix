@@ -42,6 +42,12 @@
       # than the small cost of one Flatpak. Warehouse stays a native package
       # (2.2.0 at the pin) and is the local manager.
       #
+      # Flatseal is the fifth and the permissions half of the story: it shows
+      # and edits each app's filesystem, device and socket access. Warehouse
+      # manages versions and data; Bazaar installs; Flatseal audits the
+      # sandbox. It is a Flatpak itself, so it lives under the same global
+      # Wayland-only override as everything else.
+      #
       # Caveat: the Proton entries are Flathub community builds, not
       # Flathub-verified, and the VPN listing says outright that it is not an
       # official Proton app. Flathub is their update channel — the weekly timer
@@ -51,6 +57,7 @@
         "me.proton.Pass"
         "com.protonvpn.www"
         "io.github.kolunmi.Bazaar"
+        "com.github.tchx84.Flatseal"
       ];
 
       # A rebuild installs what is missing, but never upgrades. Upgrading at
