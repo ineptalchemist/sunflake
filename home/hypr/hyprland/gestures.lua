@@ -23,7 +23,6 @@ hl.gesture({ fingers = vars.workspaceSwipeFingers, direction = "horizontal", act
 --   * three down: park the active window;
 --   * three up:   the most recently parked window back — to the top, focused;
 --   * four down:  close the active window;
---   * four up:    give it an empty workspace of its own (see below);
 --   * three pinch, fingers apart: fullscreen it;
 --   * three pinch, fingers together: come back out of fullscreen.
 --
@@ -119,35 +118,6 @@ hl.gesture({
     action    = function()
         if hl.get_active_window() then
             hl.dispatch(hl.dsp.window.close())
-        end
-    end,
-})
-
--- Four fingers up: give the active window a workspace of its own. `emptyn` is
--- Hyprland's next-available-empty workspace — created when none exists — and
--- `follow = true` takes the focus there, so the window ends up alone on
--- screen: the working area, the gaps and the border, without a fullscreen
--- state to escape. A window already alone on its workspace is a no-op; it
--- owns that workspace as it is. One way: the window leaves its old workspace
--- and nothing here brings it back.
-hl.gesture({
-    fingers   = vars.gestureFingersMore,
-    direction = "up",
-    action    = function()
-        local win = hl.get_active_window()
-        local active = hl.get_active_workspace()
-        if not win or not active then return end
-
-        local sharing = false
-        for _, other in ipairs(windows()) do
-            if other.stable_id ~= win.stable_id and other.workspace and other.workspace.id == active.id then
-                sharing = true
-                break
-            end
-        end
-
-        if sharing then
-            hl.dispatch(hl.dsp.window.move({ window = win, workspace = "emptyn", follow = true }))
         end
     end,
 })

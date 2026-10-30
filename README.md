@@ -314,8 +314,7 @@ sandboxed builds):
   repo's deviations marked — and each switch reloads Hyprland itself. Window
   borders, blur, shadow and rounding follow the shell's colour scheme; touchpad
   scrolling is smoothed; three-finger swipes park and recall windows, four-finger
-  down closes, four-finger up gives the window an empty workspace, and a
-  three-finger pinch fullscreens it or brings it back;
+  down closes, and a three-finger pinch fullscreens it or brings it back;
   and `qtengine` themes Qt apps from the next login (its environment lands in
   `environment.d`).
 - **The wallpaper set is in the repository** (2026-10-22): four
