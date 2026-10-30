@@ -113,14 +113,19 @@ hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 -- libinput's tap map turns 1/2/3 fingers into left/right/middle, so three
 -- fingers arrive as the pad's middle button — and four fingers never arrive at
 -- all (the map has three entries and drops the rest), which is why this is the
--- only spare tap. The bind is scoped to the pad and swallows the middle click,
--- which had no job (`middle_click_paste` is off in misc.lua); the pad's middle
--- *button area* shares the code, so that goes with it.
+-- only spare tap. The bind is scoped to the pad.
+--
+-- The first tap is still a middle click: the dispatcher returns `pass_event`,
+-- so Hyprland hands the button on to the window under the cursor. That keeps
+-- the middle button (the pad's button area and anything that uses it) working;
+-- only the second tap, the one that closes, is swallowed. Note that the first
+-- tap is a real click: it can focus the window under the cursor, so a double
+-- tap closes that window rather than whichever was focused before.
 --
 -- Hyprland has no double-click detection of its own, so this counts them: the
 -- first tap arms a oneshot timer for the window, the second inside it closes
--- and disarms. A lone tap therefore does nothing, and a slow second tap just
--- re-arms instead of closing. The state is plain Lua, reset on every reload.
+-- and disarms. A lone tap therefore only middle-clicks, and a slow second tap
+-- just re-arms instead of closing. The state is plain Lua, reset on reload.
 local tap_window_ms = 350
 local tap_timer = nil
 
@@ -135,6 +140,7 @@ hl.bind("mouse:274", function()
   tap_timer = hl.timer(function()
     tap_timer = nil
   end, { timeout = tap_window_ms, type = "oneshot" })
+  return { pass_event = true }
 end, {
   device = { inclusive = true, list = { "pxic2642:00-04ca:00b1-touchpad" } },
 })

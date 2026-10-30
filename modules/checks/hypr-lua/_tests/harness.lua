@@ -64,7 +64,9 @@ print("hypr-user applied")
 
 -- The pad's three-finger tap is a double-tap close (hyprland.lua): libinput
 -- sends the tap as the middle button, so the bind must exist, be scoped to the
--- pad, and close only on the second tap inside the window.
+-- pad, and close only on the second tap inside the window. The first tap is
+-- still a middle click (it asks for `pass_event`); only the closing tap is
+-- swallowed.
 local tap
 for _, b in ipairs(binds) do
   if b.keys == "mouse:274" then tap = b end
@@ -72,15 +74,18 @@ end
 assert(tap, "the touchpad's middle button must be bound for the double tap")
 assert(tap.opts and tap.opts.device and tap.opts.device.inclusive, "the tap bind must be device-scoped")
 assert(tap.opts.device.list and #tap.opts.device.list > 0, "the tap bind must name the pad")
+assert(not tap.opts.non_consuming, "only the closing tap may be swallowed")
 assert(type(tap.dispatcher) == "function", "the tap bind must count taps itself")
 
 assert(#dispatches == 0, "loading the config must not dispatch anything")
-tap.dispatcher()
+local arm = tap.dispatcher()
+assert(type(arm) == "table" and arm.pass_event, "the first tap must still middle-click")
 assert(#dispatches == 0, "a single tap must not close")
-tap.dispatcher()
+local close = tap.dispatcher()
+assert(type(close) ~= "table" or not close.pass_event, "the closing tap must be swallowed")
 assert(#dispatches == 1, "a double tap must close once")
 tap.dispatcher()
 assert(#dispatches == 1, "the tap after a pair starts a new one")
 tap.dispatcher()
 assert(#dispatches == 2, "the next pair must close again")
-print("three-finger double tap closes; a single tap does not")
+print("three-finger double tap closes; a single tap middle-clicks")

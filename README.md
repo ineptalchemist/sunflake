@@ -314,8 +314,8 @@ sandboxed builds):
   repo's deviations marked — and each switch reloads Hyprland itself. Window
   borders, blur, shadow and rounding follow the shell's colour scheme; touchpad
   scrolling is smoothed; three-finger swipes park and recall windows, a double
-  three-finger tap closes the active one, and a three-finger pinch fullscreens
-  it or brings it back;
+  three-finger tap closes the active one (a single tap is still a middle click),
+  and a three-finger pinch fullscreens it or brings it back;
   and `qtengine` themes Qt apps from the next login (its environment lands in
   `environment.d`).
 - **The wallpaper set is in the repository** (2026-10-22): four
@@ -367,6 +367,11 @@ sandboxed builds):
   media keys see it, and Yazi gets `compress.yazi` for creating archives while
   extraction and preview stay built in. The unused `satty` package is gone:
   the CLI annotates with swappy.
+- **Nix browsing is two tools** (2026-10-30): `nix-search-tv` plus the `ns`
+  fzf wrapper (the package's own `nixpkgs.sh`) searches nixpkgs, NixOS options,
+  Home Manager and Noogle; `nix-inspect -p .` browses the *merged* config tree
+  of this checkout, which is the question the index search cannot answer. The
+  Zen aliases (`@np`, `@no`, `@nw`, `@ng`) remain the no-terminal path.
 - **Screen recording is wired** (2026-10-29): `modules/features/recording`
   enables `programs.gpu-screen-recorder` for the setcap `gsr-kms-server`; the
   CLI's gpu-screen-recorder follows this tree's nixpkgs, so it matches the

@@ -145,4 +145,32 @@
     enable = true;
     settings.theme = "ansi";
   };
+
+  # Two different browsers, on purpose:
+  #
+  #   * `nix-search-tv` searches the nixpkgs/Home Manager/NixOS indexes:
+  #     "which package or option exists?" The `ns` wrapper is the package's own
+  #     nixpkgs.sh, with fzf, less and xdg-open on its PATH; it is the one to
+  #     run interactively.
+  #   * `nix-inspect` browses the *evaluated* config tree: "what is the merged
+  #     value at this path?" Run it from this checkout with
+  #     `nix-inspect -p .`; bare `nix-inspect` reads /etc/nixos, which is not
+  #     this tree.
+  programs.nix-search-tv.enable = true;
+
+  home.packages = with pkgs; [
+    nix-inspect
+
+    (writeShellApplication {
+      name = "ns";
+      runtimeInputs = [
+        fzf
+        nix-search-tv
+        less
+        nix
+        xdg-utils
+      ];
+      text = builtins.readFile "${nix-search-tv.src}/nixpkgs.sh";
+    })
+  ];
 }

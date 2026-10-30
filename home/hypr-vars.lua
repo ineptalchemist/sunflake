@@ -33,9 +33,9 @@ return {
   -- safe — Hyprland shadows a gesture only against one with the same finger
   -- count *and* axis — and it leaves four free for the horizontal move
   -- gesture. The pad's three-finger tap is not a gesture at all (it is the
-  -- middle button, and a double tap closes — see hyprland.lua), so it does not
-  -- compete for the count; a three-finger tap that drifts sideways is a
-  -- workspace swipe.
+  -- middle button — a single tap is still a middle click, a double tap closes,
+  -- see hyprland.lua), so it does not compete for the count; a three-finger tap
+  -- that drifts sideways is a workspace swipe.
   workspaceSwipeFingers = 3,
 
   -- The dots round window corners at 15px; the shell's screen-edge frame is
