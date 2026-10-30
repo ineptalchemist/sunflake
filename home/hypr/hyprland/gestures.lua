@@ -22,8 +22,8 @@ hl.gesture({ fingers = vars.workspaceSwipeFingers, direction = "horizontal", act
 --
 --   * three down: park the active window;
 --   * three up:   the most recently parked window back — to the top, focused;
---   * four down:  fullscreen it;
---   * four up:    come back out of fullscreen.
+--   * four up:    fullscreen it;
+--   * four down:  come back out of fullscreen.
 --
 -- Pinch is deliberately unbound: it does nothing here. Upstream's pinch
 -- gestures are gone with the rest of its vertical pair, and nothing replaces
@@ -111,15 +111,15 @@ hl.gesture({
     end,
 })
 
--- Four fingers down: fullscreen the active window. `mode = "fullscreen"` is
+-- Four fingers up: fullscreen the active window. `mode = "fullscreen"` is
 -- the real thing, gaps and the shell's band gone; `set`, not `toggle`, so the
--- way out is `SUPER + F` or the up swipe below. The vertical pair shares the
+-- way out is `SUPER + F` or the down swipe below. The vertical pair shares the
 -- four count with the horizontal move at the bottom of this file; that is
 -- safe, because Hyprland shadows a gesture only against another on the same
 -- count *and* axis.
 hl.gesture({
     fingers   = vars.gestureFingersMore,
-    direction = "down",
+    direction = "up",
     action    = function()
         if hl.get_active_window() then
             hl.dispatch(hl.dsp.window.fullscreen({ mode = "fullscreen", action = "set" }))
@@ -127,13 +127,13 @@ hl.gesture({
     end,
 })
 
--- Four fingers up: leave fullscreen. `unset` with mode "fullscreen" only acts
+-- Four fingers down: leave fullscreen. `unset` with mode "fullscreen" only acts
 -- when the window is in that mode — Hyprland's `dsp_fullscreenWindowWithAction`
--- no-ops otherwise — so it pairs with the down swipe and leaves a tiled or
+-- no-ops otherwise — so it pairs with the up swipe and leaves a tiled or
 -- maximized window alone. `SUPER + F` stays the ordinary toggle.
 hl.gesture({
     fingers   = vars.gestureFingersMore,
-    direction = "up",
+    direction = "down",
     action    = function()
         if hl.get_active_window() then
             hl.dispatch(hl.dsp.window.fullscreen({ mode = "fullscreen", action = "unset" }))

@@ -105,42 +105,42 @@ three_up.action()
 assert(#dispatched == 0, "3-up with nothing parked must do nothing")
 print("closed windows are dropped; nothing parked is a no-op: ok")
 
--- 3. four down fullscreens the active window, one way: mode "fullscreen",
+-- 3. four up fullscreens the active window, one way: mode "fullscreen",
 -- action "set", never a toggle
-active_win = w1
-dispatched = {}
-four_down.action()
-assert(#dispatched == 1, ("expected 1 dispatch, got %d"):format(#dispatched))
-local fs = dispatched[1]
-assert(fs.name == "fullscreen", "4-down must dispatch fullscreen, got " .. fs.name)
-assert(fs.args.mode == "fullscreen", "4-down must be fullscreen, not maximize")
-assert(fs.args.action == "set", "4-down must be one way, not a toggle")
-print("4-down fullscreens the active window, one way: ok")
-
--- 4. with no active window it is a no-op
-active_win = nil
-dispatched = {}
-four_down.action()
-assert(#dispatched == 0, "4-down with no active window must do nothing")
-print("4-down with no active window: ok")
-
--- 5. four up comes back out of fullscreen — unset on the "fullscreen" mode,
--- never a toggle of some other state
-w1.workspace = { id = 1, name = "1" }
-windows = { w1 }
 active_win = w1
 dispatched = {}
 four_up.action()
 assert(#dispatched == 1, ("expected 1 dispatch, got %d"):format(#dispatched))
-local out = dispatched[1]
-assert(out.name == "fullscreen", "4-up must dispatch fullscreen, got " .. out.name)
-assert(out.args.mode == "fullscreen", "4-up must target the fullscreen mode")
-assert(out.args.action == "unset", "4-up must unset, not toggle")
-print("4-up leaves fullscreen, one way: ok")
+local fs = dispatched[1]
+assert(fs.name == "fullscreen", "4-up must dispatch fullscreen, got " .. fs.name)
+assert(fs.args.mode == "fullscreen", "4-up must be fullscreen, not maximize")
+assert(fs.args.action == "set", "4-up must be one way, not a toggle")
+print("4-up fullscreens the active window, one way: ok")
 
--- 6. with no active window it is a no-op
+-- 4. with no active window it is a no-op
 active_win = nil
 dispatched = {}
 four_up.action()
 assert(#dispatched == 0, "4-up with no active window must do nothing")
 print("4-up with no active window: ok")
+
+-- 5. four down comes back out of fullscreen — unset on the "fullscreen" mode,
+-- never a toggle of some other state
+w1.workspace = { id = 1, name = "1" }
+windows = { w1 }
+active_win = w1
+dispatched = {}
+four_down.action()
+assert(#dispatched == 1, ("expected 1 dispatch, got %d"):format(#dispatched))
+local out = dispatched[1]
+assert(out.name == "fullscreen", "4-down must dispatch fullscreen, got " .. out.name)
+assert(out.args.mode == "fullscreen", "4-down must target the fullscreen mode")
+assert(out.args.action == "unset", "4-down must unset, not toggle")
+print("4-down leaves fullscreen, one way: ok")
+
+-- 6. with no active window it is a no-op
+active_win = nil
+dispatched = {}
+four_down.action()
+assert(#dispatched == 0, "4-down with no active window must do nothing")
+print("4-down with no active window: ok")
