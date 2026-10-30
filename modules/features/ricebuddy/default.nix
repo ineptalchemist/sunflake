@@ -41,7 +41,8 @@
 
       # Each buddy's rig comes from the flake input of the same name; the
       # registry keeps the launcher names, ports, default repo and notes bind
-      # in one place. `rootbuddy` is not here: it is not sandboxed.
+      # in one place. `rootbuddy` has its own user-space module, not a sandbox
+      # launcher.
       buddies = builtins.listToAttrs (
         map (
           buddy:

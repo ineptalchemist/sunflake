@@ -42,6 +42,7 @@ modules/
     rebuild/                  `rebuild` — the two switches, plus launcher entries
     buddy/                    the `buddy` account, shared workspace, and the three `<name>` launchers
     ricebuddy/                the three `<name>-sandbox` launchers (buddybox)
+    rootbuddy/                the user-space break-glass `rootbuddy` command, snapshots and sudo askpass
     proton/                   the Proton VPN's system side (NM plugin, rp_filter)
     flatpak/                  declared Flatpak apps + weekly auto-update (desktop hosts)
   hosts/<host>/
@@ -270,16 +271,22 @@ sandboxed builds):
   repository. No host `$HOME`, no `sudo`/`su`/`doas`, the session bus and user
   systemd socket masked (the keyring is unreachable), no git credentials, no
   OpenCode credentials — a sandbox logs in itself and the login stays in its own
-  home. buddybox still attempts a host copy on every launch, but it runs as
-  `buddy` and can never find anything; the outbox brief asks buddybox to remove
-  it. `/nix/store` is read-only, and builds go through the host daemon. They
+  home. `/nix/store` is read-only, and builds go through the host daemon. They
   share one `buddy` UID and a workspace under `/srv/buddy`: `shared/`
   (inbox/outbox, `common`, `tmp`, `troubleshooting`, per-buddy drops), `notes/`,
   and per-buddy state. The `<name>` commands open the `machinectl` session;
   `<name>-sandbox` runs the rig. The shared dirs use group ACLs and the human
-  joins `buddies`. `rootbuddy` is a break-glass recovery account, not sandboxed,
-  and is deferred. Verified by the build and the three argv checks; the
+  joins `buddies`. Verified by the build and the three argv checks; the
   three-buddy runtime is untested.
+- **rootbuddy is the user-space break-glass agent on `portable`**: it runs as
+  `user`, outside the sandbox, for the user-session work the sandboxed buddies
+  cannot reach — GUI and compositor, user systemd, `~/.config`, browser/app
+  data. It takes `/home` and `/srv` snapper snapshots before launch, runs in a
+  resource-limited systemd user scope, pre-allows only read-only tools, and
+  asks for your sudo password in a zenity dialog for every privileged command.
+  Its OpenCode state is under `~/.local/{share,state,cache}/rootbuddy`, so it
+  does not share the host agent's service or sessions. It is not an isolation
+  boundary: the SKILL policy and the snapshots are the limits.
 - **Zen Browser is on `tower` and `portable`** (`home/browser.nix`), with a pinned
   uBlock Origin, Dark Reader, Vimium and Proton Pass, Betterfox and a Catppuccin
   Mocha theme, DuckDuckGo by default plus `@np`/`@no`/`@nw`/`@ng` aliases, and

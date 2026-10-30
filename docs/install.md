@@ -235,8 +235,9 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
   `sops updatekeys` on the files it needs, then import
   `self.nixosModules.sops` in that host and set `sops.defaultSopsFile`. Do not
   reuse `portable`'s key.
-- Migrate and curate the notes, seed the buddy clones, and wire `rootbuddy`
-  when its account is added.
+- Migrate and curate the notes, seed the buddy clones. `rootbuddy` is wired as
+  the user-space command on `portable`; its first launch snapshots `/home` and
+  `/srv` and logs in to OpenCode inside `~/.local/share/rootbuddy`.
 
 ## Traps
 

@@ -44,6 +44,10 @@
       # Ricebuddy: the harness in a bubblewrap sandbox, scoped to this repo.
       self.nixosModules.ricebuddy
 
+      # rootbuddy: the user-space break-glass agent. Runs as `user`, outside
+      # the sandbox, with snapshots and human-approved sudo.
+      self.nixosModules.rootbuddy
+
       # Buddy: the shared Unix account that sandboxed rigs run as, and the
       # `buddy` launcher. Desktop hosts only — no account to attack over ssh.
       self.nixosModules.buddy

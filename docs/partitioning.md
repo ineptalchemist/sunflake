@@ -33,7 +33,7 @@ LUKS device.
 | --- | --- | --- |
 | `@` | `/` | system; NixOS generations, not snapshots, are its rollback |
 | `@nix` | `/nix` | store |
-| `@home` | `/home` | `/home/{user,buddy,rootbuddy}` |
+| `@home` | `/home` | `/home/{user,buddy}` |
 | `@home/.snapshots` | — | snapper's snapshots of `/home` |
 | `@agents` | `/srv` | the agent workspace and notes (below) |
 | `@agents/.snapshots` | — | snapper's snapshots of `/srv` |
@@ -55,9 +55,9 @@ inside each configured subvolume.
 - **`0700 user:users`.** A fresh btrfs root mounts `0755 root:root`; a tmpfiles
   rule in `modules/hosts/portable/configuration.nix` adjusts the *mounted* root
   after `local-fs`. The mode persists in the filesystem afterwards.
-- The vault is the human's; the sandboxed buddies cannot traverse it. The
-  `rootbuddy` recovery account (deferred) has root, so its exclusion is policy,
-  not an OS boundary.
+- The vault is the human's; the sandboxed buddies cannot traverse it. `rootbuddy`
+  runs as `user`, so it can; the SKILL forbids touching `/data` unless asked,
+  and that is policy, not an OS boundary.
 - Secret notes live here. The sops-nix age key stays on root
   (`/var/lib/sops-nix/key.txt`, `0600 root`), not in the vault, so activation
   never depends on a vault mount.
@@ -78,12 +78,15 @@ inside each configured subvolume.
 | --- | --- | --- | --- | --- |
 | `user` | 1001 | `users`, `wheel`, `networkmanager`, `video`, `render`, `input`, `buddies` | `/home/user` | the human |
 | `buddy` | 3000 | `buddies` | `/home/buddy` | one uid for the three sandboxed agents |
-| `rootbuddy` | 2000 | `wheel` | `/home/rootbuddy` | break-glass recovery; **deferred** |
 
 The `buddy` account is locked (no password). `machinectl` opens a session as
 `buddy` after authenticating *you* (the polkit rule in
 `modules/features/buddy`); the account has no `wheel`, `video`, `render` or
 `docker` membership, each of which would undo the separation.
+
+`rootbuddy` is not an account: it is a system command that runs as `user` (see
+`modules/features/rootbuddy`). It exists for the user-session work the
+sandboxed buddies cannot reach, and its privileged path is human-approved sudo.
 
 On `portable`, the `user` and `root` password hashes are supplied by sops-nix
 from `secrets/portable.yaml`; `users.mutableUsers = false`, so `passwd` does not
@@ -118,7 +121,8 @@ group-writable despite the umask; `inbox` gets `g:buddies:r-x` and is mounted
 read-only in the sandbox. The human joins `buddies` for read-back and the shared
 space. The launchers are `<name>` (the `machinectl` wrapper) and
 `<name>-sandbox` (the bubblewrap rig); see `modules/features/buddy` and
-`modules/features/ricebuddy`.
+`modules/features/ricebuddy`. `rootbuddy` is a separate user-space command in
+`modules/features/rootbuddy`, not another sandbox launcher.
 
 ## Isolation
 
@@ -133,6 +137,13 @@ One uid hosts all three agents, so per-agent isolation is bind selection, not a
 kernel boundary: two rigs on the same uid can signal each other and share
 `/run/user/3000`. That is deliberate — the threat is agent versus human, not
 agent versus agent.
+
+`rootbuddy` is the deliberate exception: it runs as `user`, unsandboxed, for
+the recovery tasks the sandboxed buddies cannot reach (the user systemd
+manager, the compositor, `~/.config`, app data). It is not an isolation
+boundary. Its root path is a human-approved `sudo` password prompt; its file
+recovery is the pre-session `/home` and `/srv` snapper snapshots. The rest is
+the SKILL policy.
 
 ## Install
 

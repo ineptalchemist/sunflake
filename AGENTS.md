@@ -46,6 +46,10 @@ a module.
   `<name>-sandbox` launchers, built with `buddybox.lib.mkSandbox` from each rig
   input (`ricebuddy`, `codebuddy`, `notebuddy`). The bwrap argv, the init stage
   and the argv check live in buddybox, not here.
+- `modules/features/rootbuddy/` — the user-space break-glass `rootbuddy`
+  command: `/home` and `/srv` snapshots, a resource-limited systemd user scope,
+  and a zenity sudo askpass. It runs as `user`, outside the buddybox sandbox;
+  there is no separate rootbuddy account.
 
 ## Repository boundaries
 

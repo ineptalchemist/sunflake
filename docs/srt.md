@@ -90,8 +90,8 @@ the wrapper does not add `-d`.
 - **No credential is copied in,** deliberately. The sandbox starts
   unauthenticated and keeps whatever is entered inside it; the host's provider
   credentials are never readable from the sandbox, which is the point. buddybox
-  attempted the same copy in its launcher and it could never work there (it runs
-  as `buddy`); the shared outbox note asks for its removal too.
+  used to attempt the same copy; it was removed in `f57fb14`, so both sandboxes
+  now start unauthenticated.
 - **`allowAllUnixSockets` is on** so `nix build` can reach the daemon. The
   session bus and user systemd socket are masked, but other Unix sockets in the
   filesystem view are reachable.
