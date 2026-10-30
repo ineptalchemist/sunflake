@@ -52,7 +52,7 @@ end
 
 local three_down = assert(find(3, "down"), "no 3-finger down gesture")
 local three_up = assert(find(3, "up"), "no 3-finger up gesture")
-local four_down = assert(find(4, "down"), "no 4-finger down gesture")
+assert(not find(4, "down"), "the four-finger down gesture must stay removed")
 assert(not find(4, "up"), "the four-finger up gesture must stay removed")
 local spread = assert(find(3, "pinchin"), "no 3-finger spread (pinchin) gesture")
 local squeeze = assert(find(3, "pinchout"), "no 3-finger squeeze (pinchout) gesture")
@@ -105,22 +105,7 @@ three_up.action()
 assert(#dispatched == 0, "3-up with nothing parked must do nothing")
 print("closed windows are dropped; nothing parked is a no-op: ok")
 
--- 3. four down closes the active window (the swipe form of SUPER + Q)
-windows = { w1, w2 }
-active_win = w1
-dispatched = {}
-four_down.action()
-assert_dispatched({ { "close" } })
-print("4-down closes the active window: ok")
-
--- 4. with no active window there is nothing to close
-active_win = nil
-dispatched = {}
-four_down.action()
-assert(#dispatched == 0, "4-down with no active window must do nothing")
-print("4-down with no active window: ok")
-
--- 5. a spread is `pinchin` (the parser's "zoomin" alias), and fullscreens one
+-- 3. a spread is `pinchin` (the parser's "zoomin" alias), and fullscreens one
 -- way: mode "fullscreen", action "set", never a toggle
 active_win = w1
 dispatched = {}
@@ -132,14 +117,14 @@ assert(fs.args.mode == "fullscreen", "a spread must be fullscreen, not maximize"
 assert(fs.args.action == "set", "a spread must be one way, not a toggle")
 print("spread fullscreens the active window, one way: ok")
 
--- 6. with no active window it is a no-op
+-- 4. with no active window it is a no-op
 active_win = nil
 dispatched = {}
 spread.action()
 assert(#dispatched == 0, "a spread with no active window must do nothing")
 print("spread with no active window: ok")
 
--- 7. a squeeze is `pinchout`, and comes back out of fullscreen — unset on
+-- 5. a squeeze is `pinchout`, and comes back out of fullscreen — unset on
 -- the "fullscreen" mode, never a toggle of some other state
 w1.workspace = { id = 1, name = "1" }
 windows = { w1 }
@@ -153,7 +138,7 @@ assert(out.args.mode == "fullscreen", "a squeeze must target the fullscreen mode
 assert(out.args.action == "unset", "a squeeze must unset, not toggle")
 print("squeeze leaves fullscreen, one way: ok")
 
--- 8. with no active window it is a no-op
+-- 6. with no active window it is a no-op
 active_win = nil
 dispatched = {}
 squeeze.action()

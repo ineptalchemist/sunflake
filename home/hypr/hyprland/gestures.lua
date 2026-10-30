@@ -22,7 +22,6 @@ hl.gesture({ fingers = vars.workspaceSwipeFingers, direction = "horizontal", act
 --
 --   * three down: park the active window;
 --   * three up:   the most recently parked window back — to the top, focused;
---   * four down:  close the active window;
 --   * three pinch, fingers apart: fullscreen it;
 --   * three pinch, fingers together: come back out of fullscreen.
 --
@@ -104,20 +103,6 @@ hl.gesture({
                 raise(win)
                 return
             end
-        end
-    end,
-})
-
--- Four fingers down: close the active window. The swipe form of `SUPER + Q`;
--- like every gesture here it acts on the focused window, wherever the cursor
--- is. Guarded so an empty workspace is a no-op rather than a dispatcher with
--- nothing to close.
-hl.gesture({
-    fingers   = vars.gestureFingersMore,
-    direction = "down",
-    action    = function()
-        if hl.get_active_window() then
-            hl.dispatch(hl.dsp.window.close())
         end
     end,
 })

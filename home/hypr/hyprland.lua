@@ -109,13 +109,35 @@ hl.bind(mod .. " + SHIFT + down",  hl.dsp.window.move({ direction = "down" }))
 hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
--- The pad's three-finger tap is deliberately unbound. libinput's default tap
--- map sends a 1/2/3-finger tap as left/right/middle, so a three-finger tap is
--- the middle button — and this tree once swallowed it with a device-scoped
--- `mouse:274` bind that closed the active window. That bind is gone: the tap
--- is a middle click again (still no paste, `middle_click_paste` is off in
--- misc.lua; Hyprland's own groupbar middle-click close is back). Closing a
--- window from the pad is the four-finger down swipe in gestures.lua.
+-- Three-finger tap, twice, closes the active window. A tap is not a gesture:
+-- libinput's tap map turns 1/2/3 fingers into left/right/middle, so three
+-- fingers arrive as the pad's middle button — and four fingers never arrive at
+-- all (the map has three entries and drops the rest), which is why this is the
+-- only spare tap. The bind is scoped to the pad and swallows the middle click,
+-- which had no job (`middle_click_paste` is off in misc.lua); the pad's middle
+-- *button area* shares the code, so that goes with it.
+--
+-- Hyprland has no double-click detection of its own, so this counts them: the
+-- first tap arms a oneshot timer for the window, the second inside it closes
+-- and disarms. A lone tap therefore does nothing, and a slow second tap just
+-- re-arms instead of closing. The state is plain Lua, reset on every reload.
+local tap_window_ms = 350
+local tap_timer = nil
+
+hl.bind("mouse:274", function()
+  if tap_timer then
+    tap_timer:set_enabled(false)
+    tap_timer = nil
+    hl.dispatch(hl.dsp.window.close())
+    return
+  end
+
+  tap_timer = hl.timer(function()
+    tap_timer = nil
+  end, { timeout = tap_window_ms, type = "oneshot" })
+end, {
+  device = { inclusive = true, list = { "pxic2642:00-04ca:00b1-touchpad" } },
+})
 
 -- The shell's interface. `caelestia:*` names are its global shortcuts
 -- (from the dots' keybinds.lua); the keys are ours.
