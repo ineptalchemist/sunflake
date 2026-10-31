@@ -298,7 +298,14 @@ in
 
     systemd.user.services.rootbuddy-proxy = {
       description = "rootbuddy's domain allowlisting proxy";
-      wantedBy = [ "default.target" ];
+
+      # /etc/systemd/user is global. Do not auto-start this for every user:
+      # the buddy account also runs a user manager, and a default.target want
+      # let it grab 127.0.0.1:18889 first, so the human's proxy could not bind.
+      # The rootbuddy command starts it on demand; the condition keeps other
+      # users from starting it manually.
+      unitConfig.ConditionUser = human;
+
       serviceConfig = {
         ExecStart = "${pkgs.tinyproxy}/bin/tinyproxy -d -c ${pkgs.writeText "rootbuddy-proxy.conf" proxyConfigText}";
         Restart = "on-failure";
