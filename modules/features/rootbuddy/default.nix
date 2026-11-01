@@ -204,11 +204,27 @@ in
           The launch asks for your password too; network is allowlisted.
           EOF
 
-          if [ "''${ROOTBUDDY_NO_SNAPSHOT:-0}" != 1 ] && command -v snapper >/dev/null 2>&1; then
-            snapper -c home create -d "before rootbuddy $(date -Iseconds)" -u rootbuddy -p >&2 \
-              || echo "rootbuddy: could not snapshot /home; continuing" >&2
-            snapper -c srv create -d "before rootbuddy $(date -Iseconds)" -u rootbuddy -p >&2 \
-              || echo "rootbuddy: could not snapshot /srv; continuing" >&2
+          # Snapper's `-u` on create is userdata (KEY=VALUE), not the snapshot
+          # user; passing `-u rootbuddy` made the command fail. The description
+          # identifies the snapshot. A failed snapshot aborts the launch: the
+          # snapshots are the recovery control. ROOTBUDDY_NO_SNAPSHOT=1 is the
+          # explicit human override.
+          if [ "''${ROOTBUDDY_NO_SNAPSHOT:-0}" != 1 ]; then
+            if ! command -v snapper >/dev/null 2>&1; then
+              echo "rootbuddy: snapper not found; refusing to launch without a snapshot" >&2
+              echo "rootbuddy: set ROOTBUDDY_NO_SNAPSHOT=1 to launch anyway" >&2
+              exit 1
+            fi
+            if ! snapper -c home create -d "before rootbuddy $(date -Iseconds)" -p >&2; then
+              echo "rootbuddy: /home snapshot failed; refusing to launch without one" >&2
+              echo "rootbuddy: set ROOTBUDDY_NO_SNAPSHOT=1 to launch anyway" >&2
+              exit 1
+            fi
+            if ! snapper -c srv create -d "before rootbuddy $(date -Iseconds)" -p >&2; then
+              echo "rootbuddy: /srv snapshot failed; refusing to launch without one" >&2
+              echo "rootbuddy: set ROOTBUDDY_NO_SNAPSHOT=1 to launch anyway" >&2
+              exit 1
+            fi
           fi
 
           # A deliberate human bypass: no system scope, no network filter, no
@@ -262,6 +278,10 @@ in
         grep -q -- 'MemoryMax=75%' ${lib.getExe rootbuddy}
         grep -q -- 'rootbuddy-proxy' ${lib.getExe rootbuddy}
         grep -q -- 'snapper -c home create' ${lib.getExe rootbuddy}
+        grep -q -- 'snapper -c srv create' ${lib.getExe rootbuddy}
+        grep -q -- 'ROOTBUDDY_NO_SNAPSHOT' ${lib.getExe rootbuddy}
+        grep -q -- 'refusing to launch' ${lib.getExe rootbuddy}
+        ! grep -q -- 'create -d .* -u ' ${lib.getExe rootbuddy}
         ! grep -q -- 'systemd-run --user' ${lib.getExe rootbuddy}
 
         grep -q -- 'HTTPS_PROXY' ${lib.getExe runner}

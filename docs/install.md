@@ -251,8 +251,10 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
 - Migrate and curate the notes, seed the buddy clones. `rootbuddy` is wired as
   the user-space command on `portable`; its first launch asks for the launch
   password, snapshots `/home` and `/srv`, and starts behind the allowlisting
-  proxy. Log in to OpenCode inside `~/.local/share/rootbuddy`; blocked domains
-  are in `/etc/rootbuddy/proxy.allow` (edit with sudo).
+  proxy. A failed snapshot aborts the launch; `ROOTBUDDY_NO_SNAPSHOT=1` skips
+  the check only if you deliberately want a session without a recovery point.
+  Log in to OpenCode inside `~/.local/share/rootbuddy`; blocked domains are in
+  `/etc/rootbuddy/proxy.allow` (edit with sudo).
 
 ## Traps
 

@@ -285,8 +285,10 @@ sandboxed builds):
   data. It takes `/home` and `/srv` snapper snapshots before launch, then asks
   for your password at launch and enters a resource-limited **system scope**
   with a default-deny network filter; only a user-level, domain-allowlisting
-  proxy on loopback is reachable. The proxy allowlist is root-owned at
-  `/etc/rootbuddy/proxy.allow`; add a domain with sudo and restart the proxy.
+  proxy on loopback is reachable. A failed snapshot aborts the launch;
+  `ROOTBUDDY_NO_SNAPSHOT=1` is the explicit human override. The proxy allowlist
+  is root-owned at `/etc/rootbuddy/proxy.allow`; add a domain with sudo and
+  restart the proxy.
   The rig pre-allows only read-only tools, and every privileged command asks
   for your password in a zenity dialog. Its OpenCode state is under
   `~/.local/{share,state,cache}/rootbuddy`, so it does not share the host
