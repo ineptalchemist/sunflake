@@ -297,7 +297,9 @@ sandboxed builds):
   launches and the human no-scope path remain outside it. It covers the GNOME
   Keyring service and its control/files, not file-based secrets: `~/.ssh`,
   `~/.gnupg`, Nix/gh/git credentials, browser profiles and the host OpenCode
-  state are still readable as the user.
+  state are still readable as the user. The network and D-Bus proxies start
+  with rootbuddy and stop when the last rootbuddy session exits; a concurrent
+  session keeps them alive.
   The rig pre-allows only read-only tools, and every privileged command asks
   for your password in a zenity dialog. Its OpenCode state is under
   `~/.local/{share,state,cache}/rootbuddy`, so it does not share the host

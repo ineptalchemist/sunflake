@@ -198,6 +198,7 @@ in
         name = "rootbuddy";
         runtimeInputs = [
           pkgs.coreutils
+          pkgs.gnugrep
           pkgs.snapper
           pkgs.systemd
         ];
@@ -253,6 +254,22 @@ in
             exec ${runner}/bin/rootbuddy-run "$@"
           fi
 
+          # The proxies exist only for rootbuddy. Stop them when this session
+          # exits, unless another rootbuddy service is still active. If the
+          # system manager cannot be queried, leave them alone rather than
+          # disrupting a concurrent session.
+          # shellcheck disable=SC2329 # invoked by the EXIT trap
+          cleanup_proxies() {
+            if ! systemctl list-units --state=active --no-legend 'rootbuddy-*.service' >/dev/null 2>&1; then
+              return 0
+            fi
+            if systemctl list-units --state=active --no-legend 'rootbuddy-*.service' 2>/dev/null | grep -q .; then
+              return 0
+            fi
+            systemctl --user stop rootbuddy-dbus-proxy rootbuddy-proxy >/dev/null 2>&1 || true
+          }
+          trap cleanup_proxies EXIT
+
           # Reload user units and clear any previous start-limit before
           # starting the proxies. The network proxy is restarted so its
           # editable allowlist is picked up.
@@ -306,7 +323,7 @@ in
           # works through the filtered bus or its private socket; Secret
           # Service is not on the proxy allowlist.
           /run/wrappers/bin/sudo -k || true
-          exec /run/wrappers/bin/sudo /run/current-system/sw/bin/systemd-run --system --pty --quiet --collect \
+          /run/wrappers/bin/sudo /run/current-system/sw/bin/systemd-run --system --pty --quiet --collect \
             --unit="rootbuddy-$(date +%s)" \
             -p User=${human} -p Group=users \
             -p SupplementaryGroups="wheel buddies video render input networkmanager" \
@@ -319,7 +336,8 @@ in
             -p InaccessiblePaths=-${runtimeDir}/gcr \
             -p InaccessiblePaths=-${runtimeDir}/gnupg \
             "''${setenv[@]}" \
-            -- ${runner}/bin/rootbuddy-run "$@"
+            -- ${runner}/bin/rootbuddy-run "$@" || rc=$?
+          exit "''${rc:-0}"
         '';
       };
 
@@ -339,6 +357,8 @@ in
         grep -q -- 'InaccessiblePaths=-/run/user/1001/keyring' ${lib.getExe rootbuddy}
         grep -q -- 'InaccessiblePaths=-/home/user/.local/share/keyrings' ${lib.getExe rootbuddy}
         grep -q -- 'ROOTBUDDY_FILTERED_BUS=1' ${lib.getExe rootbuddy}
+        grep -q -- 'trap cleanup_proxies EXIT' ${lib.getExe rootbuddy}
+        grep -q -- 'systemctl --user stop rootbuddy-dbus-proxy rootbuddy-proxy' ${lib.getExe rootbuddy}
         grep -q -- 'snapper -c home create' ${lib.getExe rootbuddy}
         grep -q -- 'snapper -c srv create' ${lib.getExe rootbuddy}
         grep -q -- 'ROOTBUDDY_NO_SNAPSHOT' ${lib.getExe rootbuddy}

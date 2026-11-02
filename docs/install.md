@@ -260,7 +260,8 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
   portal are not available. Password managers launched inside rootbuddy may
   lose keyring-backed unlock; launch them normally outside, or use their master
   password. The filter covers GNOME Keyring, not file-based credentials such as
-  `~/.ssh`, `~/.gnupg`, Nix/gh/git tokens or browser profiles.
+  `~/.ssh`, `~/.gnupg`, Nix/gh/git tokens or browser profiles. The two proxies
+  stop when the last rootbuddy session exits.
 
 ## Traps
 
