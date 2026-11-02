@@ -30,6 +30,7 @@
     imports = with self.nixosModules; [
       boot
       hardware
+      memory
       locale
       network
       nix

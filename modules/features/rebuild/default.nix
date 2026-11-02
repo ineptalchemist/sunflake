@@ -42,7 +42,18 @@
           news     home-manager news
           fmt      nix fmt
           env      print the resolved checkout, host and user
+          pin      pin the running system as a boot-menu profile
+          unpin    remove a pinned boot-menu profile
           help     this text
+
+        pin takes an optional name and source:
+          rebuild pin [NAME] [SOURCE]
+
+        NAME defaults to a timestamp; SOURCE defaults to /run/current-system.
+        SOURCE may be a generation link such as
+        /nix/var/nix/profiles/system-42-link. Pins live under
+        /nix/var/nix/profiles/system-profiles/ and each has one generation, so
+        the normal ten-generation limit does not cycle them out.
 
         Environment overrides: SUNFLAKE_DIR, SUNFLAKE_HOST, SUNFLAKE_USER
       '';
@@ -146,6 +157,53 @@
           printf 'repo: %s\nhost: %s\nuser: %s\n' "$REPO" "$HOST" "$HM_USER"
         }
 
+        # A pinned build is a separate system profile with one generation. The
+        # bootloader reads the current generation of every system profile, so a
+        # pin stays in the menu even when the normal profile cycles past the
+        # ten-generation limit.
+        cmd_pin() {
+          local name="''${1:-$(date +%Y-%m-%d-%H%M)}"
+          local source="''${2:-/run/current-system}"
+          local profile="/nix/var/nix/profiles/system-profiles/pinned-$name"
+
+          [ -n "$name" ] || die "pin name must not be empty"
+          case "$name" in
+            *[!A-Za-z0-9._-]*) die "pin name '$name' may only contain letters, digits, dot, dash and underscore" ;;
+          esac
+
+          [ -f "$source/boot.json" ] \
+            || die "$source is not a NixOS system (no boot.json)"
+          if [ -e "$profile" ]; then
+            die "pin '$name' already exists; choose another name or run: rebuild unpin $name"
+          fi
+
+          sudo nix-env --profile "$profile" --set "$source" \
+            || die "could not create the pinned profile"
+          sudo /run/current-system/bin/switch-to-configuration boot \
+            || die "pinned profile created, but the bootloader update failed"
+
+          printf 'Pinned %s as [pinned-%s].\n' "$source" "$name" >&2
+          printf 'Remove it with: rebuild unpin %s\n' "$name" >&2
+        }
+
+        cmd_unpin() {
+          local name="''${1:-}"
+          local profile
+
+          [ -n "$name" ] || die "usage: rebuild unpin NAME"
+          case "$name" in
+            *[!A-Za-z0-9._-]*) die "pin name '$name' may only contain letters, digits, dot, dash and underscore" ;;
+          esac
+          profile="/nix/var/nix/profiles/system-profiles/pinned-$name"
+          [ -e "$profile" ] || die "no pinned profile '$name'"
+
+          sudo rm -f "$profile" "$profile"-*-link
+          sudo /run/current-system/bin/switch-to-configuration boot \
+            || die "pinned profile removed, but the bootloader update failed"
+
+          printf 'Unpinned %s.\n' "$name" >&2
+        }
+
         # System first: it is the boot-critical half, so a later failure in the
         # home half still leaves a working machine.
         cmd_all() {
@@ -171,6 +229,8 @@
           check) REPO="$(find_repo)"; cmd_check ;;
           dry) REPO="$(find_repo)"; cmd_dry ;;
           fmt) REPO="$(find_repo)"; cmd_fmt ;;
+          pin) cmd_pin "''${2:-}" "''${3:-}" ;;
+          unpin) cmd_unpin "''${2:-}" ;;
           *) die "unknown command '$COMMAND' (try: rebuild help)" ;;
         esac
       '';

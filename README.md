@@ -29,6 +29,7 @@ modules/
     core/                     umbrella module every host imports
     boot/ hardware/ locale/ network/ nix/     the bootable baseline
     cli/                                      the terminal toolbelt every host carries
+    memory/                                   zram compressed swap
     logind/                                   lid, power key and idle ownership
     maintenance/                              SMART health checks and journal bounds
     graphics/ audio/ bluetooth/ fonts/        a machine with a display…
@@ -201,7 +202,16 @@ rebuild sys      # sudo nixos-rebuild switch
 rebuild home     # home-manager switch
 rebuild all      # system, then home
 rebuild check    # nix flake check
+rebuild pin NAME # keep the running build as a boot-menu profile
+rebuild unpin NAME
 ```
+
+The normal system profile keeps the last 10 generations
+(`boot.loader.systemd-boot.configurationLimit`). A pin is a separate system
+profile with one generation, so it is not part of that cycle and is shown in
+the boot menu as `[pinned-NAME]`. Pins are current generations of their own
+profiles, so the weekly GC keeps them. Each pin costs about 55 MiB in `/boot`;
+check `df -h /boot` before making several.
 
 The same actions are launcher entries on the graphical hosts, each opening a
 terminal for the sudo prompt.
@@ -448,6 +458,13 @@ sandboxed builds):
   capped at 1 GiB, the store gets a weekly optimiser pass, and Home Manager
   generations expire after 30 days. The off-machine restic target is still the
   open item.
+- **zram and pinned builds are in the tree** (2026-11-02): zram compressed swap
+  is enabled on every host at 50 % of RAM with zstd, giving agents and virtual
+  machines a memory cushion without disk I/O. `rebuild pin [NAME] [SOURCE]`
+  keeps the running system — or a generation link passed as `SOURCE` — as a
+  one-generation system profile in the boot menu, and `rebuild unpin NAME`
+  removes it. Normal builds remain capped at the last ten by
+  `configurationLimit`.
 - **The btrfs storage layout, the shared buddy workspace and the installer ISO
   are in the tree** (2026-10-23; the layout was applied to `portable` on
   2026-10-26): disko owns `portable`'s disk (`@`/`@nix`/`@home`/`@agents`, plus
