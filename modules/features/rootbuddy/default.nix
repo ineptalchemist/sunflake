@@ -147,7 +147,7 @@ in
           # this flag; it deliberately uses the real session.
           if [ "''${ROOTBUDDY_FILTERED_BUS:-0}" = 1 ]; then
             for path in ${runtimeDir}/bus ${runtimeDir}/keyring ${humanHome}/.local/share/keyrings; do
-              if [ -e "$path" ]; then
+              if [ -r "$path" ]; then
                 echo "rootbuddy: keyring isolation check failed: $path is visible" >&2
                 echo "rootbuddy: refusing to start; use ROOTBUDDY_NO_SCOPE=1 only as the human" >&2
                 exit 1
@@ -253,8 +253,12 @@ in
             exec ${runner}/bin/rootbuddy-run "$@"
           fi
 
-          # Reload the allowlist on every launch; a failed proxy leaves the
-          # system scope with no network, which is the safe failure.
+          # Reload user units and clear any previous start-limit before
+          # starting the proxies. The network proxy is restarted so its
+          # editable allowlist is picked up.
+          systemctl --user daemon-reload >/dev/null 2>&1 || true
+          systemctl --user reset-failed rootbuddy-proxy >/dev/null 2>&1 || true
+          systemctl --user reset-failed rootbuddy-dbus-proxy >/dev/null 2>&1 || true
           if ! systemctl --user restart rootbuddy-proxy >/dev/null 2>&1; then
             echo "rootbuddy: could not start rootbuddy-proxy; the agent will have no network" >&2
           fi
@@ -268,9 +272,14 @@ in
             exit 1
           fi
           if ! timeout 5 busctl --address="unix:path=${runtimeDir}/rootbuddy/bus" list >/dev/null 2>&1; then
-            echo "rootbuddy: filtered D-Bus proxy not ready; refusing to launch" >&2
-            echo "rootbuddy: set ROOTBUDDY_NO_SCOPE=1 only as the human for a bypass" >&2
-            exit 1
+            # The unit may still be running from a pre-rebuild generation with
+            # an old ExecStart; restart once before refusing.
+            systemctl --user restart rootbuddy-dbus-proxy >/dev/null 2>&1 || true
+            if ! timeout 5 busctl --address="unix:path=${runtimeDir}/rootbuddy/bus" list >/dev/null 2>&1; then
+              echo "rootbuddy: filtered D-Bus proxy not ready; refusing to launch" >&2
+              echo "rootbuddy: set ROOTBUDDY_NO_SCOPE=1 only as the human for a bypass" >&2
+              exit 1
+            fi
           fi
 
           # Carry the user-session environment into the system service. The
@@ -341,6 +350,7 @@ in
         grep -q -- 'NO_PROXY' ${lib.getExe runner}
         grep -q -- '--standalone' ${lib.getExe runner}
         grep -q -- 'keyring isolation check failed' ${lib.getExe runner}
+        grep -q -- '-r "$path"' ${lib.getExe runner}
         grep -q -- 'ROOTBUDDY_FILTERED_BUS' ${lib.getExe runner}
         grep -q -- '${sudoWrapper}/bin' ${lib.getExe runner}
 
@@ -355,6 +365,7 @@ in
         grep -q -- 'github' ${pkgs.writeText "rootbuddy-allow" proxyAllowlist}
 
         # Regression pins for the session-bus allowlist: only notifications.
+        grep -q -- 'unix:path=%t/bus' ${./default.nix}
         grep -q -- '--filter' ${./default.nix}
         grep -q -- '--talk=org.freedesktop.Notifications' ${./default.nix}
         ! grep -q -- '--talk=org.freedesktop.secrets' ${./default.nix}
@@ -412,7 +423,7 @@ in
         RuntimeDirectory = "rootbuddy";
         RuntimeDirectoryMode = "0700";
         UMask = "0077";
-        ExecStart = "${pkgs.xdg-dbus-proxy}/bin/xdg-dbus-proxy %t/bus %t/rootbuddy/bus --filter --talk=org.freedesktop.Notifications";
+        ExecStart = "${pkgs.xdg-dbus-proxy}/bin/xdg-dbus-proxy unix:path=%t/bus %t/rootbuddy/bus --filter --talk=org.freedesktop.Notifications";
         Restart = "on-failure";
         RestartSec = 2;
         NoNewPrivileges = true;
