@@ -440,7 +440,7 @@ sandboxed builds):
   and Impress handlers wired explicitly; the lighter alternatives remain a
   catalog decision.
 - **The power and maintenance audit is in the tree** (2026-11-02): UPower powers
-  off at 5 % (critical 10 %, low 20 %), `portable` stops charging at 90 %, lid
+  off at 5 % (critical 10 %, low 20 %), `portable` stops charging at 80 %, lid
   close on AC keeps running while closing on battery still suspends, the power
   button suspends on `portable` (and still powers off elsewhere), Caelestia
   stops suspending while charging but still locks and blanks the screen, logind

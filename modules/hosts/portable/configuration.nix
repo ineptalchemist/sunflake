@@ -88,20 +88,21 @@
     # --- Laptop specifics
     # Battery, backlight and power profiles come from modules/system/power.
     #
-    # The charge controller exposes a writable end threshold. Keep it at 90%
-    # rather than 100%: the last 10% is the part that ages the cell fastest.
-    # The attribute is sysfs, so a oneshot service is the declarative way to
-    # set it; the condition keeps the service inert on hardware that does not
-    # expose the file.
+    # LG exposes its battery-care limit at this platform attribute. It accepts
+    # 80 or 100; 90 is rejected with EINVAL. 80 is the only reduced setting, and
+    # 100 is no limit. Also update the generic power-supply view when the
+    # firmware accepts it; the LG attribute is the one that always exists.
     systemd.services.battery-charge-limit = {
-      description = "Limit battery charge to 90%";
+      description = "Limit battery charge to 80%";
       wantedBy = [ "multi-user.target" ];
-      unitConfig.ConditionPathExists = "/sys/class/power_supply/BAT0/charge_control_end_threshold";
+      unitConfig.ConditionPathExists = "/sys/devices/platform/lg-laptop/battery_care_limit";
       serviceConfig = {
         Type = "oneshot";
         RemainAfterExit = true;
         ExecStart = "${pkgs.writeShellScript "battery-charge-limit" ''
-          echo 90 > /sys/class/power_supply/BAT0/charge_control_end_threshold
+          set -euo pipefail
+          echo 80 > /sys/devices/platform/lg-laptop/battery_care_limit
+          echo 80 > /sys/class/power_supply/BAT0/charge_control_end_threshold 2>/dev/null || true
         ''}";
       };
     };
