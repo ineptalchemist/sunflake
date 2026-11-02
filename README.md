@@ -303,7 +303,8 @@ sandboxed builds):
   The rig pre-allows only read-only tools, and every privileged command asks
   for your password in a zenity dialog. Its OpenCode state is under
   `~/.local/{share,state,cache}/rootbuddy`, so it does not share the host
-  agent's service or sessions. It is not an isolation boundary: the SKILL
+  agent's service or sessions. It opens in `/home/user`; the sunflake checkout
+  is a `cd` away when a repair needs it. It is not an isolation boundary: the SKILL
   policy, the snapshots, and the password prompts are the limits. The Nix
   daemon, the browser/user services, the model provider and allowed domains
   are outside the network filter.

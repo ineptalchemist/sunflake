@@ -31,7 +31,6 @@ let
   human = "user";
   humanHome = "/home/user";
   runtimeDir = "/run/user/1001";
-  repo = "/srv/buddy/ricebuddy/repositories/sunflake";
 
   # The proxy port is also the only loopback service the system scope needs.
   proxyPort = 18889;
@@ -171,11 +170,10 @@ in
             export no_proxy="$NO_PROXY"
           fi
 
-          if [ -d ${repo} ]; then
-            cd ${repo}
-          else
-            cd "$HOME"
-          fi
+          # Start at the human's home, not the sunflake checkout. rootbuddy is
+          # the user-session exception, not a repo-oriented buddy; the repo is
+          # one `cd` away when a repair needs it.
+          cd "$HOME"
 
           # Placement matters: `opencode --standalone` for the TUI and global
           # flags, but `opencode run --standalone` for a subcommand.
@@ -381,6 +379,8 @@ in
 
         grep -q -- 'HTTPS_PROXY' ${lib.getExe runner}
         grep -q -- 'NO_PROXY' ${lib.getExe runner}
+        grep -q -- 'cd "$HOME"' ${lib.getExe runner}
+        ! grep -q -- 'repositories/sunflake' ${lib.getExe runner}
         grep -q -- '--standalone' ${lib.getExe runner}
         grep -q -- 'keyring isolation check failed' ${lib.getExe runner}
         grep -q -- '-r "$path"' ${lib.getExe runner}
