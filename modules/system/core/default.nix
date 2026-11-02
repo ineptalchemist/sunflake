@@ -34,6 +34,8 @@
       network
       nix
       cli
+      logind
+      maintenance
     ];
 
     # Baseline CLI and diagnostic tooling shared by every host. Anything that

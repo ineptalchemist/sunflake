@@ -182,17 +182,27 @@
         inhibitWhenAudio = true;
         timeouts = [
           {
-            timeout = 180;
+            timeout = 900;
             idleAction = "lock";
           }
           {
-            timeout = 300;
+            # Lock before blanking: DPMS at five minutes would leave the
+            # session unlocked behind a dark screen for ten minutes.
+            timeout = 1200;
             idleAction = "dpms off";
             returnAction = "dpms on";
           }
           {
-            timeout = 600;
+            # Thirty minutes, not ten: `lockBeforeSleep` locks before a
+            # suspend, so a shorter suspend would make the 15-minute lock
+            # timeout unreachable.
+            timeout = 1800;
             idleAction = "suspend";
+
+            # Keep the session alive while charging. The lock and DPMS
+            # timeouts above still run, so a closed lid on AC locks and blanks
+            # the screen without suspending a build or sync.
+            inhibitWhenCharging = true;
           }
         ];
       };

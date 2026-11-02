@@ -17,6 +17,15 @@
       options = "--delete-older-than 30d";
     };
 
+    # The sweep for paths written before `auto-optimise-store` existed (or by
+    # builders that bypassed it). New paths are linked as they are added; this
+    # periodically deduplicates the rest without making every build pay for it.
+    nix.optimise = {
+      automatic = true;
+      dates = [ "weekly" ];
+      persistent = true;
+    };
+
     # De-duplicate identical store paths instead of leaving hard-linked
     # copies behind after every build.
     nix.settings.auto-optimise-store = true;

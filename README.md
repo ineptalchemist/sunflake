@@ -29,6 +29,8 @@ modules/
     core/                     umbrella module every host imports
     boot/ hardware/ locale/ network/ nix/     the bootable baseline
     cli/                                      the terminal toolbelt every host carries
+    logind/                                   lid, power key and idle ownership
+    maintenance/                              SMART health checks and journal bounds
     graphics/ audio/ bluetooth/ fonts/        a machine with a display…
     session/                                  …and the session it runs
     power/                                    battery + backlight (laptops only)
@@ -437,6 +439,15 @@ sandboxed builds):
   narrow it. Office is native **LibreOffice**, not a Flatpak, with Writer, Calc
   and Impress handlers wired explicitly; the lighter alternatives remain a
   catalog decision.
+- **The power and maintenance audit is in the tree** (2026-11-02): UPower powers
+  off at 5 % (critical 10 %, low 20 %), `portable` stops charging at 90 %, lid
+  close on AC keeps running while closing on battery still suspends, the power
+  button suspends on `portable` (and still powers off elsewhere), Caelestia
+  stops suspending while charging but still locks and blanks the screen, logind
+  leaves idle actions to Caelestia, `smartd` monitors disk health, journald is
+  capped at 1 GiB, the store gets a weekly optimiser pass, and Home Manager
+  generations expire after 30 days. The off-machine restic target is still the
+  open item.
 - **The btrfs storage layout, the shared buddy workspace and the installer ISO
   are in the tree** (2026-10-23; the layout was applied to `portable` on
   2026-10-26): disko owns `portable`'s disk (`@`/`@nix`/`@home`/`@agents`, plus

@@ -88,6 +88,37 @@
     # --- Laptop specifics
     # Battery, backlight and power profiles come from modules/system/power.
     #
+    # The charge controller exposes a writable end threshold. Keep it at 90%
+    # rather than 100%: the last 10% is the part that ages the cell fastest.
+    # The attribute is sysfs, so a oneshot service is the declarative way to
+    # set it; the condition keeps the service inert on hardware that does not
+    # expose the file.
+    systemd.services.battery-charge-limit = {
+      description = "Limit battery charge to 90%";
+      wantedBy = [ "multi-user.target" ];
+      unitConfig.ConditionPathExists = "/sys/class/power_supply/BAT0/charge_control_end_threshold";
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        ExecStart = "${pkgs.writeShellScript "battery-charge-limit" ''
+          echo 90 > /sys/class/power_supply/BAT0/charge_control_end_threshold
+        ''}";
+      };
+    };
+
+    # The shared maintenance module monitors autodetected disks. This host has
+    # exactly one NVMe, so name it explicitly and schedule the standard short
+    # daily / long weekly self-tests; smartd logs the results to the journal.
+    services.smartd = {
+      autodetect = false;
+      devices = [
+        {
+          device = "/dev/nvme0n1";
+          options = "-d nvme -a -s (S/../.././02|L/../../7/04)";
+        }
+      ];
+    };
+
     # The iGPU is Intel Gen9+ (Iris Xe), so the iHD driver is the one for
     # VA-API decode; only a pre-Broadwell part needs intel-vaapi-driver.
     # `vainfo` is the check: LIBVA_DRIVER_NAME=iHD vainfo.

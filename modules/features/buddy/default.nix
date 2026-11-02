@@ -61,13 +61,19 @@
       ++ map (name: "${shared}/${name}") names
       ++ repoPaths;
 
+      # The shared `tmp` lane is for ephemeral hand-offs; everything else keeps
+      # the usual no-age rule.
+      laneAge = lane: if lane == "tmp" then "30d" else "-";
+
       dirs = [
         "d /srv 0755 root root -"
         "d /srv/buddy 0755 root root -"
         "d ${shared} 2755 root buddies -"
         "d ${shared}/inbox 2755 user buddies -"
       ]
-      ++ map (lane: "d ${shared}/${lane} 2775 buddy buddies -") (lib.remove "inbox" registry.lanes)
+      ++ map (lane: "d ${shared}/${lane} 2775 buddy buddies ${laneAge lane}") (
+        lib.remove "inbox" registry.lanes
+      )
       ++ [ "d /srv/buddy/notes 2775 buddy buddies -" ]
       ++ lib.concatMap (
         buddy:

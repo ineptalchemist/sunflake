@@ -173,4 +173,26 @@
       text = builtins.readFile "${nix-search-tv.src}/nixpkgs.sh";
     })
   ];
+
+  # `nix.gc` cleans the system profile; Home Manager generations are a separate
+  # history and otherwise accumulate forever. Expire them on the same weekly
+  # cadence as the rest of the maintenance timers; `Persistent` catches a run
+  # missed while the machine was off.
+  systemd.user.services.home-manager-expire = {
+    Unit.Description = "Expire Home Manager generations older than 30 days";
+    Service = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.home-manager}/bin/home-manager expire-generations '-30 days'";
+    };
+  };
+
+  systemd.user.timers.home-manager-expire = {
+    Unit.Description = "Weekly Home Manager generation expiry";
+    Timer = {
+      OnCalendar = "weekly";
+      Persistent = true;
+      RandomizedDelaySec = "1h";
+    };
+    Install.WantedBy = [ "timers.target" ];
+  };
 }
