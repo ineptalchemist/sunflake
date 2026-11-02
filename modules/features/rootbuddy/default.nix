@@ -280,6 +280,17 @@ in
             echo "rootbuddy: could not start rootbuddy-proxy; the agent will have no network" >&2
           fi
 
+          # Give the proxy a moment to create and bind the socket.
+          wait_for_dbus_proxy() {
+            for _ in 1 2 3 4 5 6 7 8 9 10; do
+              if busctl --address="unix:path=${runtimeDir}/rootbuddy/bus" list >/dev/null 2>&1; then
+                return 0
+              fi
+              sleep 0.25
+            done
+            return 1
+          }
+
           # Give the agent a filtered session bus. User systemd uses its
           # private socket; notifications are allowed on this bus; Secret
           # Service is not. The real bus is hidden by the system scope below.
@@ -288,11 +299,11 @@ in
             echo "rootbuddy: set ROOTBUDDY_NO_SCOPE=1 only as the human for a bypass" >&2
             exit 1
           fi
-          if ! timeout 5 busctl --address="unix:path=${runtimeDir}/rootbuddy/bus" list >/dev/null 2>&1; then
+          if ! wait_for_dbus_proxy; then
             # The unit may still be running from a pre-rebuild generation with
             # an old ExecStart; restart once before refusing.
             systemctl --user restart rootbuddy-dbus-proxy >/dev/null 2>&1 || true
-            if ! timeout 5 busctl --address="unix:path=${runtimeDir}/rootbuddy/bus" list >/dev/null 2>&1; then
+            if ! wait_for_dbus_proxy; then
               echo "rootbuddy: filtered D-Bus proxy not ready; refusing to launch" >&2
               echo "rootbuddy: set ROOTBUDDY_NO_SCOPE=1 only as the human for a bypass" >&2
               exit 1
@@ -359,6 +370,8 @@ in
         grep -q -- 'ROOTBUDDY_FILTERED_BUS=1' ${lib.getExe rootbuddy}
         grep -q -- 'trap cleanup_proxies EXIT' ${lib.getExe rootbuddy}
         grep -q -- 'systemctl --user stop rootbuddy-dbus-proxy rootbuddy-proxy' ${lib.getExe rootbuddy}
+        grep -q -- 'wait_for_dbus_proxy' ${lib.getExe rootbuddy}
+        grep -q -- 'sleep 0.25' ${lib.getExe rootbuddy}
         grep -q -- 'snapper -c home create' ${lib.getExe rootbuddy}
         grep -q -- 'snapper -c srv create' ${lib.getExe rootbuddy}
         grep -q -- 'ROOTBUDDY_NO_SNAPSHOT' ${lib.getExe rootbuddy}
