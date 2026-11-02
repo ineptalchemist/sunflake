@@ -146,9 +146,16 @@ recovery is the pre-session `/home` and `/srv` snapper snapshots. The launch is
 also a password prompt into a resource-limited system scope with a
 default-deny network filter: only a user-level domain-allowlisting proxy on
 loopback is reachable, and the allowlist is root-owned at
-`/etc/rootbuddy/proxy.allow`. This is accident reduction, not a boundary: the
-Nix daemon, the browser/user services, the model provider and allowed domains
-are outside it. The rest is the SKILL policy.
+`/etc/rootbuddy/proxy.allow`. The scope also gets a filtered session bus:
+user systemd uses its private socket and notifications are allowed, but Secret
+Service and the broad desktop portal are not on the bus; the real bus plus the
+GNOME keyring control/files are hidden inside the scope. Same-uid `/proc`, user
+services, compositor/portal launches and the human no-scope path still bypass
+it. It covers GNOME Keyring, not file-based secrets: `~/.ssh`, `~/.gnupg`,
+Nix/gh/git credentials, browser profiles and host OpenCode state remain
+readable. This is accident reduction, not a boundary: the Nix daemon, the
+browser/user services, the model provider and allowed domains are outside it.
+The rest is the SKILL policy.
 
 ## Install
 

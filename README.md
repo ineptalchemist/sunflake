@@ -288,7 +288,16 @@ sandboxed builds):
   proxy on loopback is reachable. A failed snapshot aborts the launch;
   `ROOTBUDDY_NO_SNAPSHOT=1` is the explicit human override. The proxy allowlist
   is root-owned at `/etc/rootbuddy/proxy.allow`; add a domain with sudo and
-  restart the proxy.
+  restart the proxy. The scope also gets a filtered session bus: user systemd
+  uses its private socket and notifications are allowed, but Secret Service and
+  the broad desktop portal are not on the bus. Keyring-backed password-manager
+  unlocks may fail inside rootbuddy; your normal session and password managers
+  launched outside are unaffected. The keyring filter is only for rootbuddy's
+  scoped process tree; same-uid `/proc`, user services, compositor/portal
+  launches and the human no-scope path remain outside it. It covers the GNOME
+  Keyring service and its control/files, not file-based secrets: `~/.ssh`,
+  `~/.gnupg`, Nix/gh/git credentials, browser profiles and the host OpenCode
+  state are still readable as the user.
   The rig pre-allows only read-only tools, and every privileged command asks
   for your password in a zenity dialog. Its OpenCode state is under
   `~/.local/{share,state,cache}/rootbuddy`, so it does not share the host

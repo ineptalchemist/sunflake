@@ -596,11 +596,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793348882,
-        "narHash": "sha256-z9WrNZYgFUuQwLkt8LyVxV+RxS2YvsKRZP7t1hyX10E=",
+        "lastModified": 1793580806,
+        "narHash": "sha256-x7qWIz5JQ2BTYS8ePBYaaiiPAIHlqkbSvl2EZWlkZGM=",
         "owner": "ineptalchemist",
         "repo": "rootbuddy",
-        "rev": "53eef18aeef4b42f4c1558b96efe471d9f5e63f5",
+        "rev": "001954c1d0ebe586d677739e3988b6253102e592",
         "type": "github"
       },
       "original": {

@@ -254,7 +254,13 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
   proxy. A failed snapshot aborts the launch; `ROOTBUDDY_NO_SNAPSHOT=1` skips
   the check only if you deliberately want a session without a recovery point.
   Log in to OpenCode inside `~/.local/share/rootbuddy`; blocked domains are in
-  `/etc/rootbuddy/proxy.allow` (edit with sudo).
+  `/etc/rootbuddy/proxy.allow` (edit with sudo). The rootbuddy scope has a
+  filtered session bus: `systemctl --user` uses its private socket and
+  notifications work, but GNOME Keyring/Secret Service and the broad desktop
+  portal are not available. Password managers launched inside rootbuddy may
+  lose keyring-backed unlock; launch them normally outside, or use their master
+  password. The filter covers GNOME Keyring, not file-based credentials such as
+  `~/.ssh`, `~/.gnupg`, Nix/gh/git tokens or browser profiles.
 
 ## Traps
 

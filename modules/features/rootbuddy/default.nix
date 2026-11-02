@@ -30,6 +30,7 @@
 let
   human = "user";
   humanHome = "/home/user";
+  runtimeDir = "/run/user/1001";
   repo = "/srv/buddy/ricebuddy/repositories/sunflake";
 
   # The proxy port is also the only loopback service the system scope needs.
@@ -141,6 +142,24 @@ in
             "" | dumb) export TERM=xterm-256color ;;
           esac
 
+          # Fail closed if the scoped mount did not actually hide the real
+          # session bus or keyring. The human-only no-scope path does not set
+          # this flag; it deliberately uses the real session.
+          if [ "''${ROOTBUDDY_FILTERED_BUS:-0}" = 1 ]; then
+            for path in ${runtimeDir}/bus ${runtimeDir}/keyring ${humanHome}/.local/share/keyrings; do
+              if [ -e "$path" ]; then
+                echo "rootbuddy: keyring isolation check failed: $path is visible" >&2
+                echo "rootbuddy: refusing to start; use ROOTBUDDY_NO_SCOPE=1 only as the human" >&2
+                exit 1
+              fi
+            done
+            if [ ! -S ${runtimeDir}/rootbuddy/bus ]; then
+              echo "rootbuddy: filtered D-Bus proxy socket is missing" >&2
+              echo "rootbuddy: refusing to start; use ROOTBUDDY_NO_SCOPE=1 only as the human" >&2
+              exit 1
+            fi
+          fi
+
           # The system scope is the filter; this is the only allowed egress.
           # The bypass is a human decision (ROOTBUDDY_NO_SCOPE=1).
           if [ "''${ROOTBUDDY_NO_SCOPE:-0}" != 1 ]; then
@@ -201,7 +220,7 @@ in
           cat >&2 <<'EOF'
           rootbuddy: user-space break-glass agent.
           Not sandboxed. Sudo commands ask for your password.
-          The launch asks for your password too; network is allowlisted.
+          The launch asks for your password too; the scoped network and keyring are filtered.
           EOF
 
           # Snapper's `-u` on create is userdata (KEY=VALUE), not the snapshot
@@ -228,7 +247,8 @@ in
           fi
 
           # A deliberate human bypass: no system scope, no network filter, no
-          # proxy. The agent cannot set this itself.
+          # proxy. Inside an existing scope it still cannot see the real bus;
+          # only an outside user service/approval can reach it.
           if [ "''${ROOTBUDDY_NO_SCOPE:-0}" = 1 ]; then
             exec ${runner}/bin/rootbuddy-run "$@"
           fi
@@ -239,21 +259,43 @@ in
             echo "rootbuddy: could not start rootbuddy-proxy; the agent will have no network" >&2
           fi
 
+          # Give the agent a filtered session bus. User systemd uses its
+          # private socket; notifications are allowed on this bus; Secret
+          # Service is not. The real bus is hidden by the system scope below.
+          if ! systemctl --user start rootbuddy-dbus-proxy >/dev/null 2>&1; then
+            echo "rootbuddy: could not start the filtered D-Bus proxy; refusing to launch" >&2
+            echo "rootbuddy: set ROOTBUDDY_NO_SCOPE=1 only as the human for a bypass" >&2
+            exit 1
+          fi
+          if ! timeout 5 busctl --address="unix:path=${runtimeDir}/rootbuddy/bus" list >/dev/null 2>&1; then
+            echo "rootbuddy: filtered D-Bus proxy not ready; refusing to launch" >&2
+            echo "rootbuddy: set ROOTBUDDY_NO_SCOPE=1 only as the human for a bypass" >&2
+            exit 1
+          fi
+
           # Carry the user-session environment into the system service. The
-          # system manager does not inherit it.
+          # system manager does not inherit it. DBUS_SESSION_BUS_ADDRESS is
+          # replaced below with the filtered proxy socket.
           setenv=()
           for var in \
-            TERM DISPLAY WAYLAND_DISPLAY XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS \
+            TERM DISPLAY WAYLAND_DISPLAY XDG_RUNTIME_DIR \
             HYPRLAND_INSTANCE_SIGNATURE XDG_SESSION_TYPE XDG_CURRENT_DESKTOP LANG LC_ALL
           do
             if [ -n "''${!var:-}" ]; then
               setenv+=( "--setenv=$var=''${!var}" )
             fi
           done
+          setenv+=( "--setenv=DBUS_SESSION_BUS_ADDRESS=unix:path=${runtimeDir}/rootbuddy/bus" )
+          setenv+=( "--setenv=ROOTBUDDY_FILTERED_BUS=1" )
 
           # The launch is a human password prompt. The system scope is what
           # makes IPAddressDeny/Allow effective (a user scope does not enforce
           # them on this host), and User= keeps the agent as `user`.
+          #
+          # InaccessiblePaths hides the real session bus and the GNOME keyring
+          # control/files from the agent's mount namespace. User systemd still
+          # works through the filtered bus or its private socket; Secret
+          # Service is not on the proxy allowlist.
           /run/wrappers/bin/sudo -k || true
           exec /run/wrappers/bin/sudo /run/current-system/sw/bin/systemd-run --system --pty --quiet --collect \
             --unit="rootbuddy-$(date +%s)" \
@@ -262,6 +304,11 @@ in
             -p IPAddressDeny=any \
             -p IPAddressAllow=127.0.0.1/32 -p IPAddressAllow=::1/128 \
             -p MemoryMax=75% -p CPUQuota=400% -p TasksMax=512 \
+            -p InaccessiblePaths=${runtimeDir}/bus \
+            -p InaccessiblePaths=-${runtimeDir}/keyring \
+            -p InaccessiblePaths=-${humanHome}/.local/share/keyrings \
+            -p InaccessiblePaths=-${runtimeDir}/gcr \
+            -p InaccessiblePaths=-${runtimeDir}/gnupg \
             "''${setenv[@]}" \
             -- ${runner}/bin/rootbuddy-run "$@"
         '';
@@ -277,6 +324,12 @@ in
         grep -q -- 'IPAddressAllow=127.0.0.1/32' ${lib.getExe rootbuddy}
         grep -q -- 'MemoryMax=75%' ${lib.getExe rootbuddy}
         grep -q -- 'rootbuddy-proxy' ${lib.getExe rootbuddy}
+        grep -q -- 'rootbuddy-dbus-proxy' ${lib.getExe rootbuddy}
+        grep -q -- 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1001/rootbuddy/bus' ${lib.getExe rootbuddy}
+        grep -q -- 'InaccessiblePaths=/run/user/1001/bus' ${lib.getExe rootbuddy}
+        grep -q -- 'InaccessiblePaths=-/run/user/1001/keyring' ${lib.getExe rootbuddy}
+        grep -q -- 'InaccessiblePaths=-/home/user/.local/share/keyrings' ${lib.getExe rootbuddy}
+        grep -q -- 'ROOTBUDDY_FILTERED_BUS=1' ${lib.getExe rootbuddy}
         grep -q -- 'snapper -c home create' ${lib.getExe rootbuddy}
         grep -q -- 'snapper -c srv create' ${lib.getExe rootbuddy}
         grep -q -- 'ROOTBUDDY_NO_SNAPSHOT' ${lib.getExe rootbuddy}
@@ -287,6 +340,8 @@ in
         grep -q -- 'HTTPS_PROXY' ${lib.getExe runner}
         grep -q -- 'NO_PROXY' ${lib.getExe runner}
         grep -q -- '--standalone' ${lib.getExe runner}
+        grep -q -- 'keyring isolation check failed' ${lib.getExe runner}
+        grep -q -- 'ROOTBUDDY_FILTERED_BUS' ${lib.getExe runner}
         grep -q -- '${sudoWrapper}/bin' ${lib.getExe runner}
 
         grep -q -- '/run/wrappers/bin/sudo' ${lib.getExe sudoWrapper}
@@ -298,6 +353,13 @@ in
         grep -q -- 'FilterType ere' ${proxyConfig}
         grep -q -- 'opencode' ${pkgs.writeText "rootbuddy-allow" proxyAllowlist}
         grep -q -- 'github' ${pkgs.writeText "rootbuddy-allow" proxyAllowlist}
+
+        # Regression pins for the session-bus allowlist: only notifications.
+        grep -q -- '--filter' ${./default.nix}
+        grep -q -- '--talk=org.freedesktop.Notifications' ${./default.nix}
+        ! grep -q -- '--talk=org.freedesktop.secrets' ${./default.nix}
+        ! grep -q -- '--talk=org.freedesktop.portal.Desktop' ${./default.nix}
+        ! grep -q -- '--talk=org.freedesktop.systemd1' ${./default.nix}
 
         touch $out
       '';
@@ -330,6 +392,31 @@ in
         ExecStart = "${pkgs.tinyproxy}/bin/tinyproxy -d -c ${pkgs.writeText "rootbuddy-proxy.conf" proxyConfigText}";
         Restart = "on-failure";
         RestartSec = 2;
+      };
+    };
+
+    systemd.user.services.rootbuddy-dbus-proxy = {
+      description = "rootbuddy's filtered session D-Bus";
+
+      # Another global user unit. Only the human may use it, and rootbuddy
+      # starts it on demand. It gives the scoped agent a bus where
+      # notifications work but Secret Service does not. User systemd uses its
+      # private socket, so it does not need to be on this allowlist.
+      unitConfig = {
+        ConditionUser = human;
+        After = [ "dbus.service" ];
+        ConditionPathIsSocket = [ "%t/bus" ];
+      };
+
+      serviceConfig = {
+        RuntimeDirectory = "rootbuddy";
+        RuntimeDirectoryMode = "0700";
+        UMask = "0077";
+        ExecStart = "${pkgs.xdg-dbus-proxy}/bin/xdg-dbus-proxy %t/bus %t/rootbuddy/bus --filter --talk=org.freedesktop.Notifications";
+        Restart = "on-failure";
+        RestartSec = 2;
+        NoNewPrivileges = true;
+        RestrictAddressFamilies = [ "AF_UNIX" ];
       };
     };
 
