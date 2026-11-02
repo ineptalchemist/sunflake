@@ -18,6 +18,17 @@
       registry = import ../../_buddies.nix;
       shared = registry.shared;
 
+      # OpenCode 2's persistent-terminal helper is an embedded generic glibc
+      # ELF whose interpreter is /lib64/ld-linux-x86-64.so.2. NixOS has no
+      # such loader and the sandbox does not bind /lib64, so the helper cannot
+      # exec and every terminal pane fails with a 503. Bind the Nix loader at
+      # that path; its own RUNPATH finds the matching glibc.
+      loaderBind = {
+        src = pkgs.stdenv.cc.bintools.dynamicLinker;
+        dest = "/lib64/ld-linux-x86-64.so.2";
+        mode = "ro";
+      };
+
       # `bashInteractive` is what the harness spawns for its shell tool; its
       # `sh` is what the launcher binds to /bin/sh.
       tools = pkgs.buildEnv {
@@ -92,7 +103,7 @@
           stateDir = "/srv/buddy/${name}";
           defaultRepo = buddy.defaultRepo;
           servicePort = buddy.port;
-          extraBinds = commonBinds ++ buddy.extraBinds;
+          extraBinds = commonBinds ++ buddy.extraBinds ++ [ loaderBind ];
         };
 
       launchers = lib.mapAttrs mkLauncher buddies;
@@ -111,7 +122,7 @@
             agentPath = buddies.${name}.rig.entrypoint;
             name = "${name}-sandbox";
             inherit (buddies.${name}) port;
-            extraBinds = commonBinds ++ buddies.${name}.extraBinds;
+            extraBinds = commonBinds ++ buddies.${name}.extraBinds ++ [ loaderBind ];
           }
         )
       ) launchers;

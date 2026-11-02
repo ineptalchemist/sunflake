@@ -176,15 +176,21 @@ in
           cd "$HOME"
 
           # Placement matters: `opencode --standalone` for the TUI and global
-          # flags, but `opencode run --standalone` for a subcommand.
+          # flags, but `opencode <subcommand> --standalone` for a subcommand.
+          # Only the server-backed subcommands accept it; `serve`, `service`,
+          # `mcp`, `debug` and friends reject it and are left alone. Without
+          # this, auth/models/session attach to the host agent's managed
+          # service on port 49375 and fail with "port already in use".
           if [ "$#" -eq 0 ]; then
             set -- --standalone
-          elif [ "$1" = "run" ]; then
-            shift
-            set -- run --standalone "$@"
           else
             case "$1" in
               -*) set -- --standalone "$@" ;;
+              run | api | auth | mini | models | reload | session | stats)
+                cmd="$1"
+                shift
+                set -- "$cmd" --standalone "$@"
+                ;;
             esac
           fi
 
@@ -382,6 +388,8 @@ in
         grep -q -- 'cd "$HOME"' ${lib.getExe runner}
         ! grep -q -- 'repositories/sunflake' ${lib.getExe runner}
         grep -q -- '--standalone' ${lib.getExe runner}
+        grep -q -- 'run | api | auth | mini | models | reload | session | stats)' ${lib.getExe runner}
+        ! grep -q -- 'serve |' ${lib.getExe runner}
         grep -q -- 'keyring isolation check failed' ${lib.getExe runner}
         grep -q -- '-r "$path"' ${lib.getExe runner}
         grep -q -- 'ROOTBUDDY_FILTERED_BUS' ${lib.getExe runner}
