@@ -137,10 +137,21 @@
         # Element's manifest requires X11, and its wrapper only enables
         # Wayland when the socket is present. Both are allowed so the wrapper
         # can choose Wayland and still fall back for call/window features.
-        "im.riot.Riot".Context.sockets = [
-          "wayland"
-          "x11"
-        ];
+        #
+        # Electron's safeStorage needs the Secret Service to use the host
+        # keyring. Flathub's manifest deliberately omits it, so without this
+        # grant Element falls back to basic_text and warns on launch. The
+        # backend still has to be selected once with
+        # `flatpak run im.riot.Riot --password-store=gnome-libsecret`.
+        "im.riot.Riot" = {
+          Context.sockets = [
+            "wayland"
+            "x11"
+          ];
+          "Session Bus Policy" = {
+            "org.freedesktop.secrets" = "talk";
+          };
+        };
 
         # Obsidian's wrapper enables Wayland when the socket exists; fallback
         # keeps it usable if Electron cannot take the Wayland path.
