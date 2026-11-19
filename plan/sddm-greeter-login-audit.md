@@ -4,6 +4,14 @@ Status: **greeter fix shipped** (`9dd5d2d`). The `nixos-rebuild` exit-101 is an
 upstream panic, not a config error. The portal app-ID problem is a deliberate
 open follow-up. Audit written 2026-10-19.
 
+> **Update 2026-11-19: theme replaced.** The Catppuccin-corners theme below was
+> swapped for sddm-astronaut (customised) in `modules/features/sddm`. It is the
+> same class of QML-import trap, one generation newer: astronaut imports
+> `QtQuick.Effects` and `QtMultimedia` rather than `Qt5Compat.GraphicalEffects`,
+> and takes `qt6.qtsvg`, `qt6.qtmultimedia` and `qt6.qtvirtualkeyboard` in
+> `extraPackages` instead of `qt5compat`. The "greeter rendering" follow-up below
+> now applies to astronaut.
+
 ## The greeter theme
 
 The Catppuccin theme never rendered: three of its components import

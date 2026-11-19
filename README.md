@@ -248,9 +248,10 @@ when UWSM itself is what's broken.
 
 Ctrl-Alt-F2 still gets a console login — the greeter only takes VT1.
 
-The greeter is Catppuccin (rounded), chosen to sit with the Rosé Pine cursor and
-the rounded windows. It does **not** follow the shell's colour scheme and cannot:
-it runs before a session exists, so it will drift if the scheme changes.
+The greeter is sddm-astronaut, recoloured to Catppuccin Macchiato with a rosewater
+accent and set over one of the committed wallpapers, so it sits with the Rosé Pine
+cursor and the rounded windows. It does **not** follow the shell's colour scheme
+and cannot: it runs before a session exists, so it will drift if the scheme changes.
 
 ## Status
 
