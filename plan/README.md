@@ -21,6 +21,7 @@ plans below are historical.
 | [`hyprland-session-lock-crash.md`](hyprland-session-lock-crash.md) | fixed | the protocol bug, its evidence, why the mitigation is safe |
 | [`sddm-greeter-login-audit.md`](sddm-greeter-login-audit.md) | fixed, follow-ups open | greeter QML fix, exit-101 panic, session-stack audit |
 | [`sandbox-check-loop-gc-roots.md`](sandbox-check-loop-gc-roots.md) | fix in tree, needs rebuild | why the sandbox check loop 404s after a GC, and the gc-root fix |
+| [`sunflake-auth.md`](sunflake-auth.md) | implemented 2026-12-01 | the private-input token, the read-only PAT in sops, and the single repair command |
 | [`switchable-desktop-shell.md`](switchable-desktop-shell.md) | not started | Caelestia/DMS selector design and traps |
 | [`sunflake-buddy-user.md`](sunflake-buddy-user.md) | superseded by the three-buddy implementation (2026-10-23) | shared `buddy` account, bridge and repo layout |
 | [`sunflake-caelestia-app-wheel.md`](sunflake-caelestia-app-wheel.md) | planned | hold-to-open radial launcher design |
