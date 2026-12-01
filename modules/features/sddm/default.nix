@@ -30,6 +30,7 @@
           embeddedTheme = "astronaut";
           themeConfig = {
             Background = "Backgrounds/ismail-inceoglu-the-great-escape.jpeg";
+            Font = "Iosevka"; # monospace clock/date face (modules/system/fonts)
             RoundCorners = "8"; # the windows' radius in home/hypr-vars.lua
             PartialBlur = "true"; # translucent form over a blurred backdrop
             FormPosition = "center";

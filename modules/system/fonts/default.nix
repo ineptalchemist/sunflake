@@ -23,6 +23,10 @@
       noto-fonts-cjk-sans
       noto-fonts-cjk-serif
       nerd-fonts.jetbrains-mono # the monospace face, glyph-patched
+      # The greeter's clock/date face (modules/features/sddm sets `Font` to it).
+      # SDDM renders before any session on system fontconfig, so it has to be
+      # here, not in Home Manager. The family name is exactly "Iosevka".
+      iosevka
       nerd-fonts.symbols-only # icon glyphs alone, for bars and status widgets
 
       # Required by the desktop shell (Caelestia): Material Symbols is where
