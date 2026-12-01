@@ -72,6 +72,10 @@
       # age key. The account password hashes come from here.
       self.nixosModules.sops
 
+      # `sunflake-auth`: one command that repairs the GitHub token Nix needs to
+      # fetch the private flake inputs, in user and root nix.conf alike.
+      self.nixosModules.auth
+
       self.nixosModules.portableConfiguration
 
       # nixos-hardware has NO LG profile — checked at rev 60a6244, there is no

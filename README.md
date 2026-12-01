@@ -43,6 +43,7 @@ modules/
     hyprland/                 the compositor (its user config: home/hyprland.nix)
     opencode/                 the harness, launched with the rig as context
     rebuild/                  `rebuild` — the two switches, plus launcher entries
+    auth/                     `sunflake-auth` — the GitHub token Nix needs for the private inputs
     buddy/                    the `buddy` account, shared workspace, and the three `<name>` launchers
     ricebuddy/                the three `<name>-sandbox` launchers (buddybox)
     rootbuddy/                the user-space break-glass `rootbuddy` command, snapshots and sudo askpass
@@ -215,6 +216,14 @@ check `df -h /boot` before making several.
 
 The same actions are launcher entries on the graphical hosts, each opening a
 terminal for the sudo prompt.
+
+`sunflake-auth` (`modules/features/auth`) repairs the GitHub token Nix needs for
+the private flake inputs (`buddybox`, `ricebuddy`, `codebuddy`, `notebuddy`,
+`rootbuddy`). It writes the token into both `~/.config/nix/nix.conf` and
+`/root/.config/nix/nix.conf` (0600), preferring the read-only fine-grained PAT
+stored in `secrets/portable.yaml`. Run it when a rebuild cannot fetch a private
+input — a rotated `gh auth login` or an expired PAT — and with
+`GITHUB_NIX_TOKEN=<pat> sunflake-auth` when the PAT itself is reissued.
 
 From the workstation, to `server` — it is key-only, with no root key installed,
 so sudo goes over the wire:

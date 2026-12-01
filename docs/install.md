@@ -164,19 +164,32 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
    chmod -R u+w /home/user/Projects/sunflake
    chown -R user:users /home/user/Projects
    ```
-3. Put the GitHub token where only `user` can read it. The private inputs need
-   it for the home switch and later system rebuilds:
+3. Give Nix a GitHub token for the private inputs. `buddybox`, `ricebuddy`,
+   `codebuddy`, `notebuddy` and `rootbuddy` are private, so Nix fetches them
+   with an `access-tokens` entry. Create a **fine-grained PAT** scoped to the
+   six repositories (the five inputs plus `sunflake`), **Contents: read-only**,
+   with a 365-day expiry, and write it to both files Nix reads — the home switch
+   reads `user`'s, a `sudo nixos-rebuild` reads root's:
    ```sh
-   # as user
+   # bootstrap: the flake must evaluate before `sunflake-auth` is installed
+   sudo install -d -m 700 /root/.config/nix
+   printf 'access-tokens = github.com=%s\n' '<PAT>' | sudo tee /root/.config/nix/nix.conf >/dev/null
+   sudo chmod 600 /root/.config/nix/nix.conf
    install -d -m 700 ~/.config/nix
    printf 'access-tokens = github.com=%s\n' '<PAT>' > ~/.config/nix/nix.conf
    chmod 600 ~/.config/nix/nix.conf
    ```
-   **Never** put it in `/etc/nix/nix.conf`: that file is world-readable, the
-   `buddy` uid can read it, and the token grants GitHub write. For a
-   `sudo nixos-rebuild`, root's own `~/.config/nix/nix.conf` is the equivalent
-   place. The account passwords are already sops-managed on `portable`; the
-   token is a separate, still-manual secret.
+   After the first switch installs `sunflake-auth`, run it once with the PAT to
+   store it in `secrets/portable.yaml` (encrypted) and rewrite both files:
+   ```sh
+   GITHUB_NIX_TOKEN=<PAT> sunflake-auth
+   ```
+   This replaces the old manual copy. Keep the token out of `/etc/nix/nix.conf`:
+   it is world-readable and the `buddy` uid can read it, so the two 0600 files
+   above are used instead. `sunflake-auth` is also the repair command — rerun it
+   with no argument when a rebuild cannot fetch a private input (a rotated `gh`
+   token or an expired PAT), and with `GITHUB_NIX_TOKEN` when the PAT is
+   reissued. It keeps `gh`/git and both nix.conf files in sync.
 4. Authenticate `gh` and give git its identity. The token goes to the login
    keyring, not to a file; the credential helper `gh` writes lands in
    `~/.gitconfig`, which is user state and is not in this repository:
@@ -277,8 +290,10 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
   `/var/lib/sops-nix/key.txt`, activation cannot decrypt the password hashes.
   The key is not on the ISO and not in the repo — restore it from the offline
   backup while `/mnt` is still mounted.
-- **The token is a secret.** Keep it in `user`'s 0600 nix.conf (or root's), never
-  in `/etc/nix/nix.conf`, and never on the USB.
+- **The token is a secret.** Keep it in the 0600 `user` and root nix.conf files,
+  never in `/etc/nix/nix.conf`, and never on the USB. It is a fine-grained PAT
+  (`Contents: read-only` on the six private repos), so a leak can read them but
+  not write anything; rerun `sunflake-auth` when it is rotated or reissued.
 - **Two LUKS passphrases, one root password, one user password, plus the sops
   age keys.** They are different things. On `portable` the two account passwords
   come from `secrets/portable.yaml` and the install-time root password is

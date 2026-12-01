@@ -65,7 +65,8 @@
     # buddybox: the bubblewrap sandbox library plus the `sandbox` and `opencode`
     # riglets every buddy rig composes. Imported rather than vendored, so a fix
     # there reaches every buddy without a copy. Private, so a machine evaluating
-    # this flake needs an `access-tokens` entry for github.com in its nix.conf.
+    # this flake needs an `access-tokens` entry for github.com in its nix.conf;
+    # `sunflake-auth` maintains it from the read-only PAT in secrets/.
     # Main carries the OpenCode 2.2.5 bump; the terminal-loader bind lives in
     # modules/features/ricebuddy, not here.
     buddybox = {
