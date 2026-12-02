@@ -207,6 +207,21 @@
         ];
       };
 
+      # Logout must not use the shell's default `Session.Terminate()` path.
+      # Under UWSM + SDDM that makes logind SIGTERM every process in the
+      # session scope at once — Hyprland and sddm-helper included — so
+      # Hyprland aborts (SIGABRT) and SDDM logs "Process crashed" instead of
+      # restarting the greeter, leaving a blank VT until a power cycle.
+      # `uwsm stop` is UWSM's own ordered shutdown and returns cleanly to the
+      # greeter. A command the SessionManager does not recognise falls through
+      # to execDetached, which is what actually runs it (see upstream
+      # modules/session/Content.qml). Shutdown/reboot/hibernate use a
+      # different, working code path (login1.Manager.*) and stay default.
+      session.commands.logout = [
+        "uwsm"
+        "stop"
+      ];
+
       # A Nix list REPLACES the shell's default list rather than merging into
       # it: the loader deletes every element and rebuilds from the array, and
       # elements parsed from JSON carry no fallback. So this has to name all
