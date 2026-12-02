@@ -91,6 +91,19 @@
         # break loudly if the package moves its layout.
         theme = "${astro}/share/sddm/themes/sddm-astronaut-theme";
 
+        # The greeter's cursor. SDDM reads `[Theme] CursorTheme/CursorSize` and
+        # injects them as XCURSOR_THEME/XCURSOR_SIZE into the environment of the
+        # greeter *and the weston compositor it spawns* (Greeter.cpp); nixpkgs
+        # only emits these keys for the `breeze` theme, so with astronaut the
+        # login screen otherwise shows weston's default cursor. The theme
+        # directory is `BreezeX-RosePine-Linux` from pkgs.rose-pine-cursor
+        # (installed by modules/features/flatpak); SDDM copies XDG_DATA_DIRS
+        # into the greeter env, so it is found under /run/current-system/sw/share/icons.
+        settings.Theme = {
+          CursorTheme = "BreezeX-RosePine-Linux";
+          CursorSize = 24;
+        };
+
         # The theme's QML imports three Qt modules, and this option is the only
         # path from a package to the greeter's `NIXPKGS_QT6_QML_IMPORT_PATH`.
         # The theme package lists them in `propagatedBuildInputs`, which SDDM
@@ -119,6 +132,17 @@
         # scheme rewriting has not happened yet. It is hand-picked, and will
         # drift if the scheme changes. Worth remembering before blaming the CLI.
       };
+
+      # SDDM builds the greeter environment from scratch and copies only a
+      # whitelist from its own environment — XDG_DATA_DIRS among them
+      # (Greeter.cpp) — then hands that environment to the greeter *and the
+      # weston compositor it spawns*. This unit otherwise has no
+      # XDG_DATA_DIRS, so weston has no path to the system icons where
+      # pkgs.rose-pine-cursor lands (environment.systemPackages in
+      # modules/features/flatpak), and libwayland-cursor searches
+      # `$XDG_DATA_DIRS/icons`. With the [Theme] CursorTheme/CursorSize above
+      # this is what puts the cursor on the login screen.
+      systemd.services.display-manager.environment.XDG_DATA_DIRS = "/run/current-system/sw/share";
 
       # SDDM lists BOTH session entries this system installs, and they share a
       # DesktopNames value, so they appear as two entries under one desktop name:
