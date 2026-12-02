@@ -217,8 +217,14 @@
       # to execDetached, which is what actually runs it (see upstream
       # modules/session/Content.qml). Shutdown/reboot/hibernate use a
       # different, working code path (login1.Manager.*) and stay default.
+      #
+      # `uwsm` is named by store path, not bare name: execDetached resolves it
+      # against the shell service's own PATH, and that PATH is whatever the
+      # user manager inherited from PAM — not something to rely on. The store
+      # path is the same binary that manages the session, so the stop lands on
+      # the right uwsm regardless.
       session.commands.logout = [
-        "uwsm"
+        "${pkgs.uwsm}/bin/uwsm"
         "stop"
       ];
 
