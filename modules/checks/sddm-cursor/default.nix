@@ -1,8 +1,8 @@
 # Guards the SDDM greeter's cursor against a silent regression on a nixpkgs or
 # cursor-package bump. The greeter runs under weston, which draws the pointer
 # from `[shell] cursor-theme` in a weston.ini this repo generates
-# (modules/features/sddm), and it can only find that theme via XDG_DATA_DIRS on
-# the display-manager service. If any of those assumptions breaks, the login
+# (modules/features/sddm), and it can only find that theme via XCURSOR_PATH on
+# the compositor command. If any of those assumptions breaks, the login
 # screen simply shows no cursor — which a build cannot otherwise observe. This
 # makes it a build failure instead of a papercut the human only notices at
 # logout.
@@ -28,7 +28,9 @@
       compositorCommand = cfg.services.displayManager.sddm.wayland.compositorCommand;
       # The command is `... weston ... -c <weston.ini>`; pull out the .ini token.
       westonIni = lib.findFirst (s: lib.hasSuffix ".ini" s) "" (lib.splitString " " compositorCommand);
-      xdgDataDirs = cfg.systemd.services.display-manager.environment.XDG_DATA_DIRS or "";
+      # libwayland-cursor finds the theme via XCURSOR_PATH, not XDG_DATA_DIRS;
+      # assert our command still points it at the system icon dir.
+      xcursorPathOk = lib.hasInfix "XCURSOR_PATH=/run/current-system/sw/share/icons" compositorCommand;
     in
     {
       checks.sddm-cursor =
@@ -61,10 +63,10 @@
               exit 1
             fi
 
-            # 3. The display-manager service still gets XDG_DATA_DIRS — how
-            #    libwayland-cursor finds the theme under /run/current-system/sw/share.
-            if [ -z "${xdgDataDirs}" ]; then
-              echo "error: display-manager lost XDG_DATA_DIRS — weston cannot find the cursor theme" >&2
+            # 3. The compositor command still sets XCURSOR_PATH — how
+            #    libwayland-cursor finds the theme (it does not read XDG_DATA_DIRS).
+            if [ "${if xcursorPathOk then "yes" else "no"}" != "yes" ]; then
+              echo "error: compositorCommand lost XCURSOR_PATH — weston cannot find the cursor theme" >&2
               exit 1
             fi
 

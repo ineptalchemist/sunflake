@@ -86,17 +86,26 @@
         # — `services.xserver` stays false, so there is nothing else wanting X.
         wayland.enable = true;
 
-        # weston draws the greeter's cursor and does NOT read XCURSOR_THEME
+        # weston draws the greeter's cursor. It does NOT read XCURSOR_THEME
         # (grepping the weston binary/libweston: XCURSOR_THEME appears only in
-        # the demo clients and xwayland). weston takes the cursor from
-        # `weston.ini [shell] cursor-theme/cursor-size`; nixpkgs generates a
-        # weston.ini with only [keyboard] + [libinput], so weston falls back to
-        # the "default" theme, which NixOS does not ship — so it draws *no*
-        # cursor at all (invisible, not merely unthemed). Rebuild the weston.ini
-        # with a [shell] section naming an installed theme, keeping nixpkgs'
-        # [keyboard]/[libinput] verbatim. Cost: a future nixpkgs change to those
-        # defaults will not be picked up here. The theme is located via
-        # XDG_DATA_DIRS on the display-manager service below.
+        # the demo clients and xwayland), and it does NOT search XDG_DATA_DIRS
+        # for the theme — libwayland-cursor's strings are XCURSOR_PATH, ~/.icons,
+        # $XDG_DATA_HOME/icons, /usr/share/icons and /usr/share/pixmaps. (The
+        # "adds XDG_DATA_DIRS support" MR was libXcursor, not libwayland-cursor.)
+        # So two things are needed, and nixpkgs supplies neither:
+        #
+        #   * the NAME, from `weston.ini [shell] cursor-theme`. nixpkgs emits a
+        #     weston.ini with only [keyboard]+[libinput], so weston uses the
+        #     "default" theme — which NixOS does not ship — and draws no cursor.
+        #   * the PATH, from XCURSOR_PATH. weston's search dirs miss
+        #     /run/current-system/sw/share/icons, where pkgs.rose-pine-cursor
+        #     lands (environment.systemPackages in modules/features/flatpak).
+        #
+        # Rebuild the weston.ini with a [shell] section (keep nixpkgs'
+        # [keyboard]/[libinput] verbatim) and prefix the command with
+        # `env XCURSOR_PATH=…`. sddm-helper launches CompositorCommand with
+        # QProcess::splitCommand (not a shell), so `env` as the first token is
+        # how the variable gets to weston.
         wayland.compositorCommand =
           let
             westonIni = (pkgs.formats.ini { }).generate "weston.ini" {
@@ -116,22 +125,12 @@
               };
             };
           in
-          "${pkgs.weston}/bin/weston --shell=kiosk -c ${westonIni}";
+          "${pkgs.coreutils}/bin/env XCURSOR_PATH=/run/current-system/sw/share/icons ${pkgs.weston}/bin/weston --shell=kiosk -c ${westonIni}";
 
         # A path to the theme *directory*, not a package name — nixpkgs has no
         # registry for this option, so the store path is spelled out and will
         # break loudly if the package moves its layout.
         theme = "${astro}/share/sddm/themes/sddm-astronaut-theme";
-
-        # SDDM turns these into XCURSOR_THEME/XCURSOR_SIZE for the greeter and
-        # the weston process it spawns. weston ignores them for its drawn
-        # cursor (the weston.ini `[shell]` above is what fixes that), but the
-        # Qt greeter reads them, so its own pointers (text fields, buttons)
-        # match. Kept for that consistency.
-        settings.Theme = {
-          CursorTheme = "BreezeX-RosePine-Linux";
-          CursorSize = 24;
-        };
 
         # The theme's QML imports three Qt modules, and this option is the only
         # path from a package to the greeter's `NIXPKGS_QT6_QML_IMPORT_PATH`.
@@ -161,17 +160,6 @@
         # scheme rewriting has not happened yet. It is hand-picked, and will
         # drift if the scheme changes. Worth remembering before blaming the CLI.
       };
-
-      # SDDM builds the greeter environment from scratch and copies only a
-      # whitelist from its own environment — XDG_DATA_DIRS among them
-      # (Greeter.cpp) — then hands that environment to the greeter *and the
-      # weston compositor it spawns*. This unit otherwise has no
-      # XDG_DATA_DIRS, so weston has no path to the system icons where
-      # pkgs.rose-pine-cursor lands (environment.systemPackages in
-      # modules/features/flatpak), and libwayland-cursor searches
-      # `$XDG_DATA_DIRS/icons`. With the [Theme] CursorTheme/CursorSize above
-      # this is what puts the cursor on the login screen.
-      systemd.services.display-manager.environment.XDG_DATA_DIRS = "/run/current-system/sw/share";
 
       # SDDM lists BOTH session entries this system installs, and they share a
       # DesktopNames value, so they appear as two entries under one desktop name:
