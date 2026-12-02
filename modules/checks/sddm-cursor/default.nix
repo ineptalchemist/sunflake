@@ -7,6 +7,12 @@
 # simply shows no cursor — which a build cannot otherwise observe. This makes it
 # a build failure instead of a papercut the human only notices at logout.
 #
+# The weston side is guarded too: QtWayland ignores `set_cursor` until it has a
+# nonzero enter serial, and weston 15.0.1 sends `enter(0)` when a client binds
+# `wl_pointer` after the seat already has focus. The overlay in
+# modules/features/sddm applies patches/weston-pointer-enter-serial.patch; this
+# check fails if that workaround is ever dropped.
+#
 # It reads the *actual* portable config (self.nixosConfigurations.portable), not
 # a copy, so it tracks whatever modules/features/sddm and the nixpkgs SDDM
 # module actually produce. `nix flake check` already needs the private inputs
@@ -20,6 +26,7 @@
       inherit (pkgs) lib;
 
       cfg = self.nixosConfigurations.portable.config;
+      hostPkgs = self.nixosConfigurations.portable.pkgs;
 
       # Keep in sync with CursorTheme in modules/features/sddm/default.nix.
       cursorTheme = "BreezeX-RosePine-Linux";
@@ -37,6 +44,11 @@
         (lib.optional (
           !lib.hasInfix "XCURSOR_PATH=/run/current-system/sw/share/icons" (s.General.GreeterEnvironment or "")
         ) "General.GreeterEnvironment lost XCURSOR_PATH — the greeter cannot find the cursor theme")
+        (lib.optional (
+          !lib.any (
+            p: lib.hasInfix "weston-pointer-enter-serial" (toString p)
+          ) (hostPkgs.weston.patches or [ ])
+        ) "pkgs.weston lost weston-pointer-enter-serial.patch — a late wl_pointer gets enter serial 0 and Qt never sets the greeter cursor")
       ];
     in
     {

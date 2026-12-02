@@ -77,6 +77,36 @@ Two details worth keeping:
   README's "pick the uwsm-managed one" is actionable; the greeter does default
   to it today, by accident.
 
+## The invisible greeter cursor (2026-12-02)
+
+Status: fixed in the working tree, pending one `nixos-rebuild boot` and a real
+greeter run. The earlier theme work was necessary but not causal.
+
+The real greeter under `WAYLAND_DEBUG=1` (temporary
+`/etc/sddm.conf.d/99-debug.conf`, removed after the capture) showed the seat
+advertise `capabilities(6)` — keyboard and touch — when the greeter mapped, then
+`capabilities(7)` about five seconds later. By then the greeter's fullscreen
+surface already had pointer focus, but the client had no `wl_pointer` when
+focus was set, so weston's `pointer->focus_serial` stayed 0. When Qt bound
+`wl_pointer#32`, weston synthesised:
+
+```text
+wl_pointer#32.enter(0, wl_surface#22, 96.875, 108.590)
+```
+
+QtWayland stores that in `mEnterSerial`, and
+`QWaylandInputDevice::Pointer::updateCursor()` returns early while it is 0.
+The greeter therefore never called `wl_pointer.set_cursor`; motion alone does
+not create a cursor surface. A monitor hotplug re-enters with a real serial,
+which is why the upstream symptom (sddm#2214) is "cursor appears after
+replugging a monitor".
+
+`patches/weston-pointer-enter-serial.patch`, applied through an overlay in
+`modules/features/sddm`, gives that synthetic enter a real serial and stores it
+in `focus_serial` so the client's later `set_cursor` passes weston's check. The
+theme and `XCURSOR_PATH` config stays; it is what lets Qt send the right cursor
+once it has a serial. `modules/checks/sddm-cursor` fails if the patch is lost.
+
 ## Open follow-ups
 
 1. **Portal app IDs.** `hyprpolkitagent` logs `App info not found for ''` and

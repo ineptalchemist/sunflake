@@ -76,6 +76,34 @@
     {
       key = "sunflake:sddm";
 
+      # The cursor bug that survived every theme/path fix is in weston's
+      # input code, not in SDDM. When a client binds `wl_pointer` after the
+      # seat already has pointer focus, `seat_get_pointer()` synthesises an
+      # enter with `pointer->focus_serial`, which is still 0 if the client
+      # had no pointer resource when the focus was set. QtWayland records
+      # that serial as `mEnterSerial` and `updateCursor()` returns early on
+      # 0, so the greeter never calls `wl_pointer.set_cursor` at all.
+      #
+      # That is a real race here, not a theoretical one: the greeter maps
+      # while the seat advertises only keyboard+touch, and the pointer
+      # capability arrives ~5 s later. With the real greeter under
+      # `WAYLAND_DEBUG=1`, the trace is `wl_pointer#32.enter(0, …)` followed
+      # by motion only — no set_cursor. A monitor hotplug re-enters with a
+      # real serial, which is why the upstream symptom is "cursor appears
+      # after replugging a monitor" (sddm#2214).
+      #
+      # The patch gives the synthetic enter a real serial. The overlay is
+      # scoped to `weston`; the only consumer is the SDDM compositor.
+      nixpkgs.overlays = [
+        (final: prev: {
+          weston = prev.weston.overrideAttrs (old: {
+            patches = (old.patches or [ ]) ++ [
+              ../../../patches/weston-pointer-enter-serial.patch
+            ];
+          });
+        })
+      ];
+
       services.displayManager.sddm = {
         enable = true;
 
@@ -114,6 +142,12 @@
           Theme.CursorTheme = "BreezeX-RosePine-Linux";
           Theme.CursorSize = 24;
         };
+
+        # The env above is necessary but was not sufficient. The greeter did
+        # load the theme and it does ship a 24x24 arrow, but it never sent
+        # `set_cursor`, so weston had no cursor buffer to draw. The remaining
+        # bug is the serial-0 enter described on the overlay above; the patch
+        # is what makes the greeter's cursor reach the compositor at all.
 
         # A path to the theme *directory*, not a package name — nixpkgs has no
         # registry for this option, so the store path is spelled out and will

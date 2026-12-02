@@ -1,0 +1,20 @@
+--- a/libweston/input.c
++++ b/libweston/input.c
+@@ -3668,6 +3668,17 @@
+ 		surf_pos = weston_coord_global_to_surface(pointer->focus,
+ 							  pointer->pos);
+ 
++		/* A client that binds wl_pointer only after the seat already
++		 * has pointer focus never saw an enter event, so focus_serial
++		 * is still 0. Generate a real serial for the synthetic enter:
++		 * QtWayland ignores set_cursor until it has a nonzero enter
++		 * serial, which leaves a greeter with no cursor when the
++		 * pointer device appears after the greeter mapped its surface.
++		 */
++		if (pointer->focus_serial == 0)
++			pointer->focus_serial =
++				wl_display_next_serial(pointer->seat->compositor->wl_display);
++
+ 		wl_pointer_send_enter(cr,
+ 				      pointer->focus_serial,
+ 				      pointer->focus->surface->resource,
