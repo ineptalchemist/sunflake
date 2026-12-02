@@ -79,8 +79,9 @@ Two details worth keeping:
 
 ## The invisible greeter cursor (2026-12-02)
 
-Status: fixed in the working tree, pending one `nixos-rebuild boot` and a real
-greeter run. The earlier theme work was necessary but not causal.
+Status: fixed and verified 2026-12-02. The earlier theme work was necessary but
+not causal. The full trace, mechanism and re-apply notes are in
+[`sddm-greeter-cursor.md`](sddm-greeter-cursor.md).
 
 The real greeter under `WAYLAND_DEBUG=1` (temporary
 `/etc/sddm.conf.d/99-debug.conf`, removed after the capture) showed the seat
