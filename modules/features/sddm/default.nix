@@ -14,7 +14,7 @@
 # rather than hand-picked in a store path.
 { ... }: {
   flake.nixosModules.sddm =
-    { pkgs, ... }:
+    { pkgs, config, ... }:
     let
       # The theme, customised to the system's palette. `themeConfig` becomes a
       # `theme.conf.user` that overlays the theme's own `astronaut.conf`, and
@@ -86,19 +86,48 @@
         # — `services.xserver` stays false, so there is nothing else wanting X.
         wayland.enable = true;
 
+        # weston draws the greeter's cursor and does NOT read XCURSOR_THEME
+        # (grepping the weston binary/libweston: XCURSOR_THEME appears only in
+        # the demo clients and xwayland). weston takes the cursor from
+        # `weston.ini [shell] cursor-theme/cursor-size`; nixpkgs generates a
+        # weston.ini with only [keyboard] + [libinput], so weston falls back to
+        # the "default" theme, which NixOS does not ship — so it draws *no*
+        # cursor at all (invisible, not merely unthemed). Rebuild the weston.ini
+        # with a [shell] section naming an installed theme, keeping nixpkgs'
+        # [keyboard]/[libinput] verbatim. Cost: a future nixpkgs change to those
+        # defaults will not be picked up here. The theme is located via
+        # XDG_DATA_DIRS on the display-manager service below.
+        wayland.compositorCommand =
+          let
+            westonIni = (pkgs.formats.ini { }).generate "weston.ini" {
+              shell = {
+                cursor-theme = "BreezeX-RosePine-Linux";
+                cursor-size = 24;
+              };
+              libinput = {
+                enable-tap = config.services.libinput.mouse.tapping;
+                left-handed = config.services.libinput.mouse.leftHanded;
+              };
+              keyboard = {
+                keymap_model = config.services.xserver.xkb.model;
+                keymap_layout = config.services.xserver.xkb.layout;
+                keymap_variant = config.services.xserver.xkb.variant;
+                keymap_options = config.services.xserver.xkb.options;
+              };
+            };
+          in
+          "${pkgs.weston}/bin/weston --shell=kiosk -c ${westonIni}";
+
         # A path to the theme *directory*, not a package name — nixpkgs has no
         # registry for this option, so the store path is spelled out and will
         # break loudly if the package moves its layout.
         theme = "${astro}/share/sddm/themes/sddm-astronaut-theme";
 
-        # The greeter's cursor. SDDM reads `[Theme] CursorTheme/CursorSize` and
-        # injects them as XCURSOR_THEME/XCURSOR_SIZE into the environment of the
-        # greeter *and the weston compositor it spawns* (Greeter.cpp); nixpkgs
-        # only emits these keys for the `breeze` theme, so with astronaut the
-        # login screen otherwise shows weston's default cursor. The theme
-        # directory is `BreezeX-RosePine-Linux` from pkgs.rose-pine-cursor
-        # (installed by modules/features/flatpak); SDDM copies XDG_DATA_DIRS
-        # into the greeter env, so it is found under /run/current-system/sw/share/icons.
+        # SDDM turns these into XCURSOR_THEME/XCURSOR_SIZE for the greeter and
+        # the weston process it spawns. weston ignores them for its drawn
+        # cursor (the weston.ini `[shell]` above is what fixes that), but the
+        # Qt greeter reads them, so its own pointers (text fields, buttons)
+        # match. Kept for that consistency.
         settings.Theme = {
           CursorTheme = "BreezeX-RosePine-Linux";
           CursorSize = 24;
