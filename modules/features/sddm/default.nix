@@ -86,46 +86,34 @@
         # — `services.xserver` stays false, so there is nothing else wanting X.
         wayland.enable = true;
 
-        # weston draws the greeter's cursor. It does NOT read XCURSOR_THEME
-        # (grepping the weston binary/libweston: XCURSOR_THEME appears only in
-        # the demo clients and xwayland), and it does NOT search XDG_DATA_DIRS
-        # for the theme — libwayland-cursor's strings are XCURSOR_PATH, ~/.icons,
-        # $XDG_DATA_HOME/icons, /usr/share/icons and /usr/share/pixmaps. (The
-        # "adds XDG_DATA_DIRS support" MR was libXcursor, not libwayland-cursor.)
-        # So two things are needed, and nixpkgs supplies neither:
+        # The greeter's cursor. The compositor is NOT where it comes from:
+        # weston's DRM backend never loads a cursor theme — it draws whatever
+        # buffer the Qt6 greeter hands it over `wl_pointer.set_cursor`, and
+        # weston's `[shell] cursor-theme` config is only read by its *nested
+        # wayland* backend (frontend/main.c). So the cursor is the greeter's,
+        # and two things have to reach the greeter's environment:
         #
-        #   * the NAME, from `weston.ini [shell] cursor-theme`. nixpkgs emits a
-        #     weston.ini with only [keyboard]+[libinput], so weston uses the
-        #     "default" theme — which NixOS does not ship — and draws no cursor.
-        #   * the PATH, from XCURSOR_PATH. weston's search dirs miss
-        #     /run/current-system/sw/share/icons, where pkgs.rose-pine-cursor
-        #     lands (environment.systemPackages in modules/features/flatpak).
+        #   * the NAME and SIZE — SDDM reads `[Theme] CursorTheme/CursorSize`
+        #     into XCURSOR_THEME/XCURSOR_SIZE for the greeter (Greeter.cpp),
+        #     and nixpkgs only emits those keys for its `breeze` theme, so with
+        #     sddm-astronaut the greeter would otherwise ask for "default".
+        #   * the PATH — the Qt6 greeter loads that theme through
+        #     libwayland-cursor (`wl_cursor_theme_load`), whose search path is
+        #     XCURSOR_PATH then ~/.icons, $XDG_DATA_HOME/icons, /usr/share/icons
+        #     and /usr/share/pixmaps — NOT XDG_DATA_DIRS. The theme ships under
+        #     /run/current-system/sw/share/icons (pkgs.rose-pine-cursor via
+        #     modules/features/flatpak), which none of those cover, so
+        #     XCURSOR_PATH must be set on the greeter.
         #
-        # Rebuild the weston.ini with a [shell] section (keep nixpkgs'
-        # [keyboard]/[libinput] verbatim) and prefix the command with
-        # `env XCURSOR_PATH=…`. sddm-helper launches CompositorCommand with
-        # QProcess::splitCommand (not a shell), so `env` as the first token is
-        # how the variable gets to weston.
-        wayland.compositorCommand =
-          let
-            westonIni = (pkgs.formats.ini { }).generate "weston.ini" {
-              shell = {
-                cursor-theme = "BreezeX-RosePine-Linux";
-                cursor-size = 24;
-              };
-              libinput = {
-                enable-tap = config.services.libinput.mouse.tapping;
-                left-handed = config.services.libinput.mouse.leftHanded;
-              };
-              keyboard = {
-                keymap_model = config.services.xserver.xkb.model;
-                keymap_layout = config.services.xserver.xkb.layout;
-                keymap_variant = config.services.xserver.xkb.variant;
-                keymap_options = config.services.xserver.xkb.options;
-              };
-            };
-          in
-          "${pkgs.coreutils}/bin/env XCURSOR_PATH=/run/current-system/sw/share/icons ${pkgs.weston}/bin/weston --shell=kiosk -c ${westonIni}";
+        # `General.GreeterEnvironment` is the comma-separated KEY=VALUE list SDDM
+        # injects into the greeter process (helper/Backend.cpp) — the right lever
+        # for XCURSOR_PATH. Putting XCURSOR_PATH on the compositor command, or a
+        # cursor-theme in weston.ini, reaches a compositor that never reads it.
+        settings = {
+          General.GreeterEnvironment = "XCURSOR_PATH=/run/current-system/sw/share/icons";
+          Theme.CursorTheme = "BreezeX-RosePine-Linux";
+          Theme.CursorSize = 24;
+        };
 
         # A path to the theme *directory*, not a package name — nixpkgs has no
         # registry for this option, so the store path is spelled out and will
