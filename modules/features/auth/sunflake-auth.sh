@@ -18,7 +18,7 @@ fi
 AUTH_TMP="$(mktemp -d)"
 trap 'rm -rf "$AUTH_TMP"' EXIT
 
-# The checkout that owns secrets/portable.yaml. Mirrors `rebuild` so the command
+# The checkout that owns secrets/<host>.yaml. Mirrors `rebuild` so the command
 # works from anywhere, including a desktop launcher whose cwd is $HOME.
 find_repo() {
   if [ -n "${SUNFLAKE_DIR:-}" ]; then
@@ -74,7 +74,8 @@ gh auth setup-git \
 
 # 2. Pick the fetch token: a freshly supplied PAT > the sops PAT > the gh token.
 REPO="$(find_repo)"
-sops_file="$REPO/secrets/portable.yaml"
+host="${SUNFLAKE_HOST:-$(uname -n)}"
+sops_file="$REPO/secrets/$host.yaml"
 admin_key="$HOME/.config/sops/age/keys.txt"
 
 sops_token=""
@@ -101,7 +102,7 @@ if [ -n "${GITHUB_NIX_TOKEN:-}" ]; then
   if [ -f "$sops_file" ] && [ -f "$admin_key" ]; then
     if SOPS_AGE_KEY_FILE="$admin_key" sops set --input-type yaml "$sops_file" \
          '["github-nix-token"]' "\"$token\"" >/dev/null 2>&1; then
-      info "stored the token in secrets/portable.yaml (git add it before rebuilding)"
+      info "stored the token in secrets/$host.yaml (git add it before rebuilding)"
     else
       info "WARNING: could not update sops; nix.conf is still written"
     fi

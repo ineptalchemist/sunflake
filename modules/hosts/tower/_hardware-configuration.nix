@@ -1,17 +1,23 @@
-# PLACEHOLDER — not generated from real hardware.
+# PLACEHOLDER — not yet regenerated on the `tower` hardware.
 #
 # The leading underscore is load-bearing: import-tree ignores paths containing
 # `/_`, and without it this file is imported as a flake-parts module and every
 # host dies on infinite recursion. Its host imports it explicitly.
 #
-# Regenerate on the machine before the first build — it supplies the initrd's
-# availableKernelModules and the CPU microcode, neither of which is on by
-# default — then commit it:
+# disko owns the partition table, the LUKS initrd entries, `fileSystems` and
+# swap (`modules/hosts/tower/_disko.nix`). Keep only the non-storage facts here
+# (initrd modules, kernel modules, CPU microcode, hostPlatform).
 #
-#   sudo nixos-generate-config --show-hardware-config \
-#     > modules/hosts/tower/_hardware-configuration.nix
+# On the installer ISO (or after first boot), run:
 #
-# The device paths below are invented and will not boot.
+#   nixos-generate-config --no-filesystems --show-hardware-config
+#
+# and merge the detected `boot.initrd.availableKernelModules`,
+# `boot.kernelModules` (`kvm-intel` or `kvm-amd`), and CPU microcode
+# (`hardware.cpu.<vendor>.updateMicrocode`) into this file, then commit.
+#
+# The initrd modules below are a common desktop baseline so the ISO install can
+# boot NVMe or SATA disks before hardware regeneration.
 {
   config,
   lib,
@@ -22,21 +28,17 @@
 {
   imports = [ (modulesPath + "/installer/scan/not-detected.nix") ];
 
-  boot.initrd.availableKernelModules = [ ];
+  boot.initrd.availableKernelModules = [
+    "nvme"
+    "xhci_pci"
+    "ahci"
+    "usb_storage"
+    "usbhid"
+    "sd_mod"
+  ];
   boot.initrd.kernelModules = [ ];
   boot.kernelModules = [ ];
   boot.extraModulePackages = [ ];
-
-  fileSystems."/" = {
-    device = "/dev/disk/by-label/nixos";
-    fsType = "ext4";
-  };
-  fileSystems."/boot" = {
-    device = "/dev/disk/by-label/ESP";
-    fsType = "vfat";
-  };
-
-  swapDevices = [ ];
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
 }

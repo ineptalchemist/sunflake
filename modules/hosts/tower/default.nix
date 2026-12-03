@@ -7,6 +7,10 @@
       # System baseline (hardware modules, boot, network, locale, nix).
       self.nixosModules.core
 
+      # Declarative disk layout: turns `disko.devices` (./_disko.nix) into
+      # fileSystems and LUKS initrd entries.
+      inputs.disko.nixosModules.disko
+
       # fish + starship + direnv, system-side (Home Manager half:
       # home/shell.nix). Not part of the graphical layer — `server` imports it
       # too.
@@ -39,9 +43,17 @@
       # Ricebuddy: the harness in a bubblewrap sandbox, scoped to this repo.
       self.nixosModules.ricebuddy
 
+      # rootbuddy: the user-space break-glass agent. Runs as `user`, outside
+      # the sandbox, with snapshots and human-approved sudo.
+      self.nixosModules.rootbuddy
+
       # Buddy: the shared Unix account that sandboxed rigs run as, and the
       # `buddy` launcher.
       self.nixosModules.buddy
+
+      # srt-opencode: the same rig, under Anthropic's sandbox runtime. Opt-in;
+      # ricebuddy remains the default sandboxed launcher.
+      self.nixosModules.srt
 
       # The Proton VPN's system side: NetworkManager's OpenVPN plugin and the
       # reverse-path setting its routing needs (the app itself is a Flatpak,
@@ -54,6 +66,10 @@
 
       # `rebuild` — system + home switches, and their launcher entries.
       self.nixosModules.rebuild
+
+      # `sunflake-auth`: one command that repairs the GitHub token Nix needs to
+      # fetch the private flake inputs, in user and root nix.conf alike.
+      self.nixosModules.auth
 
       # Machine-specific configuration (GPU driver, hostname, user).
       self.nixosModules.towerConfiguration
