@@ -44,11 +44,14 @@
         (lib.optional (
           !lib.hasInfix "XCURSOR_PATH=/run/current-system/sw/share/icons" (s.General.GreeterEnvironment or "")
         ) "General.GreeterEnvironment lost XCURSOR_PATH — the greeter cannot find the cursor theme")
-        (lib.optional (
-          !lib.any (
-            p: lib.hasInfix "weston-pointer-enter-serial" (toString p)
-          ) (hostPkgs.weston.patches or [ ])
-        ) "pkgs.weston lost weston-pointer-enter-serial.patch — a late wl_pointer gets enter serial 0 and Qt never sets the greeter cursor")
+        (lib.optional
+          (
+            !lib.any (p: lib.hasInfix "weston-pointer-enter-serial" (toString p)) (
+              hostPkgs.weston.patches or [ ]
+            )
+          )
+          "pkgs.weston lost weston-pointer-enter-serial.patch — a late wl_pointer gets enter serial 0 and Qt never sets the greeter cursor"
+        )
       ];
     in
     {
