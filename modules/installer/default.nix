@@ -17,6 +17,20 @@ let
   inherit (inputs.nixpkgs) lib;
   pkgs = inputs.nixpkgs.legacyPackages.${system};
 
+  sunflakeInstall = pkgs.writeShellApplication {
+    name = "sunflake-install";
+    runtimeInputs = with pkgs; [
+      curl
+      gawk
+      git
+      gnugrep
+      util-linux
+      networkmanager
+      inputs.disko.packages.${system}.disko
+    ];
+    text = builtins.readFile ./sunflake-install.sh;
+  };
+
   # The private inputs. Their locked sources are copied to /repos/<name>; the
   # runbook overrides them by path, which is what avoids a token on the
   # installer. Keep this in sync with the flake inputs.
@@ -50,12 +64,23 @@ in
         # the pre-flight hardware check turns something up on the day.
         environment.systemPackages = [
           inputs.disko.packages.${system}.disko
+          sunflakeInstall
           pkgs.vim
           pkgs.nano
         ];
 
         # A root shell on the console: the runbook's commands run as root.
         services.getty.autologinUser = lib.mkForce "root";
+
+        # Autostart the installer on tty1; tty2+ stay normal root shells.
+        system.activationScripts.sunflakeInstaller = ''
+          install -d -m 700 /root
+          cat > /root/.bash_profile <<'PROFILE'
+          if [ "$(tty)" = "/dev/tty1" ] && [ ! -e /run/sunflake/started ]; then
+            exec /run/current-system/sw/bin/sunflake-install
+          fi
+          PROFILE
+        '';
 
         isoImage.volumeID = "sunflake-installer";
 
