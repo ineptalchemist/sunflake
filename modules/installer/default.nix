@@ -76,8 +76,8 @@ in
         system.activationScripts.sunflakeInstaller = ''
           install -d -m 700 /root
           cat > /root/.bash_profile <<'PROFILE'
-          if [ "$(tty)" = "/dev/tty1" ] && [ ! -e /run/sunflake/started ]; then
-            exec /run/current-system/sw/bin/sunflake-install
+          if [ "$(tty)" = "/dev/tty1" ] && [ ! -e /run/sunflake/done ]; then
+            /run/current-system/sw/bin/sunflake-install || echo "sunflake-install exited; run 'sunflake-install' to retry."
           fi
           PROFILE
         '';

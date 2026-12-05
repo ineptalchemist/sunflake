@@ -5,19 +5,26 @@ die() { printf 'sunflake-install: %s\n' "$*" >&2; exit 1; }
 info() { printf '\n==> %s\n' "$*"; }
 
 [ -d /sys/firmware/efi ] || die "UEFI firmware required (/sys/firmware/efi missing)"
-[ ! -e /run/sunflake/started ] || die "installer already ran in this boot (/run/sunflake/started exists)"
 
 mkdir -p /run/sunflake
 chmod 700 /run/sunflake
-touch /run/sunflake/started
 
 info "sunflake automated installer"
 
 # 1. Network check (needed to clone sunflake and substitute from cache.nixos.org)
-while ! curl -fsSL --max-time 5 https://cache.nixos.org/nix-cache-info >/dev/null 2>&1; do
+check_net() {
+  curl -fsSL --max-time 5 https://cache.nixos.org/nix-cache-info >/dev/null 2>&1
+}
+
+while ! check_net; do
   echo "No network connectivity. Launching nmtui..."
   nmtui || true
-  if ! curl -fsSL --max-time 5 https://cache.nixos.org/nix-cache-info >/dev/null 2>&1; then
+  # Give DHCP a moment to settle after nmtui exits.
+  for _ in 1 2 3 4 5; do
+    check_net && break
+    sleep 1
+  done
+  if ! check_net; then
     read -r -p "Still offline. Retry nmtui? [Y/n] " ans
     case "${ans:-Y}" in
       [Nn]*) die "network is required for installation" ;;
@@ -69,19 +76,16 @@ umask 077
 printf '%s' "$root_luks" > /run/sunflake/root.pass
 printf '%s' "$vault_luks" > /run/sunflake/vault.pass
 
-# 5. Clone sunflake
-info "Cloning https://github.com/ineptalchemist/sunflake.git"
-rm -rf /tmp/sunflake
-git clone --depth 1 https://github.com/ineptalchemist/sunflake.git /tmp/sunflake
-[ -f "/tmp/sunflake/modules/hosts/$host/_disko.nix" ] \
-  || die "missing modules/hosts/$host/_disko.nix in cloned repo"
-
-# 6. Partition and mount with disko
+# 5. Partition and mount with disko using the pinned _disko.nix on the ISO,
+#    then verify /mnt is actually mounted before writing anything.
 info "Partitioning /dev/$disk with disko"
+[ -f "/iso/sunflake/modules/hosts/$host/_disko.nix" ] \
+  || die "missing /iso/sunflake/modules/hosts/$host/_disko.nix"
+
 cat > /run/sunflake/disk.nix <<EOF
 { lib, ... }:
 {
-  imports = [ /tmp/sunflake/modules/hosts/$host/_disko.nix ];
+  imports = [ /iso/sunflake/modules/hosts/$host/_disko.nix ];
   disko.devices.disk.main.device = lib.mkForce "/dev/$disk";
   disko.devices.disk.main.content.partitions.cryptroot.content.passwordFile = "/run/sunflake/root.pass";
   disko.devices.disk.main.content.partitions.vault.content.passwordFile = "/run/sunflake/vault.pass";
@@ -89,23 +93,33 @@ cat > /run/sunflake/disk.nix <<EOF
 EOF
 disko --mode destroy,format,mount /run/sunflake/disk.nix
 
-# 7. Install NixOS
+for mp in /mnt /mnt/nix /mnt/boot /mnt/home /mnt/srv /mnt/data; do
+  mountpoint -q "$mp" || die "$mp is not mounted after disko"
+done
+
+# 6. Clone sunflake directly onto the target disk (not RAM tmpfs)
+info "Cloning https://github.com/ineptalchemist/sunflake.git"
+mkdir -p /mnt/home/user/Projects /mnt/tmp
+chmod 1777 /mnt/tmp
+export TMPDIR=/mnt/tmp
+
+rm -rf /mnt/home/user/Projects/sunflake
+git clone --depth 1 https://github.com/ineptalchemist/sunflake.git /mnt/home/user/Projects/sunflake
+chown -R 1001:100 /mnt/home/user/Projects
+
+# 7. Install NixOS from the cloned checkout
 info "Installing NixOS (#$host)"
-nixos-install --root /mnt --no-root-passwd --no-channel-copy --flake "/tmp/sunflake#$host"
+nixos-install --root /mnt --no-root-passwd --no-channel-copy \
+  --flake "/mnt/home/user/Projects/sunflake#$host"
 
 # 8. Set account passwords
 info "Setting root and user passwords"
-mkdir -p /mnt/tmp
 printf 'root:%s\nuser:%s\n' "$root_pass" "$user_pass" > /mnt/tmp/sunflake-passwords
 chmod 600 /mnt/tmp/sunflake-passwords
 nixos-enter --root /mnt -c '/nix/var/nix/profiles/system/sw/bin/chpasswd < /tmp/sunflake-passwords'
 rm -f /mnt/tmp/sunflake-passwords
 
-# 9. Copy sunflake git checkout into /home/user/Projects/sunflake
-info "Copying sunflake checkout to /mnt/home/user/Projects/sunflake"
-install -d -o 1001 -g 100 /mnt/home/user/Projects
-cp -a /tmp/sunflake /mnt/home/user/Projects/sunflake
-chown -R 1001:100 /mnt/home/user/Projects/sunflake
+touch /run/sunflake/done
 
 info "Install complete!"
 echo "After rebooting:"
