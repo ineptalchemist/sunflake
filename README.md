@@ -517,7 +517,10 @@ Chosen rather than blocked:
   almost nothing, and a ≥RAM swap file plus a hand-computed resume offset would
   buy only the battery-death case. The cost, stated plainly: if the battery dies
   in sleep, the session is gone.
-- **Timezone still UTC** on all three hosts.
+- **Dynamic timezone on the desktop hosts; UTC on `server`.** `modules/system/session`
+  enables `services.automatic-timezoned` (GeoClue2 + `systemd-timedated`) so
+  `portable` and `tower` track local time for the bar clock and `hyprsunset`;
+  `server` does not import `session` and stays on fixed UTC.
 - **No plaintext password in Nix** — `portable`'s `user` and `root` password
   hashes live in `secrets/portable.yaml`, encrypted with sops-nix; the host age
   key is on root at `/var/lib/sops-nix/key.txt` and the admin key is outside the
@@ -527,8 +530,9 @@ Chosen rather than blocked:
   `firstboot` module is unused; sops-nix replaced it on `portable`.
 - **No terminal editor setup** — the GUI editor is Zed (`home/editor.nix`);
   core still ships `vim` and `nano` as escape hatches, and there is no neovim
-  or helix configuration. `avahi` and `printing` are still absent until
-  something wants them; `fwupd` and `thermald` arrived with the P0 fill-out.
+  or helix configuration. `printing` is still absent until
+  something wants it; `fwupd` and `thermald` arrived with the P0 fill-out, and
+  `avahi` (`nssmdns4`) + `systemd-resolved` arrived with the baseline review.
   (`services.gvfs` and `services.tumbler` left that list when thunar arrived —
   `home/common.nix` and `modules/system/session`.)
 - **Flatpak is a second package manager, by design** — for GUI apps nixpkgs lacks

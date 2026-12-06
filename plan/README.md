@@ -21,6 +21,7 @@ plans below are historical.
 | [`hyprland-session-lock-crash.md`](hyprland-session-lock-crash.md) | fixed | the protocol bug, its evidence, why the mitigation is safe |
 | [`sddm-greeter-login-audit.md`](sddm-greeter-login-audit.md) | fixed, follow-ups open | greeter QML fix, exit-101 panic, session-stack audit |
 | [`sddm-greeter-cursor.md`](sddm-greeter-cursor.md) | fixed and verified 2026-12-02 | the serial-0 enter that hid the greeter cursor, the trace, and the weston patch |
+| [`desktop-and-baseline-review.md`](desktop-and-baseline-review.md) | baseline fixes in tree (2026-12-06) | end-to-end boot/greeter/UWSM/compositor wiring review and completeness audit |
 | [`sandbox-check-loop-gc-roots.md`](sandbox-check-loop-gc-roots.md) | fix in tree, needs rebuild | why the sandbox check loop 404s after a GC, and the gc-root fix |
 | [`sunflake-auth.md`](sunflake-auth.md) | implemented 2026-12-01 | the private-input token, the read-only PAT in sops, and the single repair command |
 | [`sunflake-auth-session-2026-12-01.md`](sunflake-auth-session-2026-12-01.md) | record; token installed, push pending | the diagnosis of the stale-token rebuild failure, and the rollout/audit |

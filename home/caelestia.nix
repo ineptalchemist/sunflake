@@ -308,6 +308,22 @@
         "caelestia/shell.json".force = true;
       };
 
+  # `org.quickshell.desktop` lives inside Caelestia's private `quickshell-wrapped`
+  # dependency rather than the top-level shell derivation, so it never lands in
+  # the user profile's `share/applications` and `xdg-desktop-portal` logs
+  # `App info not found for 'org.quickshell'` on every login. Shipping the
+  # upstream 5-line entry here puts it on `$XDG_DATA_DIRS` without exposing
+  # `qs` on the user's PATH.
+  xdg.dataFile."applications/org.quickshell.desktop".text = ''
+    [Desktop Entry]
+    Version=1.5
+    Type=Application
+    NoDisplay=true
+
+    Name=Quickshell
+    Icon=org.quickshell
+  '';
+
   # Upstream's module adds X-Restart-Triggers the moment `settings` is non-empty,
   # so every `home-manager switch` restarted the shell inside the activation
   # window. That is a bad time to restart it: the outgoing instance still holds

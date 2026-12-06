@@ -142,6 +142,8 @@ hl.bind("mouse:274", function()
   end, { timeout = tap_window_ms, type = "oneshot" })
   return { pass_event = true }
 end, {
+  -- `portable`'s LG Gram I2C touchpad (`hyprctl devices`); add other touchpad
+  -- names to `list` if another laptop or external trackpad joins the fleet.
   device = { inclusive = true, list = { "pxic2642:00-04ca:00b1-touchpad" } },
 })
 
@@ -205,6 +207,7 @@ hl.bind("XF86AudioPrev",  hl.dsp.global("caelestia:mediaPrev"),   { locked = tru
 hl.bind("XF86AudioStop",  hl.dsp.global("caelestia:mediaStop"),   { locked = true })
 
 hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true })
+hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true })
 hl.bind("XF86AudioRaiseVolume",
   hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+"),
   { locked = true, repeating = true })

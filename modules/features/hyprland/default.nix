@@ -1,7 +1,7 @@
 # The compositor: Hyprland, system side. Its configuration is user-level and
 # lives in home/hyprland.nix.
 { ... }: {
-  flake.nixosModules.hyprland = { ... }: {
+  flake.nixosModules.hyprland = { lib, ... }: {
     key = "sunflake:hyprland";
 
     programs.hyprland = {
@@ -13,6 +13,11 @@
       # `services.dbus.implementation = "broker"`.
       withUWSM = true;
     };
+
+    # Explicitly select the UWSM-managed session entry in the display manager
+    # (`DefaultSession=hyprland-uwsm.desktop` in sddm.conf) instead of relying
+    # on `-` sorting before `.` when no state file exists yet.
+    services.displayManager.defaultSession = lib.mkDefault "hyprland-uwsm";
 
     # An explicit `xdg.portal.config` entry beats a portal config *package*, and
     # modules/system/session sets `common.default = [ "gtk" ]`. Left at that,

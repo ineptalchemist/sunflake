@@ -10,7 +10,9 @@
 
     # --- Identity
     networking.hostName = "portable";
-    time.timeZone = "UTC";
+    # Timezone is managed dynamically by `services.automatic-timezoned`
+    # (modules/system/session); setting `time.timeZone` here without mkDefault
+    # would conflict with `automatic-timezoned`'s `time.timeZone = null`.
 
     # --- Users
     # The one account, as on every host; no password is committed (README).

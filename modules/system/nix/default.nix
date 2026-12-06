@@ -52,5 +52,11 @@
     # guards the store, not the agent workspace (no quotas there by design).
     nix.settings.min-free = 5 * 1024 * 1024 * 1024;
     nix.settings.max-free = 20 * 1024 * 1024 * 1024;
+
+    # Lower the Nix daemon's CPU and I/O priority (which propagates to build
+    # processes) so background rebuilds and sandbox check loops do not stutter
+    # the compositor, audio or interactive shells.
+    nix.daemonCPUSchedPolicy = "batch";
+    nix.daemonIOSchedClass = "idle";
   };
 }

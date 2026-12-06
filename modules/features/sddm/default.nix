@@ -31,7 +31,7 @@
           themeConfig = {
             Background = "Backgrounds/ismail-inceoglu-the-great-escape.jpeg";
             Font = "Iosevka"; # monospace clock/date face (modules/system/fonts)
-            RoundCorners = "8"; # the windows' radius in home/hypr-vars.lua
+            RoundCorners = "10"; # the windows' radius in home/hypr-vars.lua
             PartialBlur = "true"; # translucent form over a blurred backdrop
             FormPosition = "center";
 
@@ -129,9 +129,9 @@
         #     libwayland-cursor (`wl_cursor_theme_load`), whose search path is
         #     XCURSOR_PATH then ~/.icons, $XDG_DATA_HOME/icons, /usr/share/icons
         #     and /usr/share/pixmaps — NOT XDG_DATA_DIRS. The theme ships under
-        #     /run/current-system/sw/share/icons (pkgs.rose-pine-cursor via
-        #     modules/features/flatpak), which none of those cover, so
-        #     XCURSOR_PATH must be set on the greeter.
+        #     /run/current-system/sw/share/icons (pkgs.rose-pine-cursor below),
+        #     which none of those cover, so XCURSOR_PATH must be set on the
+        #     greeter.
         #
         # `General.GreeterEnvironment` is the comma-separated KEY=VALUE list SDDM
         # injects into the greeter process (helper/Backend.cpp) — the right lever
@@ -182,6 +182,10 @@
         # scheme rewriting has not happened yet. It is hand-picked, and will
         # drift if the scheme changes. Worth remembering before blaming the CLI.
       };
+
+      # Own the system-level cursor package directly so XCURSOR_PATH above
+      # resolves even on a host that does not import modules/features/flatpak.
+      environment.systemPackages = [ pkgs.rose-pine-cursor ];
 
       # SDDM lists BOTH session entries this system installs, and they share a
       # DesktopNames value, so they appear as two entries under one desktop name:

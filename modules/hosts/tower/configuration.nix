@@ -1,7 +1,7 @@
 # `tower` — the desktop. Exposed as `flake.nixosModules.towerConfiguration`,
 # which the host's default.nix imports by name.
 { ... }: {
-  flake.nixosModules.towerConfiguration = { ... }: {
+  flake.nixosModules.towerConfiguration = { pkgs, ... }: {
     key = "sunflake:towerConfiguration";
 
     imports = [
@@ -11,7 +11,9 @@
 
     # --- Identity
     networking.hostName = "tower";
-    time.timeZone = "UTC"; # override modules/system/locale's default
+    # Timezone is managed dynamically by `services.automatic-timezoned`
+    # (modules/system/session); setting `time.timeZone` here without mkDefault
+    # would conflict with `automatic-timezoned`'s `time.timeZone = null`.
 
     # --- Users
     # The one account, as on every host; no password is committed (README).
@@ -83,5 +85,10 @@
       modesetting.enable = true; # required for Wayland
       open = true;
     };
+
+    # VA-API hardware decode over NVDEC (Firefox/Zen, mpv). `vainfo` is the
+    # check: LIBVA_DRIVER_NAME=nvidia vainfo.
+    hardware.graphics.extraPackages = [ pkgs.nvidia-vaapi-driver ];
+    environment.systemPackages = [ pkgs.libva-utils ];
   };
 }

@@ -11,7 +11,13 @@
     xdg.portal = {
       enable = true;
       extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
-      config.common.default = [ "gtk" ];
+      config.common = {
+        default = [ "gtk" ];
+        # Route the Secret portal interface to gnome-keyring (enabled below);
+        # with `default = [ "gtk" ]` alone, sandboxed apps asking for
+        # org.freedesktop.impl.portal.Secret never reach the keyring.
+        "org.freedesktop.impl.portal.Secret" = [ "gnome-keyring" ];
+      };
     };
 
     programs.dconf.enable = true; # GTK apps forget their settings without it
@@ -23,6 +29,13 @@
     # home/common.nix is the consumer.
     services.gvfs.enable = true;
     services.tumbler.enable = true;
+
+    # Keep the desktop timezone current via GeoClue2 and systemd-timedated so
+    # the bar clock and hyprsunset's local-time schedule track the machine's
+    # location. Requires `time.timeZone` to remain at `mkDefault` (or unset) on
+    # hosts that import this module; `server` does not import `session` and
+    # stays on fixed UTC.
+    services.automatic-timezoned.enable = true;
 
     environment.sessionVariables = {
       NIXOS_OZONE_WL = "1"; # Electron/Chromium on Wayland

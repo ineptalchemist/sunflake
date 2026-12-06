@@ -110,16 +110,17 @@ once it has a serial. `modules/checks/sddm-cursor` fails if the patch is lost.
 
 ## Open follow-ups
 
-1. **Portal app IDs.** `hyprpolkitagent` logs `App info not found for ''` and
-   caelestia logs `App info not found for 'org.quickshell'` on every login.
-   `org.quickshell.desktop` lives in the Quickshell *wrapper*, which is not the
-   public flake output. Reachable fixes: duplicate Caelestia's private
-   `quickshell.withModules` expression, or write the five-line desktop file via
-   `home.file`. Polkit itself works — the agent registers directly.
-   `hyprpolkitagent` ships no desktop file at all; that one is an upstream
-   packaging gap.
-2. **Bare session entry.** No nixpkgs option hides it; hiding it would mean
-   editing a file out of the system path at activation.
+1. **Portal app IDs.** `hyprpolkitagent` logs `App info not found for ''` on
+   every login (`hyprpolkitagent` ships no desktop file at all; that one is an
+   upstream packaging gap). The `org.quickshell` warning was resolved in
+   `home/caelestia.nix` by shipping the 5-line `NoDisplay=true`
+   `org.quickshell.desktop` entry via `xdg.dataFile`. Polkit itself works — the
+   agent registers directly.
+2. **Bare session entry.** `modules/features/hyprland` now sets
+   `services.displayManager.defaultSession = lib.mkDefault "hyprland-uwsm"` so
+   SDDM explicitly defaults to the UWSM session. No nixpkgs option hides the
+   bare `hyprland.desktop` entry itself; hiding it would mean editing a file out
+   of the system path at activation.
 3. **Greeter rendering.** Imports resolve, but the font and corner radius still
    fall back. Only a real greeter run proves the look.
 
