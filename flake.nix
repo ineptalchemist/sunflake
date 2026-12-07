@@ -53,6 +53,15 @@
       inputs.home-manager.follows = "home-manager";
     };
 
+    # bonsai: the local-first knowledge store (CLI + MCP + viewer). A Rust
+    # workspace packaged by its own flake; consumed here as an input like
+    # caelestia/zen-browser. `follows` keeps one nixpkgs closure; its crane
+    # input is a pure library (no inputs), so nothing else follows.
+    bonsai = {
+      url = "github:ineptalchemist/BONSAI";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Agent skills as flake outputs: riglets/ + rigup.toml define a "rig" that
     # packages documentation and tools for an agent harness. Purely additive —
     # it builds a separate artifact and changes no existing output.
