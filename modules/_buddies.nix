@@ -27,11 +27,12 @@
       name = "ricebuddy";
       port = 50974;
       notes = false;
-      # The host agent works on sunflake and its own rig side by side.
+      # The host agent works on sunflake, its own rig and buddybox side by side.
       defaultRepo = "repositories/sunflake";
       repositories = [
         "repositories/sunflake"
         "repositories/ricebuddy"
+        "repositories/buddybox"
       ];
     }
     {

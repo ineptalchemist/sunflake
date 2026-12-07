@@ -54,11 +54,11 @@ a module.
 
 ## Repository boundaries
 
-One write domain per session. `ricebuddy` gets two checkouts — `sunflake` and
-its own `ricebuddy` rig. Every other buddy gets one. The host agent and the
-sandboxed ricebuddy are the same domain, so both use that pair; no agent gets
-another buddy's rig. Reading a rig's flake output to integrate it is fine;
-vendoring its instructions or tools is not.
+One write domain per session. `ricebuddy` gets three checkouts — `sunflake`,
+its own `ricebuddy` rig, and `buddybox`. Every other buddy gets one. The host
+agent and the sandboxed ricebuddy are the same domain, so both use that set; no
+agent gets another buddy's rig. Reading a rig's flake output to integrate it is
+fine; vendoring its instructions or tools is not.
 
 - **`sunflake` owns the host.** This repo owns the host-side wiring —
   `modules/_buddies.nix`, `modules/features/buddy`, `modules/features/ricebuddy`,
@@ -72,9 +72,11 @@ vendoring its instructions or tools is not.
   `repositories/ricebuddy` because that is its own rig; changing it affects both
   the host agent and the sandboxed ricebuddy, so verify both. `codebuddy`,
   `notebuddy` and `rootbuddy` are not mounted here.
-- **`buddybox` is shared infrastructure.** It supplies the sandbox argv, init
-  stage and argv checks to every rig. Treat it as read-only during host work;
-  changes need a dedicated cross-repo session and all launcher checks.
+- **`buddybox` is shared infrastructure, and a ricebuddy write domain.** It
+  supplies the sandbox argv, init stage and argv checks to every rig, so a
+  change there reaches every buddy — verify all launcher checks before handing
+  it off. It is mounted read-write in the ricebuddy sandbox alongside `sunflake`
+  and `ricebuddy`.
 - **The contract is small.** A rig exposes
   `rigs.<system>.<name>-rig` with `entrypoint` and `toolRoot`. Sunflake supplies
   `stateDir`, `defaultRepo`, `servicePort`, `gitIdentity`, `extraBinds` and the
