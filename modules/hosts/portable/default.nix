@@ -65,6 +65,9 @@
       # second package manager, deliberately: see the README.
       self.nixosModules.flatpak
 
+      # Podman: daemonless, rootless OCI containers + `docker` CLI shim.
+      self.nixosModules.podman
+
       # `rebuild` — system + home switches, and their launcher entries.
       self.nixosModules.rebuild
 

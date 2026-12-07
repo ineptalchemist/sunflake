@@ -22,6 +22,8 @@
       # Pin the UID: the srt settings need /run/user/<uid> to mask the session
       # bus, and NixOS otherwise assigns it at activation time.
       uid = 1001;
+      # Subordinate UID/GID ranges for rootless Podman user namespaces.
+      autoSubUidGidRange = true;
       extraGroups = [
         "wheel"
         "networkmanager"

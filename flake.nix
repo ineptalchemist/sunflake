@@ -62,6 +62,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    hermes-agent.url = "github:NousResearch/hermes-agent";
+
     # Agent skills as flake outputs: riglets/ + rigup.toml define a "rig" that
     # packages documentation and tools for an agent harness. Purely additive —
     # it builds a separate artifact and changes no existing output.

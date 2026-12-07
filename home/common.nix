@@ -1,6 +1,6 @@
 # Shared home config for every graphical host. A plain home-manager module, only
 # referenced from modules/home-manager.nix.
-{ pkgs, ... }: {
+{ inputs, pkgs, ... }: {
   # `home.username` / `home.homeDirectory` are set per host (home/<host>.nix) —
   # the account differs between machines, so it does not belong here.
 
@@ -46,6 +46,9 @@
   # these in `environment.d`, which the user manager — and so the whole session
   # — reads at login. GUI apps do not read shell profiles.
   home.packages = with pkgs; [
+    inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.default
+    inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.desktop
+
     qtengine
     darkly
     papirus-icon-theme
@@ -222,6 +225,9 @@
     # left with no gvfs at all. environment.d is the copy a GUI is guaranteed
     # to read. `gnome.gvfs` because that is the build services.gvfs enables.
     GIO_EXTRA_MODULES = "${pkgs.gnome.gvfs}/lib/gio/modules:${pkgs.dconf.lib}/lib/gio/modules";
+
+    # Point Hermes's `terminal.backend: docker` directly at Podman.
+    HERMES_DOCKER_BINARY = "podman";
   };
 
   # The system timer in modules/features/flatpak updates the system
