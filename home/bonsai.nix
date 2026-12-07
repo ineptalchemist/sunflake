@@ -18,9 +18,11 @@ in
     # buddy's MCP config, not the human's PATH.
   ];
 
-  # Mirror tracked sources every 60 s, one instance per Trunk. Enable after a
-  # Trunk exists and has a tracked URI:
-  #   systemctl --user enable --now bonsai-refresh@<trunk>.timer
+  # Mirror tracked sources every 60 s, one instance per Trunk. A template unit
+  # (`@`) must not set `Install.WantedBy` here — Home Manager would symlink
+  # `timers.target.wants/bonsai-refresh@.timer` without an instance name, which
+  # systemd rejects. Once a Trunk exists, enable an instance declaratively via
+  # `systemd.user.timers."bonsai-refresh@<trunk>".Install.WantedBy = [ "timers.target" ];`
   # `%i` is the Trunk name; `--author system` is the mechanical mirror, never
   # `agent` (see contrib/systemd/ in the bonsai repo).
   systemd.user.services."bonsai-refresh@" = {
@@ -38,6 +40,5 @@ in
       AccuracySec = "15s";
       Unit = "bonsai-refresh@%i.service";
     };
-    Install.WantedBy = [ "timers.target" ];
   };
 }
