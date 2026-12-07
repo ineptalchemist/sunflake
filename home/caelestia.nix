@@ -87,6 +87,9 @@
       # tuned through the shell's own appearance controls, and `enabled` is the
       # only thing that was flipped here.
       appearance.transparency.enabled = true;
+      appearance.transparency.base = 0.75;
+      appearance.anim.durations.scale = 1.25;
+      appearance.deformScale = 0.5;
 
       # The corner radius of the shell's own elements — panels, cards, buttons.
       # A multiplier, not a pixel value: it scales a ladder of tokens
@@ -302,11 +305,49 @@
   # Guarded by the same condition the module uses to generate the file: with
   # `settings` and `extraConfig` both empty it drops the entry, and a bare
   # `force` would then leave one with no source, which fails evaluation.
-  xdg.configFile =
-    lib.mkIf (config.programs.caelestia.settings != { } || config.programs.caelestia.extraConfig != "")
+  xdg.configFile = lib.mkMerge [
+    (lib.mkIf (config.programs.caelestia.settings != { } || config.programs.caelestia.extraConfig != "")
       {
         "caelestia/shell.json".force = true;
+      }
+    )
+    {
+      # Override the shell's expressive spatial curves (which default to
+      # overshooting/bouncy beziers with y > 1.0 in `tokens.hpp`) with smooth
+      # deceleration curves.
+      "caelestia/shell-tokens.json" = {
+        force = true;
+        text = builtins.toJSON {
+          appearance.curves = {
+            expressiveFastSpatial = [
+              0.28
+              0.9
+              0.36
+              1
+              1
+              1
+            ];
+            expressiveDefaultSpatial = [
+              0.28
+              0.9
+              0.36
+              1
+              1
+              1
+            ];
+            expressiveSlowSpatial = [
+              0.28
+              0.9
+              0.36
+              1
+              1
+              1
+            ];
+          };
+        };
       };
+    }
+  ];
 
   # `org.quickshell.desktop` lives inside Caelestia's private `quickshell-wrapped`
   # dependency rather than the top-level shell derivation, so it never lands in
