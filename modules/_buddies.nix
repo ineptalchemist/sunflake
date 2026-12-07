@@ -8,12 +8,15 @@
   shared = "/srv/buddy/shared";
 
   # The shared lanes. `inbox` is read-only to the agents; the rest are writable.
+  # `bonsai` is the shared knowledge store: its Trunk registry and store data
+  # live here so every agent's bonsai-mcp reads and writes the same store.
   lanes = [
     "inbox"
     "outbox"
     "common"
     "tmp"
     "troubleshooting"
+    "bonsai"
   ];
 
   # state = /srv/buddy/<name> (its `home/` is the sandbox $HOME); `work` is the

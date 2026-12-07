@@ -151,6 +151,9 @@
     },
     "codebuddy": {
       "inputs": {
+        "bonsai": [
+          "bonsai"
+        ],
         "buddybox": [
           "buddybox"
         ],
@@ -162,11 +165,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793260011,
-        "narHash": "sha256-G3Z7grvZ24VuZrb/KZTKa1m1It2/WQoBqaSo1yKppYk=",
+        "lastModified": 1796605006,
+        "narHash": "sha256-V8uO25+0/nK4I0q+Fg7wuOfj5SHnKd/XBvguMWrSIoU=",
         "owner": "ineptalchemist",
         "repo": "codebuddy",
-        "rev": "a5a86f17b08bf33ce63921f70a0b1bbff0facbc1",
+        "rev": "ea41ff7425a0785b9c9faed989b65ba5ad4f8ead",
         "type": "github"
       },
       "original": {
@@ -504,6 +507,9 @@
     },
     "notebuddy": {
       "inputs": {
+        "bonsai": [
+          "bonsai"
+        ],
         "buddybox": [
           "buddybox"
         ],
@@ -515,11 +521,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793260011,
-        "narHash": "sha256-MLFxo4RjrB67k3eE3TgO8RhcYqibzGVtIPHkWD/qzOk=",
+        "lastModified": 1796605008,
+        "narHash": "sha256-ahLnT3Z/amKLcTq7aS2ODIKiCM9EDXWsgCi6GHFSqXw=",
         "owner": "ineptalchemist",
         "repo": "notebuddy",
-        "rev": "fb9f8f83497f11d582328634eb3403a213f89f71",
+        "rev": "1f89844385d84849d63fd69e8c1f0b924e338eb0",
         "type": "github"
       },
       "original": {
@@ -573,6 +579,9 @@
     },
     "ricebuddy": {
       "inputs": {
+        "bonsai": [
+          "bonsai"
+        ],
         "buddybox": [
           "buddybox"
         ],
@@ -584,11 +593,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793258958,
-        "narHash": "sha256-f05imKrCrxaGU1toiLnUGW+HdwgGIKNXO0Iloy8h0n0=",
+        "lastModified": 1796605005,
+        "narHash": "sha256-nkZ/sfgBd0Qr4EcnHeUIkmnyPbAaCrsEm35nAH5dXvw=",
         "owner": "ineptalchemist",
         "repo": "ricebuddy",
-        "rev": "49f630e1f71cc81a00e6235c5faf93676adcfd6c",
+        "rev": "9d8423bf6d3b10b77cb9a628080a4075a9505928",
         "type": "github"
       },
       "original": {
@@ -641,6 +650,9 @@
     },
     "rootbuddy": {
       "inputs": {
+        "bonsai": [
+          "bonsai"
+        ],
         "buddybox": [
           "buddybox"
         ],
@@ -652,11 +664,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793580806,
-        "narHash": "sha256-x7qWIz5JQ2BTYS8ePBYaaiiPAIHlqkbSvl2EZWlkZGM=",
+        "lastModified": 1796605010,
+        "narHash": "sha256-LDs2WoNwWHwvLwK1/gEBIq6DEOsZFnP3d3gAOaOM6Os=",
         "owner": "ineptalchemist",
         "repo": "rootbuddy",
-        "rev": "001954c1d0ebe586d677739e3988b6253102e592",
+        "rev": "a6bbf256caa8b85e9ecbf5b2ad628bbf0c6b5741",
         "type": "github"
       },
       "original": {

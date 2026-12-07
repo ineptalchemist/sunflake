@@ -93,24 +93,28 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.rigup.follows = "rigup";
       inputs.buddybox.follows = "buddybox";
+      inputs.bonsai.follows = "bonsai";
     };
     codebuddy = {
       url = "github:ineptalchemist/codebuddy";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.rigup.follows = "rigup";
       inputs.buddybox.follows = "buddybox";
+      inputs.bonsai.follows = "bonsai";
     };
     notebuddy = {
       url = "github:ineptalchemist/notebuddy";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.rigup.follows = "rigup";
       inputs.buddybox.follows = "buddybox";
+      inputs.bonsai.follows = "bonsai";
     };
     rootbuddy = {
       url = "github:ineptalchemist/rootbuddy";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.rigup.follows = "rigup";
       inputs.buddybox.follows = "buddybox";
+      inputs.bonsai.follows = "bonsai";
     };
 
     # Declarative disk layout: LUKS + btrfs subvolumes encoded in the repo, so a
