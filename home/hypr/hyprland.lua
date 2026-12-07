@@ -191,6 +191,10 @@ hl.bind(mod .. " + ALT + R", hl.dsp.exec_cmd("caelestia record --sound"))
 hl.bind(mod .. " + SHIFT + ALT + R", hl.dsp.exec_cmd("caelestia record --region slurp"))
 hl.bind(mod .. " + SHIFT + P", hl.dsp.exec_cmd("hyprpicker -a"))
 
+-- Push-to-talk local voice-to-text (voxtype daemon managed by Home Manager).
+hl.bind(mod .. " + D", hl.dsp.exec_cmd("voxtype record start"))
+hl.bind(mod .. " + D", hl.dsp.exec_cmd("voxtype record stop"), { release = true })
+
 -- Restart via systemd, which is how the shell runs here — not the dots'
 -- `qs -c caelestia kill`, which would need `qs` on the user's PATH.
 hl.bind(mod .. " + CTRL + SHIFT + R", hl.dsp.exec_cmd("systemctl --user restart caelestia"))

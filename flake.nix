@@ -140,6 +140,14 @@
     # Deliberately no `follows`: the flake declares no inputs at all, so it
     # brings no second nixpkgs and there is nothing to follow.
     nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=v0.8.0";
+
+    # Push-to-talk local voice-to-text for Wayland. Pinned to the release tag
+    # for the latest engines (Whisper Vulkan/CPU, ONNX, Cohere) and its Home
+    # Manager module; `follows` keeps a single nixpkgs closure.
+    voxtype = {
+      url = "github:peteonrails/voxtype/v1.3.2";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
