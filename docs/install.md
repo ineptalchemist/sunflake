@@ -5,6 +5,10 @@ in hand and that its disk may be wiped: `disko` destroys the target disk.
 
 - **Target here:** `portable` (LG Gram, `nvme0n1`, ~953.9 GiB).
 - **Installer:** built from this repo: `nix build .#installerIso`.
+- **Automatic path:** `sunflake-install`, the terminal UI on the ISO, installs
+  `tower-amd` first (or `tower-nvidia`) from these same steps (next section).
+  The sections after it are the manual path, for `portable` and for picking up
+  a stopped install.
 - **Storage reference:** [`partitioning.md`](partitioning.md).
 - **Design and decisions:** [`../plan/README.md`](../plan/README.md) indexes the
   notes; [`partitioning.md`](partitioning.md) is the storage reference.
@@ -26,6 +30,51 @@ sha256sum result/iso/*.iso
 Commit or `git add -A` first: the ISO embeds the *tracked* tree. Write it to a
 USB with `dd` (section 2 below). Test-boot it once.
 
+## Automatic install (`tower-amd` or `tower-nvidia`)
+
+The ISO starts `sunflake-install` on tty1: a terminal UI that runs the steps
+in sections 3 and 4 below for you. It needs a network, because the system is
+built on the machine from the sources on the stick. The design and its
+decisions are in
+[`../plan/sunflake-installer-v3-plan.md`](../plan/sunflake-installer-v3-plan.md).
+
+Before writing the USB stick, run the installer's smoke test. It boots the ISO
+in QEMU and exercises the installer without installing anything:
+
+```sh
+nix build .#installerTests.smoke
+```
+
+It needs KVM, so it is not part of `nix flake check`.
+`nix build .#installerTests.e2e` goes further and installs `tower-amd` onto a
+blank virtual disk; it downloads the whole system inside the VM and is slow.
+
+1. **Boot the stick** (UEFI, Secure Boot off). The installer starts on tty1.
+   Ctrl-Alt-F2 opens a root shell at any time; leaving the installer also
+   leaves a root shell on tty1.
+2. **Connect the network on the first screen.** Use "Open nmtui" there, or a
+   shell (`nmcli device wifi connect …`). "Continue" is available only once
+   `cache.nixos.org` answers.
+3. **Answer the questions:** the host (`tower-amd` is the first choice, or
+   choose `tower-nvidia` for the NVIDIA machine), the target disk, `WIPE
+   /dev/<disk>` to confirm, a passphrase for each LUKS device (`cryptroot`,
+   then `vault`), and the `root` and `user` passwords. Nothing is written
+   until the last screen.
+4. **Let it run.** It partitions with disko, regenerates the selected host's hardware
+   configuration on the machine, installs from the stick (the private inputs
+   by path, so no token is needed), stages the two passwords for the first
+   boot, and copies this repository to `~/Projects/sunflake`.
+5. **Reboot and remove the stick.** Enter the two passphrases when asked, then
+   log in at SDDM as `user` with the password from step 3. Finish with the
+   first-boot steps below: the GitHub token, `gh auth login`, and
+   `rebuild home`.
+
+If it stops, the full output is in `/run/sunflake/install.log` on the live
+system. The manual steps below pick up from wherever it stopped: if disko
+already ran, start at `nixos-install` with `/mnt` still mounted.
+
+What it does not do: restore a sops host key (`portable` is not offered yet;
+use the manual path), or place the GitHub token.
 
 ## 1. Pre-flight, on the running system
 
@@ -148,7 +197,7 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
    `secrets/portable.yaml` during activation; log in with those passwords, not
    the install-time root password. Do **not** run `passwd user`:
    `users.mutableUsers = false` makes the encrypted file the source of truth and
-   the next activation would overwrite it. On `tower` and `server`, which do not
+   the next activation would overwrite it. On the towers and `server`, which do not
    import the sops module yet, log in as `root` with the install-time password
    and run:
    ```sh
@@ -254,7 +303,7 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
   `modules/features/secureboot/` and can be restored by adding
   `self.nixosModules.secureboot` to `modules/hosts/portable/default.nix` — that
   path is untested on this layout and was removed because it blocked recovery.
-  sops-nix now manages `portable`'s account passwords; `tower` and `server` are
+  sops-nix now manages `portable`'s account passwords; the towers and `server` are
   not wired yet, and the GitHub token remains manual.
 - **Adding another host to sops.** Generate its own host age key, add the public
   key to `.sops.yaml`, create or update its `secrets/<host>.yaml`, run

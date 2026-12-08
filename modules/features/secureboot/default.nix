@@ -17,7 +17,7 @@
     imports = [ inputs.lanzaboote.nixosModules.lanzaboote ];
 
     # Lanzaboote replaces systemd-boot; the shared boot module still enables it
-    # for tower/server, so force it off here rather than editing that module.
+    # for the towers/server, so force it off here rather than editing that module.
     boot.loader.systemd-boot.enable = lib.mkForce false;
 
     boot.lanzaboote = {

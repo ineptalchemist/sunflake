@@ -1,6 +1,6 @@
 # PLACEHOLDER — not generated from real hardware.
 #
-# Underscored so import-tree ignores it: see tower's copy of this file for the
+# Underscored so import-tree ignores it: see tower-amd's copy of this file for the
 # full explanation. Regenerate on the server before the first build —
 #
 #   sudo nixos-generate-config --show-hardware-config \

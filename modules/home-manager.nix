@@ -5,7 +5,7 @@
 # modules and would reject plain home-manager modules. This file instantiates
 # them as `flake.homeConfigurations` and exposes the pinned home-manager CLI.
 #
-# All three hosts have a configuration. `server` has one too — shell only
+# All hosts have a configuration. `server` has one too — shell only
 # (home/shell.nix + home/server.nix), none of the graphical modules.
 #
 # The desktop shell is the one thing here that does NOT come from nixpkgs:
@@ -14,7 +14,7 @@
 # `inputs.caelestia` for the graphical hosts.
 { inputs, ... }: {
   flake.homeConfigurations = {
-    "user@tower" = inputs.home-manager.lib.homeManagerConfiguration {
+    "user@tower-amd" = inputs.home-manager.lib.homeManagerConfiguration {
       pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
       modules = [
         inputs.caelestia.homeManagerModules.default
@@ -29,7 +29,27 @@
         ../home/browser.nix
         ../home/bonsai.nix
         ../home/voxtype.nix
-        ../home/tower.nix
+        ../home/tower-amd.nix
+      ];
+      extraSpecialArgs = { inherit inputs; };
+    };
+
+    "user@tower-nvidia" = inputs.home-manager.lib.homeManagerConfiguration {
+      pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
+      modules = [
+        inputs.caelestia.homeManagerModules.default
+        inputs.voxtype.homeManagerModules.default
+        ../home/common.nix
+        ../home/editor.nix
+        ../home/hyprsunset.nix
+        ../home/shell.nix
+        ../home/wallpapers.nix
+        ../home/hyprland.nix
+        ../home/caelestia.nix
+        ../home/browser.nix
+        ../home/bonsai.nix
+        ../home/voxtype.nix
+        ../home/tower-nvidia.nix
       ];
       extraSpecialArgs = { inherit inputs; };
     };
@@ -66,7 +86,7 @@
 
   # The home-manager command, pinned to this flake's lockfile so it always
   # matches these configs:
-  #   nix run .#home-manager -- switch --flake .#user@tower
+  #   nix run .#home-manager -- switch --flake .#user@tower-amd
   perSystem = { system, ... }: {
     apps.home-manager = {
       type = "app";

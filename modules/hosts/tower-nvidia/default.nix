@@ -1,7 +1,7 @@
 # One host = one flake output. The attribute name must match the hostname you
-# build with: `sudo nixos-rebuild switch --flake .#tower`.
+# build with: `sudo nixos-rebuild switch --flake .#tower-nvidia`.
 { self, inputs, ... }: {
-  flake.nixosConfigurations.tower = inputs.nixpkgs.lib.nixosSystem {
+  flake.nixosConfigurations.tower-nvidia = inputs.nixpkgs.lib.nixosSystem {
     specialArgs = { inherit inputs; };
     modules = [
       # System baseline (hardware modules, boot, network, locale, nix).
@@ -71,8 +71,14 @@
       # fetch the private flake inputs, in user and root nix.conf alike.
       self.nixosModules.auth
 
+      # First-boot passwords: `tower-nvidia` has no sops file, so the installer
+      # writes hashed entries to /var/lib/sunflake/initial-passwords and this
+      # service applies them once the accounts exist. Never import it together
+      # with `self.nixosModules.sops` — they disagree on `users.mutableUsers`.
+      self.nixosModules.firstboot
+
       # Machine-specific configuration (GPU driver, hostname, user).
-      self.nixosModules.towerConfiguration
+      self.nixosModules.towerNvidiaConfiguration
 
       # Per-model quirks if ever needed:
       #   inputs.nixos-hardware.nixosModules.<model>

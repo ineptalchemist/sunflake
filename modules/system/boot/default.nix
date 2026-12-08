@@ -16,7 +16,7 @@
 
     # Weekly scrub of the btrfs pools, on hosts that actually have one. NixOS
     # asserts when `autoScrub` is enabled with an empty filesystem list, so a
-    # blanket `enable = true` would fail `tower` and `server`; the condition
+    # blanket `enable = true` would fail the towers and `server`; the condition
     # makes the shared layer a no-op there until they gain btrfs.
     services.btrfs.autoScrub =
       lib.mkIf (lib.any (fs: (fs.fsType or null) == "btrfs") (lib.attrValues config.fileSystems))

@@ -1,6 +1,7 @@
 # First-boot account provisioning for the installer.
 #
-# Unused since `portable` moved to sops-nix. Do not import this together with
+# `portable` uses sops-nix for account passwords; the installer uses this
+# service for `tower-amd` and `tower-nvidia`. Do not import this together with
 # `self.nixosModules.sops`: both set `users.mutableUsers`, and they disagree.
 #
 # The installer cannot set the user's password before the first boot: NixOS

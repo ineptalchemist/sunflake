@@ -245,7 +245,7 @@
       # layout as text, and no input layout is configured in home/hyprland.nix,
       # so it reads as the XKB default — drop it if that is noise to you.
       #
-      # battery is kept on for `tower` too: with no battery present the icon
+      # battery is kept on for both towers too: with no battery present the icon
       # falls back to the active power profile.
       bar.statusIcons = [
         {

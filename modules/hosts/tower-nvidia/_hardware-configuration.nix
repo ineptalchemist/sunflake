@@ -1,11 +1,11 @@
-# PLACEHOLDER — not yet regenerated on the `tower` hardware.
+# PLACEHOLDER — not yet regenerated on the `tower-nvidia` hardware.
 #
 # The leading underscore is load-bearing: import-tree ignores paths containing
 # `/_`, and without it this file is imported as a flake-parts module and every
 # host dies on infinite recursion. Its host imports it explicitly.
 #
 # disko owns the partition table, the LUKS initrd entries, `fileSystems` and
-# swap (`modules/hosts/tower/_disko.nix`). Keep only the non-storage facts here
+# swap (`modules/hosts/tower-nvidia/_disko.nix`). Keep only the non-storage facts here
 # (initrd modules, kernel modules, CPU microcode, hostPlatform).
 #
 # On the installer ISO (or after first boot), run:
