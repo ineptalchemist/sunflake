@@ -9,7 +9,7 @@
 # Only hosts with a display import this: `services.flatpak` asserts
 # `xdg.portal.enable`, which modules/system/session provides and `server`
 # does not.
-{ inputs, ... }:
+{ self, inputs, ... }:
 let
   profiles = {
     base = import ./_profiles/base.nix;
@@ -18,6 +18,12 @@ let
   };
 in
 {
+  perSystem =
+    { pkgs, ... }:
+    {
+      packages.sunflake-flatpak = import ./_cli.nix { inherit pkgs; };
+    };
+
   flake.nixosModules.flatpak =
     {
       config,
@@ -185,9 +191,17 @@ in
         # see under /run/host/share/icons. Home Manager's copy still serves the
         # compositor and native apps; these exist for Flatpak.
         environment.systemPackages = with pkgs; [
+          self.packages.${pkgs.stdenv.hostPlatform.system}.sunflake-flatpak
           rose-pine-cursor
           papirus-icon-theme
         ];
+
+        # Declared-state manifest for `sunflake-flatpak status` (instant,
+        # offline diffing against live system/user Flatpaks and overrides).
+        environment.etc."sunflake/flatpak-declared.json".text = builtins.toJSON {
+          packages = config.services.flatpak.packages;
+          overrides = config.services.flatpak.overrides.settings;
+        };
 
         # Allow active local wheel users to install, update and uninstall signed
         # system Flatpaks via Bazaar/Warehouse without a password prompt, matching
