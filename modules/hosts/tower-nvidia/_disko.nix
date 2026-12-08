@@ -1,4 +1,4 @@
-# Declarative disk layout for `tower`.
+# Declarative disk layout for `tower-nvidia`.
 #
 # Mirrors `portable`'s layout: one LUKS + btrfs pool with subvolumes (`@`,
 # `@nix`, `@home`, `@home/.snapshots`, `@agents`, `@agents/.snapshots`), plus a
@@ -9,7 +9,7 @@
 # (initrd modules, microcode, hostPlatform). Running disko is destructive and
 # belongs to the installer, never a live system:
 #
-#   sudo disko --mode destroy,format,mount modules/hosts/tower/_disko.nix
+#   sudo disko --mode destroy,format,mount modules/hosts/tower-nvidia/_disko.nix
 #
 # Confirm the target device with `lsblk` before running disko: if the internal
 # disk is SATA (`/dev/sda`) or a different NVMe, override `disko.devices.disk.main.device`

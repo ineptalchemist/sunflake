@@ -1,8 +1,8 @@
-# `tower` — the desktop. Exposed as `flake.nixosModules.towerConfiguration`,
+# `tower-amd` — the AMD desktop. Exposed as `flake.nixosModules.towerAmdConfiguration`,
 # which the host's default.nix imports by name.
 { ... }: {
-  flake.nixosModules.towerConfiguration = { pkgs, ... }: {
-    key = "sunflake:towerConfiguration";
+  flake.nixosModules.towerAmdConfiguration = { pkgs, ... }: {
+    key = "sunflake:towerAmdConfiguration";
 
     imports = [
       ./_hardware-configuration.nix
@@ -10,7 +10,7 @@
     ];
 
     # --- Identity
-    networking.hostName = "tower";
+    networking.hostName = "tower-amd";
     # Timezone is managed dynamically by `services.automatic-timezoned`
     # (modules/system/session); setting `time.timeZone` here without mkDefault
     # would conflict with `automatic-timezoned`'s `time.timeZone = null`.
@@ -78,17 +78,10 @@
     };
 
     # --- GPU
-    # RTX 3070 Ti (Ampere); the open modules need Turing or newer. Unfree —
-    # core allows them by name.
-    services.xserver.videoDrivers = [ "nvidia" ];
-    hardware.nvidia = {
-      modesetting.enable = true; # required for Wayland
-      open = true;
-    };
-
-    # VA-API hardware decode over NVDEC (Firefox/Zen, mpv). `vainfo` is the
-    # check: LIBVA_DRIVER_NAME=nvidia vainfo.
-    hardware.graphics.extraPackages = [ pkgs.nvidia-vaapi-driver ];
+    # The kernel's amdgpu driver and Mesa provide the Wayland/OpenGL stack.
+    # The exact model is detected at install time; VA-API is available through
+    # Mesa where the GPU supports it.
+    services.xserver.videoDrivers = [ "amdgpu" ];
     environment.systemPackages = [ pkgs.libva-utils ];
   };
 }

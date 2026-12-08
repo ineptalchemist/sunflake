@@ -8,12 +8,14 @@ Status is current as of 2026-10-29: the btrfs/disko layout is applied on
 `portable` (reinstalled 2026-10-26 from the minimal ISO with plain systemd-boot;
 no Lanzaboote), the machine has usable accounts, and `portable`'s `user` and
 `root` password hashes are managed by sops-nix (the host age key is on root).
-`tower` and `server` remain build-only. The automatic installer was dropped
-after two failed attempts (see the session note); the ISO is a minimal live
-system carrying the flake and the private inputs, and the install is a normal
-`nixos-install --flake`.
-[`../docs/install.md`](../docs/install.md) is the current runbook; the installer
-plans below are historical.
+`tower-amd`, `tower-nvidia` and `server` remain build-only. The minimal ISO carries the flake and
+the private inputs; the v1 and v2 auto-installers were dropped (see the session
+note). **v3** adds `sunflake-install`, a terminal UI over the same manual
+steps, for `tower-amd` first (with `tower-nvidia` also offered; see the
+[v3 plan](sunflake-installer-v3-plan.md)).
+[`../docs/install.md`](../docs/install.md) is the runbook: the automatic path
+first, the manual path beneath it. The installer notes below are historical
+except the v3 plan.
 
 | note | status | keeps |
 | --- | --- | --- |
@@ -33,6 +35,8 @@ plans below are historical.
 | [`sunflake-installer-automation.md`](sunflake-installer-automation.md) | v1, superseded | the original installer design, Secure Boot auto-enroll, TPM2 |
 | [`sunflake-installer-session-2026-10-25.md`](sunflake-installer-session-2026-10-25.md) | record; resolved 2026-10-26 | why the automatic install failed and what was learned |
 | [`sunflake-installer-v2-plan.md`](sunflake-installer-v2-plan.md) | dropped 2026-10-25 | the auto-installer plan; the offline copy never held, so the minimal ISO + manual install replaced it |
+| [`sunflake-installer-v3-plan.md`](sunflake-installer-v3-plan.md) | in progress 2026-12-07 | `sunflake-install`: a Go TUI over the runbook's own commands, network-first, for `tower-amd` first and `tower-nvidia` |
+| [`sunflake-installer-v3-vm-handoff.md`](sunflake-installer-v3-vm-handoff.md) | ready to hand off | KVM/OVMF commands, requirements and acceptance criteria for smoke/e2e tests |
 
 ## What is not in this repository
 

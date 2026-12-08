@@ -1,7 +1,7 @@
 # Storage and the agent workspace
 
 Status: **implemented** in `modules/hosts/portable/_disko.nix` (2026-10-23) and
-**applied to `portable`** on 2026-10-26. `tower` and `server` have not been
+**applied to `portable`** on 2026-10-26. `tower-amd`, `tower-nvidia` and `server` have not been
 migrated. [`install.md`](install.md) is the install runbook.
 
 The layout is one LUKS + btrfs pool with subvolumes, plus a separate encrypted

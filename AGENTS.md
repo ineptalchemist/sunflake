@@ -11,9 +11,14 @@ a module.
 - `docs/install.md` — the install runbook: pre-flight, the installer ISO,
   disko, `nixos-install`, first boot and the post-install checks.
   `docs/partitioning.md` is the storage and agent-workspace reference.
-- `modules/installer/` — `nixosConfigurations.installer` and
-  `packages.installerIso`: the minimal ISO carrying `/iso/sunflake` and the five
-  private inputs. It is not a host.
+- `modules/installer/` — `nixosConfigurations.installer` and the **top-level**
+  `installerIso` output (not under `packages`: that recurses into every host).
+  The minimal ISO carries `/iso/sunflake`, the five private inputs and
+  `sunflake-install`, a Go program (`modules/installer/src/`) with two layers:
+  a terminal UI and a prompt-free engine (`sunflake-install run --answers …`).
+  The installer is not a host. Its host table is `flake.installer`, its disko
+  wrapper is `_disko-wrapper.nix`, and `modules/checks/installer` asserts both.
+  The design is `plan/sunflake-installer-v3-plan.md`.
 - `rigup.toml` — the host agent's rig: it extends `nixos-rig` from the
   `ricebuddy` input, which owns the NixOS riglets (`sunflake-architecture` for
   the declaration model, `sunflake-conventions` for this tree's rules and the
@@ -120,9 +125,9 @@ fine; vendoring its instructions or tools is not.
 
 - **Only `portable` has booted, and it now runs the btrfs/disko layout**
   (reinstalled 2026-10-26 from the minimal ISO: plain systemd-boot, no
-  Lanzaboote). `tower` and `server` are still build-only (the placeholder
-  hardware configs), so treat their runtime behaviour as unverified — and
-  prefer checking the running machine to reasoning. `docs/install.md` is the
+  Lanzaboote). `tower-amd`, `tower-nvidia` and `server` are still build-only
+  (the placeholder hardware configs), so treat their runtime behaviour as
+  unverified — and prefer checking the running machine to reasoning. `docs/install.md` is the
   reinstall runbook.
 - **No plaintext secrets in this repository.** It is private, but it ships no
   credentials. `portable`'s account password hashes are sops-encrypted in

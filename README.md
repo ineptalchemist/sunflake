@@ -39,7 +39,7 @@ modules/
     graphical/                graphics + audio + bluetooth + fonts + session
   features/                   an application plus the requirements it brings
     sddm/                     display manager (SDDM's Qt6 greeter)
-    shell/                    fish + starship + direnv (all three hosts)
+    shell/                    fish + starship + direnv (all four machine hosts)
     hyprland/                 the compositor (its user config: home/hyprland.nix)
     opencode/                 the harness, launched with the rig as context
     rebuild/                  `rebuild` — the two switches, plus launcher entries
@@ -52,7 +52,7 @@ modules/
   hosts/<host>/
     default.nix               the `flake.nixosConfigurations.<host>` output
     configuration.nix         host-specific NixOS module
-    _hardware-configuration.nix   real on portable; stubs on tower/server
+    _hardware-configuration.nix   real on portable; stubs on both towers/server
   installer/                  the install medium: live ISO + repo + private inputs
   checks/                     flake checks for what a plain build does not reach
     hypr-lua/                 parses and loads the compositor's tree, drives the gestures
@@ -61,7 +61,7 @@ modules/
 home/                         standalone home-manager configs (NOT under modules/)
   common.nix  editor.nix  hyprsunset.nix  shell.nix  wallpapers.nix
   hyprland.nix  caelestia.nix  browser.nix
-  tower.nix  portable.nix  server.nix
+  tower-amd.nix  tower-nvidia.nix  portable.nix  server.nix
   hypr/                       the compositor's Lua config tree — deployed to ~/.config/hypr/
   hypr-vars.lua hypr-user.lua the compositor overrides — deployed to ~/.config/caelestia/
 ```
@@ -102,7 +102,7 @@ Each layer assumes only the ones below it:
    `modules/features/shell` system-side, `home/shell.nix` as the user config.
    Not part of the graphical layer — `server` has it too.
 3. **`graphical`** — a machine with a display: GPU stack, sound, bluetooth,
-   fonts, XDG session plumbing. `tower` and `portable`.
+    fonts, XDG session plumbing. Both towers and `portable`.
 4. **`power`** — laptops only. `portable`.
 5. **The compositor** — Hyprland: `modules/features/hyprland` system-side, and
    `home/hyprland.nix` plus the `home/hypr/` tree for the session's own Lua
@@ -125,11 +125,12 @@ Each layer assumes only the ones below it:
 
 | host       | role     | notes                                      |
 | ---------- | -------- | ------------------------------------------ |
-| `tower`    | desktop  | NVIDIA RTX 3070 Ti, open kernel modules    |
-| `portable` | laptop   | LG Gram; the only host importing `power`   |
-| `server`   | headless | `core` + the shell layer; no graphical layer, and a shell-only `user@server` home config |
+| `tower-amd` | desktop | AMD graphics; hardware config generated during installation |
+| `tower-nvidia` | desktop | NVIDIA RTX 3070 Ti, open kernel modules |
+| `portable` | laptop | LG Gram; the only host importing `power` |
+| `server` | headless | `core` + shell layer; no graphical layer |
 
-All three assume UEFI (systemd-boot) and a single normal account named `user`.
+All hosts assume UEFI (systemd-boot) and a single normal account named `user`.
 `installer` is also a `nixosConfigurations` output, but it is a build-only
 install medium, not a machine: `nix build .#installerIso`.
 
@@ -157,13 +158,21 @@ is the full runbook.
 
 1. **Build the installer.** `nix build .#installerIso` produces a minimal live
    ISO carrying this tree at `/iso/sunflake`, the five private inputs at
-   `/iso/repos/*`, and `disko`. It carries no pre-built system. Write it with
-   `dd`; commit or `git add -A` first, because the payload is the *tracked* tree.
-2. **Boot the stick and partition.** Run `disko` against the target, then
-   `nixos-install --flake /iso/sunflake#portable` with the five
+   `/iso/repos/*`, `disko`, and `sunflake-install`. It carries no pre-built
+   system. Write it with `dd`; commit or `git add -A` first, because the
+   payload is the *tracked* tree.
+2. **Automatic path (`tower-amd`, first; or `tower-nvidia`).** The ISO starts `sunflake-install` on tty1, a
+   terminal UI: connect the network on its first screen, answer the questions
+   (disk, two LUKS passphrases, the `root` and `user` passwords), and it runs
+   the manual steps below — including regenerating the selected tower's hardware config
+   on the machine and staging the passwords for the first boot. The install
+   builds from the sources on the stick and needs a network. Run
+   `nix build .#installerTests.smoke` (needs KVM) before writing the stick.
+3. **Manual path (`portable`, or a stopped install).** Run `disko` against the
+   target, then `nixos-install --flake /iso/sunflake#portable` with the five
    `--override-input` paths. The install builds from the sources on the stick
    and needs a network for the public packages.
-3. **First boot.** After `nixos-install`, while `/mnt` is still mounted, restore
+4. **First boot (manual path).** After `nixos-install`, while `/mnt` is still mounted, restore
    the host's sops age key to `/mnt/var/lib/sops-nix/key.txt` (`0600 root`).
    Then log in with the passwords you set in `secrets/portable.yaml`;
    `portable`'s `user` and `root` hashes are supplied by sops-nix, not
@@ -175,7 +184,7 @@ The exact commands are in [`docs/install.md`](docs/install.md).
 
 Every host declares the account as `user`. If the installer created a different
 name, change it everywhere it is named — the host's `configuration.nix`,
-`home/<host>.nix` (all three hosts have one now), and the matching
+   `home/<host>.nix` (the desktops, laptop and server each have one), and the matching
 `"<user>@<host>"` key in `modules/home-manager.nix` — or the machine ends up with
 two accounts.
 
@@ -191,7 +200,7 @@ sudo nixos-rebuild switch   --flake .#<host>
 nix run .#home-manager -- switch --flake .#user@<host>
 ```
 
-On all three hosts, `rebuild` (`modules/features/rebuild`) wraps both switches.
+On all four machine hosts, `rebuild` (`modules/features/rebuild`) wraps both switches.
 It resolves the checkout at runtime — `SUNFLAKE_DIR`, else a run from inside the
 repo, else `/srv/buddy/ricebuddy/repositories/sunflake` (the canonical portable
 checkout, when present), else `~/Projects/sunflake` — so it works from any
@@ -267,8 +276,8 @@ and cannot: it runs before a session exists, so it will drift if the scheme chan
 Validated 2026-10-16 on the authoring machine (Ubuntu 24.04 WSL, Nix 2.35.3,
 sandboxed builds):
 
-- `nix flake check` passes, and `config.warnings` is empty on all three hosts.
-- **All three system closures build** — initrd included, `tower` with the NVIDIA
+- `nix flake check` passes, and `config.warnings` is empty on all four machine hosts.
+- **All four system closures build** — initrd included, `tower-nvidia` with the NVIDIA
   driver — and both home generations build. The `portable` and `server` builds
   run NixOS's `system.checks` as dependencies.
 - The desktop shell is a **source build** (Quickshell, from Caelestia's own
@@ -281,14 +290,14 @@ sandboxed builds):
   skipped it and a rig that no longer evaluated passed the loop clean. It
   builds the manifest; it does not parse prose, so a dead link inside a doc
   still passes.
-- **OpenCode v2.0.26 is on `tower` and `portable`**, wired to the rig: the
+- **OpenCode v2.0.26 is on both towers and `portable`**, wired to the rig: the
   entrypoint launches it with the rig manifest as `instructions`, `bash` allowed
   for exactly the rig's tools (with `git-setup` denying
   `git push`/`amend`/`reset`), and `mcp-nixos` pinned from nixpkgs as a local MCP
   server. Verified running from the built closure. It ships no credentials — the
   first run needs `opencode auth login`, or a local model. LSP is configured off,
   deliberately: see "LSP" below.
-- **The three buddies are on `tower` and `portable`**: `ricebuddy` (NixOS),
+- **The three buddies are on both towers and `portable`**: `ricebuddy` (NixOS),
   `codebuddy` (coding) and `notebuddy` (notes/research), each in a bubblewrap
   sandbox from the private `buddybox` library, with its own rig from its own
   repository. No host `$HOME`, no `sudo`/`su`/`doas`, the session bus and user
@@ -330,13 +339,13 @@ sandboxed builds):
   policy, the snapshots, and the password prompts are the limits. The Nix
   daemon, the browser/user services, the model provider and allowed domains
   are outside the network filter.
-- **Zen Browser is on `tower` and `portable`** (`home/browser.nix`), with a pinned
+- **Zen Browser is on both towers and `portable`** (`home/browser.nix`), with a pinned
   uBlock Origin, Dark Reader, Vimium and Proton Pass, Betterfox and a Catppuccin
   Mocha theme, DuckDuckGo by default plus `@np`/`@no`/`@nw`/`@ng` aliases, and
   `mod + B` to launch it. It is **not in nixpkgs** (PR #363992 is unmerged), so it
   comes from a third-party flake input; `nix flake update zen-browser` is how it
   updates, since a store path cannot update itself.
-- **The three Proton apps are on `tower` and `portable` as Flatpaks** — Mail
+- **The three Proton apps are on both towers and `portable` as Flatpaks** — Mail
   (`me.proton.Mail`, Electron, Mail and Calendar), Pass (`me.proton.Pass`) and
   VPN (`com.protonvpn.www`, binary `protonvpn-app`) — declared in
   `modules/features/flatpak` because `nixos-26.05` does not carry their
@@ -376,7 +385,7 @@ sandboxed builds):
   that the CLI owns it. This is what keeps the launcher's two-card drawer and
   the shell's background reproducible across the reinstall.
 - **The shell layer and the CLI toolbelt are in the tree** (2026-10-19; builds
-  only, not yet run): fish, starship and direnv system-side on all three hosts
+  only, not yet run): fish, starship and direnv system-side on all four machine hosts
   (`modules/features/shell`, `home/shell.nix`), the terminal toolbelt in
   `modules/system/cli` (imported by core, so `server` carries it), and a
   shell-only `user@server` home configuration. Caelestia's CLI is the desktop's
@@ -394,7 +403,7 @@ sandboxed builds):
   anything else stays a Nix package or a flake input. A weekly systemd timer
   updates the whole installation,
   including apps installed by hand; `uninstallUnmanaged` stays false so those
-  survive a rebuild. Only `tower` and `portable` import it.
+  survive a rebuild. Only the two towers and `portable` import it.
 - **Warehouse and Bazaar are the Flatpak GUI** (2026-10-29): Warehouse is the
   native manager — installed apps, versions and rollbacks, pins, user data and
   leftovers, remotes — while Bazaar is the Flathub-first storefront, declared
@@ -451,7 +460,7 @@ sandboxed builds):
   `intel-media-driver` on `portable` for VA-API. The scheduled restic target is
   deliberately still open: [`docs/backup.md`](docs/backup.md) records the
   options and the restore test.
-- **The P1 daily apps are on `tower` and `portable`** (2026-10-30): Signal,
+- **The P1 daily apps are on both towers and `portable`** (2026-10-30): Signal,
   Element, Obsidian and TIDAL Hi-Fi as Flatpaks, with Mission Center native.
   Signal and Element have X11 exceptions because their Electron wrappers need
   them; Obsidian and TIDAL stay Wayland-first with a fallback. Obsidian's
@@ -486,7 +495,7 @@ sandboxed builds):
   [`docs/install.md`](docs/install.md) is the reinstall runbook.
 - **Only `portable` has booted, and it now runs the btrfs/disko layout.** Its
   hardware config is real; the laptop was reinstalled from the minimal ISO on
-  2026-10-26 with plain systemd-boot (no Lanzaboote). `tower` and `server` still
+  2026-10-26 with plain systemd-boot (no Lanzaboote). Both towers and `server` still
   carry placeholder hardware configs, so their first rebuilds are their real
   tests — including whether the shell appears at all, which depends on UWSM
   reaching `graphical-session.target`.
@@ -497,8 +506,8 @@ Blocked on something, roughly in the order they could be unblocked:
 
 | item | why not yet |
 | --- | --- |
-| real per-machine hardware configs | `portable`'s is real; `tower` and `server` still carry the hand-written stubs. Needs those machines. |
-| per-host user config | `home/tower.nix` / `home/portable.nix` stay empty until something is genuinely machine-specific — monitor layout, most likely. |
+| real per-machine hardware configs | `portable`'s is real; both towers and `server` still carry hand-written stubs. Needs those machines. |
+| per-host user config | `home/tower-amd.nix`, `home/tower-nvidia.nix` and `home/portable.nix` stay empty until something is genuinely machine-specific — monitor layout, most likely. |
 | off-machine backup target | `pika-backup` and `restic` are installed; the schedule needs a destination and a restic password in sops — see [`docs/backup.md`](docs/backup.md). |
 | `ydotool` | the paste-latest-clipboard binding needs its daemon running as root. |
 
@@ -519,13 +528,13 @@ Chosen rather than blocked:
   in sleep, the session is gone.
 - **Dynamic timezone on the desktop hosts; UTC on `server`.** `modules/system/session`
   enables `services.automatic-timezoned` (GeoClue2 + `systemd-timedated`) so
-  `portable` and `tower` track local time for the bar clock and `hyprsunset`;
+   `portable` and both towers track local time for the bar clock and `hyprsunset`;
   `server` does not import `session` and stays on fixed UTC.
 - **No plaintext password in Nix** — `portable`'s `user` and `root` password
   hashes live in `secrets/portable.yaml`, encrypted with sops-nix; the host age
   key is on root at `/var/lib/sops-nix/key.txt` and the admin key is outside the
   repo. `users.mutableUsers = false` makes that file the source of truth, so
-  `passwd` no longer changes either password. `tower` and `server` still use the
+  `passwd` no longer changes either password. The towers and `server` still use the
   install-time password (`passwd user`) until they are moved over. The old
   `firstboot` module is unused; sops-nix replaced it on `portable`.
 - **No terminal editor setup** — the GUI editor is Zed (`home/editor.nix`);

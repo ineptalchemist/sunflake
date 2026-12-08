@@ -17,7 +17,7 @@
     nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
 
     # Allow only the unfree packages the features actually pull in, by name,
-    # instead of `allowUnfree = true`. `tower`'s NVIDIA driver needs both
+    # instead of `allowUnfree = true`. `tower-nvidia`'s driver needs both
     # nvidia entries (the driver and its control panel); add names here as
     # further features require them.
     nixpkgs.config.allowUnfreePredicate =
