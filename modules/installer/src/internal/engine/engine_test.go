@@ -366,6 +366,34 @@ func TestRunRefusesWithoutTheInstallerMedium(t *testing.T) {
 	}
 }
 
+func TestRunDefaultsTheExistenceHook(t *testing.T) {
+	// A real install passes no hooks: Run has to default them itself.
+	// A nil Exists used to reach lookEnvironment and panic there, so every
+	// real run -- dry or not -- crashed before the pre-flight had judged
+	// anything.
+	p, r := fixture(t)
+	opts := runOptions(t, p, r, true)
+	opts.Exists = nil
+	opts.WholeDisk = nil
+	opts.Inspect = nil
+	// Not a /dev/ path, so the pre-flight stops before it would run lsblk.
+	a := testAnswers()
+	a.Disk = "nvme0n1"
+	a.Confirm = answers.ExpectedConfirm(a.Disk)
+	opts.AnswersPath = filepath.Join(t.TempDir(), "answers.json")
+	if err := answers.Write(opts.AnswersPath, a); err != nil {
+		t.Fatal(err)
+	}
+	err := Run(context.Background(), opts)
+	var refused *RefusedError
+	if !errors.As(err, &refused) {
+		t.Fatalf("Run = %v, want a refusal", err)
+	}
+	if len(r.calls) != 0 {
+		t.Errorf("a refused run executed %v", r.argvs())
+	}
+}
+
 func TestRunDryRunTouchesOnlyTheStateDir(t *testing.T) {
 	p, r := fixture(t)
 	opts := runOptions(t, p, r, true)

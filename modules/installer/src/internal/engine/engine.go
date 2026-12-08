@@ -144,6 +144,9 @@ func Run(ctx context.Context, opts Options) error {
 			return err == nil
 		}
 	}
+	// preflight takes its hooks from opts again, so the default has to be
+	// there too, not only in this local.
+	opts.Exists = exists
 
 	if err := os.MkdirAll(p.StateDir, 0o700); err != nil {
 		return fmt.Errorf("creating %s: %w", p.StateDir, err)

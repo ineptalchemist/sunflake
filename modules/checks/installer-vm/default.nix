@@ -57,8 +57,11 @@ let
   isoPath = "${iso}/iso/${iso.isoName}";
 
   # Same flags as the test framework's own launcher for x86_64 (nixos/lib/
-  # qemu-common.nix): KVM when there is one, TCG otherwise.
-  qemu = "${pkgs.qemu_test}/bin/qemu-system-x86_64 -machine accel=kvm:tcg -cpu max";
+  # qemu-common.nix): KVM when there is one, TCG otherwise — except `q35`
+  # instead of the default `pc` machine: under OVMF+KVM, GRUB's EFI kernel
+  # loader hangs reading the kernel from `pc`'s PIIX3 IDE ATAPI `-cdrom`,
+  # whereas `q35` attaches `-cdrom` to AHCI SATA and keeps `DISK` as `/dev/vda`.
+  qemu = "${pkgs.qemu_test}/bin/qemu-system-x86_64 -machine q35,accel=kvm:tcg -cpu max";
 
   # The blank target disk, as a sparse qcow2 in the store. The test copies it
   # into its build directory before QEMU writes to it.
@@ -261,6 +264,26 @@ let
         return pos
 
 
+    def wait_screen(m: QemuMachine, pattern: str, timeout: int = 900) -> str:
+        """Wait until raw OCR on `m.get_screen_text()` matches `pattern`.
+
+        `wait_for_text` runs `get_screen_text_variants()`, which upscales
+        1280x800/1920x1200 OVMF framebuffers ~4x with ImageMagick `-blur 1x65535`
+        and can spend tens of minutes on a single GRUB splash frame."""
+        deadline = time.monotonic() + timeout
+        last = ""
+        while True:
+            last = m.get_screen_text()
+            if re.search(pattern, last) is not None:
+                return last
+            if time.monotonic() > deadline:
+                m.screenshot("wait-screen-timeout")
+                raise AssertionError(
+                    f"nothing on screen matched {pattern!r} within {timeout}s. Last OCR:\n{last}"
+                )
+            time.sleep(1)
+
+
     def boot_iso() -> QemuMachine:
         """Boot the installer ISO, leave the TUI, and open a root shell on ttyS0."""
         machine = create_machine(start_command(memory=MEMORY, cdrom=True), name="installer")
@@ -269,13 +292,13 @@ let
         with subtest("the installer starts by itself on tty1"):
             # The banner lasts under a second before the TUI takes the screen,
             # so this waits for either: the word is on both.
-            machine.wait_for_text("(?i)sunflake", timeout=900)
+            wait_screen(machine, "(?i)sunflake", timeout=900)
             machine.screenshot("installer-tty1")
 
         with subtest("a serial console for the rest of the test"):
             # tty2 is a root shell with no TUI on it (modules/installer).
             machine.send_key("ctrl-alt-f2")
-            machine.sleep(3)
+            time.sleep(3)
             for attempt in range(3):
                 start = len(machine.get_console_log())
                 machine.send_chars("systemctl start serial-getty@ttyS0\n", delay=0.03)
@@ -296,14 +319,14 @@ let
             assert rc == 0, f"the TUI is not running on tty1: {out!r}"
 
             machine.send_key("ctrl-alt-f1")
-            machine.sleep(1)
+            time.sleep(1)
             machine.send_key("ctrl-c")
             out, rc = sh(machine, f"( for i in $(seq 60); do {tui} >/dev/null || exit 0; sleep 1; done; exit 1 )")
             assert rc == 0, "the TUI did not exit on Ctrl-C"
 
             # Ctrl-C leaves a root shell on the same tty (modules/installer).
             machine.send_chars("echo SHELL-$(id -un)-$(fgconsole)\n", delay=0.03)
-            machine.wait_for_text(r"SHELL.root", timeout=120)
+            wait_screen(machine, r"SHELL.root", timeout=120)
 
         return machine
   '';
@@ -441,12 +464,12 @@ in
           target.send_key("ctrl-alt-f2")
           out, rc = sh(target, "( for i in $(seq 1 60); do pgrep -f 'agetty.*tty2' >/dev/null && exit 0; sleep 1; done; exit 1 )")
           assert rc == 0, "no getty appeared on tty2"
-          target.sleep(3)
+          time.sleep(3)
           for attempt in range(3):
               target.send_chars("user\n", delay=0.05)
-              target.sleep(3)
+              time.sleep(3)
               target.send_chars("user-pass\n", delay=0.05)
-              target.sleep(5)
+              time.sleep(5)
               out, rc = sh(target, "loginctl list-sessions --no-legend | grep -q 'user.*tty2'")
               if rc == 0:
                   break
