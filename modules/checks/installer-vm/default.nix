@@ -20,9 +20,10 @@
 # The ISO's boot entry puts the kernel console on tty0 only, so:
 #
 #   - The one thing that needs the screen — the installer starting by itself
-#     on tty1 — is read with OCR. The banner is gone in under a second (the TUI
-#     takes the alternate screen), so the wait is for "sunflake" anywhere on
-#     tty1: the banner, or the TUI that replaced it.
+#     on tty1 — is read with OCR. Not for the word "sunflake": the CD label
+#     sunflake-installer is printed in the boot log, and OCR finds it there
+#     before the installer exists. The wait is for the network screen's action
+#     list, which only the TUI draws.
 #   - Everything else goes over ttyS0. The ISO has a root shell on tty2, so the
 #     test starts `serial-getty@ttyS0` from there, logs in as root (the ISO's
 #     root has an empty password) and runs the engine through a shell whose
@@ -79,23 +80,26 @@ let
     umask 077
     cat > ${answersFile} <<'EOF'
     { "host": "tower-amd", "disk": "/dev/vda", "confirm": "WIPE /dev/vda",
-      "luksPassphrases": {"cryptroot": "cryptroot-pass", "vault": "vault-pass"},
-      "rootPassword": "root-pass", "userPassword": "user-pass" }
+      "luksPassphrases": {"cryptroot": "cryptroot-unlock-a1", "vault": "vault-unlock-b2"},
+      "rootPassword": "root-login-c3", "userPassword": "user-login-d4" }
     EOF
   '';
   wrongAnswers = ''
     umask 077
     cat > /tmp/answers-wrong.json <<'EOF'
     { "host": "tower-amd", "disk": "/dev/vda", "confirm": "WIPE /dev/vdc",
-      "luksPassphrases": {"cryptroot": "cryptroot-pass", "vault": "vault-pass"},
-      "rootPassword": "root-pass", "userPassword": "user-pass" }
+      "luksPassphrases": {"cryptroot": "cryptroot-unlock-a1", "vault": "vault-unlock-b2"},
+      "rootPassword": "root-login-c3", "userPassword": "user-login-d4" }
     EOF
   '';
+  # Deliberately unlike anything the log prints: the dry-run check scans the
+  # plan for these strings, and a value like "root-pass" would match the
+  # legitimate `nixos-install --no-root-passwd` flag.
   secrets = [
-    "cryptroot-pass"
-    "vault-pass"
-    "root-pass"
-    "user-pass"
+    "cryptroot-unlock-a1"
+    "vault-unlock-b2"
+    "root-login-c3"
+    "user-login-d4"
   ];
 
   # Shared by both test scripts: the VMs, and the helpers that read and write
@@ -107,6 +111,12 @@ let
     import shutil
     import time
     import urllib.request
+
+    # What follows a newline before a command's first output byte: bash's
+    # readline prints "\x1b[?2004l" (bracketed paste off) when a line is
+    # accepted, so a line that begins a command's output is not where a plain
+    # `^` would look. Every anchored pattern in this file starts with this.
+    ANSI_LEAD = r"(?:\x1b\[[0-9;?]*[a-zA-Z])*"
 
     WORK = os.environ["NIX_BUILD_TOP"]
     DISK = os.path.join(WORK, "target.qcow2")
@@ -172,7 +182,14 @@ let
         The terminal echoes what is typed, so the output is not read off the
         screen as it appears: `cmd` writes to a file, and the shell prints the
         status and that file after it, between the markers. What comes back is
-        the program's output and nothing else."""
+        the program's output and nothing else.
+
+        The output and the marker come from one command line, with a bare
+        `echo` between them so the marker starts a line even when the output
+        does not end with one. Two command lines would put a prompt between
+        them, and a prompt carries escape sequences; bash's readline also
+        prints its own at the start of a command's first output line, which
+        is why every anchored pattern here starts with ANSI_LEAD."""
         start = len(m.get_console_log())
         lines = (
             ['echo __B""EGIN__', "{"]
@@ -180,27 +197,26 @@ let
             + [
                 "} > /tmp/sunflake-test.out 2>&1",
                 'echo "RC=$?" > /tmp/sunflake-test.rc',
-                "cat /tmp/sunflake-test.rc /tmp/sunflake-test.out",
-                'echo __E""ND__',
+                'cat /tmp/sunflake-test.rc /tmp/sunflake-test.out; echo; echo __E""ND__',
             ]
         )
         for line in lines:
             m.send_console(line + "\n")
             time.sleep(0.2)
-        end = wait_log(m, r"(?m)^__END__$", start, timeout)
+        end = wait_log(m, r"(?m)^" + ANSI_LEAD + r"__END__$", start, timeout)
         text = m.get_console_log()[start:end]
         text = text[text.rindex("__BEGIN__"):]
-        # After the output: the echo of the typed line that prints the end
-        # marker (one short line, so it cannot wrap), then the marker.
-        head, sep, _ = text.rpartition("\n")
-        if sep:
-            text = head.rpartition("\n")[0]
+        # The marker follows the output on its own line; it is not output.
+        text = text[: text.rindex("__END__")]
         # The status line, then the output. The echoed lines above the status
         # show "RC=$?", never a number.
-        hit = re.search(r"(?m)^RC=(\d+)\n?(.*)\Z", text, re.S)
+        hit = re.search(r"(?m)^" + ANSI_LEAD + r"RC=(\d+)\n(.*)\Z", text, re.S)
         if hit is None:
             raise AssertionError(f"could not find the command's status in:\n{text}")
-        return hit.group(2), int(hit.group(1))
+        # The bare `echo` before the marker guarantees the marker starts a
+        # line even when the command's output does not end with one; its
+        # newline is the last character captured and is not output.
+        return hit.group(2)[:-1], int(hit.group(1))
 
 
     def login(m: QemuMachine, user: str, password: str, tries: int = 12) -> None:
@@ -221,7 +237,7 @@ let
             time.sleep(2)
             m.send_console('echo __LO""GIN__$(id -un)\n')
             try:
-                wait_log(m, r"(?m)^__LOGIN__" + re.escape(user) + r"$", start, 30)
+                wait_log(m, r"(?m)^" + ANSI_LEAD + r"__LOGIN__" + re.escape(user) + r"$", start, 30)
                 return
             except AssertionError:
                 time.sleep(10)
@@ -284,31 +300,48 @@ let
             time.sleep(1)
 
 
+    def wait_vt(m: QemuMachine, vt: int, pattern: str, timeout: int = 120) -> None:
+        """Switch to virtual terminal `vt` and wait for its screen to match.
+
+        A VT switch is asynchronous: logind notices it and starts the getty,
+        and keys sent before that reach the terminal that still has the
+        keyboard. Waiting for a string that only that VT shows (its login
+        banner) is what makes typing afterwards land where it is meant to."""
+        m.send_key(f"ctrl-alt-f{vt}")
+        wait_screen(m, pattern, timeout)
+
+
     def boot_iso() -> QemuMachine:
         """Boot the installer ISO, leave the TUI, and open a root shell on ttyS0."""
         machine = create_machine(start_command(memory=MEMORY, cdrom=True), name="installer")
         machine.start()
 
         with subtest("the installer starts by itself on tty1"):
-            # The banner lasts under a second before the TUI takes the screen,
-            # so this waits for either: the word is on both.
-            wait_screen(machine, "(?i)sunflake", timeout=900)
+            # The network screen's action list: the boot log also says
+            # "sunflake" (the CD label), the TUI alone says this.
+            wait_screen(machine, r"(?i)open\s+nmtui", timeout=900)
             machine.screenshot("installer-tty1")
 
         with subtest("a serial console for the rest of the test"):
             # tty2 is a root shell with no TUI on it (modules/installer).
-            machine.send_key("ctrl-alt-f2")
-            time.sleep(3)
-            for attempt in range(3):
+            # logind starts its getty when the switch is seen, so the banner
+            # comes before the shell; wait for the banner before typing.
+            wait_vt(machine, 2, r"(?i)nixos login:")
+            failure = None
+            for _ in range(3):
                 start = len(machine.get_console_log())
                 machine.send_chars("systemctl start serial-getty@ttyS0\n", delay=0.03)
                 try:
                     wait_log(machine, r"Welcome to NixOS", start, 60)
                     break
-                except AssertionError:
-                    pass
+                except AssertionError as e:
+                    failure = e
+                    time.sleep(5)
             else:
-                raise AssertionError("the serial getty did not start; see installer-tty1.png")
+                machine.screenshot("installer-tty2")
+                raise AssertionError(
+                    "the serial getty did not start; see installer-tty1.png and installer-tty2.png"
+                ) from failure
             login(machine, "root", "")
             out, rc = sh(machine, "id -un")
             assert rc == 0 and out.strip() == "root", f"not a root shell on ttyS0: {out!r}"
@@ -318,8 +351,10 @@ let
             out, rc = sh(machine, tui)
             assert rc == 0, f"the TUI is not running on tty1: {out!r}"
 
-            machine.send_key("ctrl-alt-f1")
-            time.sleep(1)
+            # Back to the TUI, and wait until its screen is the one showing:
+            # Ctrl-C sent while another VT has the keyboard would leave it
+            # running on tty1.
+            wait_vt(machine, 1, r"(?i)open\s+nmtui")
             machine.send_key("ctrl-c")
             out, rc = sh(machine, f"( for i in $(seq 60); do {tui} >/dev/null || exit 0; sleep 1; done; exit 1 )")
             assert rc == 0, "the TUI did not exit on Ctrl-C"
@@ -444,11 +479,11 @@ in
       with subtest("the installed disk asks for the two passphrases"):
           # Ends at the login prompt of the serial console: the first thing
           # after the prompts that the driver can read.
-          pos = unlock(target, [("cryptroot", "cryptroot-pass"), ("vault", "vault-pass")])
+          pos = unlock(target, [("cryptroot", "cryptroot-unlock-a1"), ("vault", "vault-unlock-b2")])
           wait_log(target, r"Welcome to NixOS.*- ttyS0", pos, 900)
 
       with subtest("user can log in with the installer's password"):
-          login(target, "user", "user-pass")
+          login(target, "user", "user-login-d4")
           out, rc = sh(target, "id -un")
           assert rc == 0 and out.strip() == "user", f"id -un printed {out!r}"
           out, rc = sh(target, "hostname")
@@ -468,7 +503,7 @@ in
           for attempt in range(3):
               target.send_chars("user\n", delay=0.05)
               time.sleep(3)
-              target.send_chars("user-pass\n", delay=0.05)
+              target.send_chars("user-login-d4\n", delay=0.05)
               time.sleep(5)
               out, rc = sh(target, "loginctl list-sessions --no-legend | grep -q 'user.*tty2'")
               if rc == 0:
