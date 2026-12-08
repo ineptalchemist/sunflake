@@ -44,6 +44,7 @@
           env      print the resolved checkout, host and user
           pin      pin the running system as a boot-menu profile
           unpin    remove a pinned boot-menu profile
+          flatpak  Flatpak drift loop: status, reconcile, promote
           help     this text
 
         pin takes an optional name and source:
@@ -54,6 +55,16 @@
         /nix/var/nix/profiles/system-42-link. Pins live under
         /nix/var/nix/profiles/system-profiles/ and each has one generation, so
         the normal ten-generation limit does not cycle them out.
+
+        flatpak wraps sunflake-flatpak (modules/features/flatpak):
+          rebuild flatpak              status: live installs vs Nix declaration
+          rebuild flatpak status --json  machine-readable, for agents
+          rebuild flatpak reconcile    reinstall missing declared apps
+          rebuild flatpak promote APP [--pinned]
+                                       print the Nix snippet for a hand-installed
+                                       app; paste it into
+                                       modules/features/flatpak/_profiles/ or
+                                       extraPackages, then run 'rebuild sys'
 
         Environment overrides: SUNFLAKE_DIR, SUNFLAKE_HOST, SUNFLAKE_USER
       '';
@@ -204,6 +215,19 @@
           printf 'Unpinned %s.\n' "$name" >&2
         }
 
+        # The Flatpak drift loop: status by default, plus the reconcile and
+        # promote subcommands of sunflake-flatpak. sunflake-flatpak is installed
+        # system-side by modules/features/flatpak, so this works even when the
+        # home config is broken.
+        cmd_flatpak() {
+          local sub="''${1:-status}"
+          case "$sub" in
+            status|reconcile) shift 2>/dev/null || true; exec sunflake-flatpak "$sub" "$@" ;;
+            export|promote) shift 2>/dev/null || true; exec sunflake-flatpak export "$@" ;;
+            *) die "usage: rebuild flatpak [status|reconcile|promote] — unknown '$sub'" ;;
+          esac
+        }
+
         # System first: it is the boot-critical half, so a later failure in the
         # home half still leaves a working machine.
         cmd_all() {
@@ -231,6 +255,7 @@
           fmt) REPO="$(find_repo)"; cmd_fmt ;;
           pin) cmd_pin "''${2:-}" "''${3:-}" ;;
           unpin) cmd_unpin "''${2:-}" ;;
+          flatpak) shift 2>/dev/null || true; cmd_flatpak "$@" ;;
           *) die "unknown command '$COMMAND' (try: rebuild help)" ;;
         esac
       '';
