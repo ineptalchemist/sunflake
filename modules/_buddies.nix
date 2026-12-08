@@ -19,9 +19,10 @@
     "bonsai"
   ];
 
-  # state = /srv/buddy/<name> (its `home/` is the sandbox $HOME); `work` is the
-  # single checkout, or `repositories/<name>` when a buddy keeps more than one.
-  # `notes = true` binds /srv/buddy/notes read-write.
+  # state = /srv/buddy/<name> (its `home/` is the sandbox $HOME). `work` is the
+  # default checkout; a buddy that also edits its own rig lists both `work`
+  # (the sandbox's cwd) and `repositories/<name>` here. `notes = true` binds
+  # /srv/buddy/notes read-write.
   buddies = [
     {
       name = "ricebuddy";
@@ -39,11 +40,21 @@
       name = "codebuddy";
       port = 50975;
       notes = false;
+      # Starts in `work`; the rig is a second checkout it can edit. The human
+      # reviews and rebuilds — a sandbox has no push credentials.
+      repositories = [
+        "work"
+        "repositories/codebuddy"
+      ];
     }
     {
       name = "notebuddy";
       port = 50976;
       notes = true;
+      repositories = [
+        "work"
+        "repositories/notebuddy"
+      ];
     }
   ];
 }

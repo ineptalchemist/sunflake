@@ -112,7 +112,7 @@ change them. The host age key is at `/var/lib/sops-nix/key.txt` (`0600 root`).
 │   └── repositories/               2770 buddy:buddies
 │       ├── sunflake/               2770 buddy:buddies   the host checkout
 │       └── ricebuddy/              2770 buddy:buddies   the rig's own checkout
-├── codebuddy/…                     work/ is its one checkout
+├── codebuddy/…                     work/ is the default checkout; repositories/codebuddy/ is its rig
 └── notebuddy/…                     same, plus a read-write bind of notes/
 ```
 
