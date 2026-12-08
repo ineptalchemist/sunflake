@@ -73,6 +73,9 @@
         "im.riot.Riot"
         "md.obsidian.Obsidian"
         "com.mastermindzh.tidal-hifi"
+        # GTK3 theme matching home/common.nix's adw-gtk3-dark so GTK3 Flatpaks
+        # do not fall back to stock light Adwaita.
+        "org.gtk.Gtk3theme.adw-gtk3-dark"
       ];
 
       # A rebuild installs what is missing, but never upgrades. Upgrading at
@@ -99,19 +102,30 @@
       # app with no Wayland support gets no window; give that one an override:
       #   overrides.settings."app.id".Context.sockets = [ "x11" ];
       #
-      # GTK/Qt colour parity is deliberately not attempted: the shell's
-      # gtk.css and qtengine do not cross the sandbox boundary.
+      # GTK/Qt colour parity: Caelestia CLI writes ~/.config/gtk-{3,4}.0/gtk.css
+      # as real files at runtime (not Home Manager store symlinks), so binding
+      # those two directories read-only lets GTK Flatpaks pick up the palette
+      # alongside `org.gtk.Gtk3theme.adw-gtk3-dark` above.
       overrides.settings = {
         global = {
-          Context.sockets = [
-            "wayland"
-            "!x11"
-            "!fallback-x11"
-          ];
+          Context = {
+            sockets = [
+              "wayland"
+              "!x11"
+              "!fallback-x11"
+            ];
+            filesystems = [
+              "xdg-config/gtk-3.0:ro"
+              "xdg-config/gtk-4.0:ro"
+            ];
+          };
           Environment = {
             XCURSOR_THEME = "BreezeX-RosePine-Linux";
             XCURSOR_SIZE = "24";
             XCURSOR_PATH = "/run/host/user-share/icons:/run/host/share/icons";
+            # Prefer Wayland when the socket is present, and fall back cleanly
+            # for apps granted `x11` or `fallback-x11` below.
+            ELECTRON_OZONE_PLATFORM_HINT = "auto";
           };
         };
 
@@ -169,10 +183,38 @@
       };
     };
 
-    # The cursor theme again, system-side: that is the copy the sandbox can
-    # see (see above). Home Manager's copy still serves the compositor and
-    # every other app; this one exists for Flatpak.
-    environment.systemPackages = [ pkgs.rose-pine-cursor ];
+    # Cursor and icon themes, system-side: that is the copy the sandbox can
+    # see under /run/host/share/icons (see above). Home Manager's copy still
+    # serves the compositor and native apps; these exist for Flatpak.
+    environment.systemPackages = with pkgs; [
+      rose-pine-cursor
+      papirus-icon-theme
+    ];
+
+    # Allow active local wheel users to install, update and uninstall signed
+    # system Flatpaks via Bazaar/Warehouse without a password prompt, matching
+    # standard desktop expectations while keeping repo/remote changes admin-gated.
+    security.polkit.extraConfig = ''
+      polkit.addRule(function(action, subject) {
+        if (
+          subject.local &&
+          subject.active &&
+          subject.isInGroup("wheel") &&
+          (
+            action.id == "org.freedesktop.Flatpak.app-install" ||
+            action.id == "org.freedesktop.Flatpak.runtime-install" ||
+            action.id == "org.freedesktop.Flatpak.app-update" ||
+            action.id == "org.freedesktop.Flatpak.runtime-update" ||
+            action.id == "org.freedesktop.Flatpak.app-uninstall" ||
+            action.id == "org.freedesktop.Flatpak.runtime-uninstall" ||
+            action.id == "org.freedesktop.Flatpak.appstream-update" ||
+            action.id == "org.freedesktop.Flatpak.metadata-update"
+          )
+        ) {
+          return polkit.Result.YES;
+        }
+      });
+    '';
 
     # The auto-update half: everything in the system installation, declared or
     # installed by hand, because nix-flatpak's own `update.auto` timer only

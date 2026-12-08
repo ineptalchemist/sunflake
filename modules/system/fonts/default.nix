@@ -9,6 +9,10 @@
   flake.nixosModules.fonts = { pkgs, ... }: {
     key = "sunflake:fonts";
 
+    # Populate /usr/share/fonts so Flatpak sandboxes (/run/host/fonts) see the
+    # system font set rather than falling back to runtime defaults.
+    fonts.fontDir.enable = true;
+
     fonts.packages = with pkgs; [
       dejavu_fonts # the safe sans/serif/mono default for the web
       # Document fidelity for LibreOffice and incoming Office files:
