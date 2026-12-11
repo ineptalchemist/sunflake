@@ -71,6 +71,7 @@
     blueman # bluetooth manager
     playerctl # MPRIS control
     loupe # images; imv's own desktop entries were all NoDisplay
+    kdePackages.kamoso # webcam photos/video; Qt, so it follows the shell's scheme
     # mpv with the MPRIS script: Caelestia's Players service reads MPRIS, so
     # this is what puts mpv in the media widget and on the hardware media keys.
     (mpv.override { scripts = [ mpvScripts.mpris ]; })
