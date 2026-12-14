@@ -262,6 +262,11 @@ in
   xdg.configFile."systemd/user/hermes-gateway.service.d/10-ld-library-path.conf".text = ''
     [Service]
     Environment="LD_LIBRARY_PATH=${pkgs.stdenv.cc.cc.lib}/lib"
+    # The generated unit hardcodes the FHS PATH, so the gateway cannot see the
+    # Nix profile: `docker` (podman's dockerCompat shim) and `hermes` itself are
+    # invisible, and Hermes's docker terminal backend reports "Docker is not
+    # installed". The user manager already carries the session PATH; restore it.
+    Environment="PATH=%h/.nix-profile/bin:/nix/profile/bin:/etc/profiles/per-user/user/bin:/nix/var/nix/profiles/default/bin:/run/current-system/sw/bin:/run/wrappers/bin:/usr/local/bin:/usr/bin:/bin"
   '';
 
   # The system timer in modules/features/flatpak updates the system
