@@ -10,7 +10,7 @@
 # prediction and inline assistant. Telemetry is off as well. The Nix and Lua
 # grammars are not in the Zed package: `extensions` asks Zed to fetch them from
 # its registry on first launch, which is the one runtime download in this file.
-{
+{ pkgs, ... }: {
   programs.zed-editor = {
     enable = true;
 
@@ -39,5 +39,21 @@
     # `zeditor --wait`, so `git commit` from a terminal would block on a GUI
     # window. Flip it to true if that is the wanted behaviour.
     defaultEditor = false;
+  };
+
+  # VS Code alongside Zed: the Jujutsu extension (visualjj) is the GUI half of
+  # the jj workflow, and it is the only editor integration packaged for this
+  # tree. Both VS Code and the extension are unfree, so they are allowed by
+  # name here and nothing else is.
+  nixpkgs.config.allowUnfreePredicate =
+    pkg:
+    builtins.elem (pkgs.lib.getName pkg) [
+      "vscode"
+      "vscode-extension-visualjj-visualjj"
+    ];
+
+  programs.vscode = {
+    enable = true;
+    profiles.default.extensions = [ pkgs.vscode-extensions.visualjj.visualjj ];
   };
 }

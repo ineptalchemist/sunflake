@@ -161,6 +161,12 @@
   home.packages = with pkgs; [
     nix-inspect
 
+    # Version control: Jujutsu (`jj`) and its TUI. `jj workspace add` gives
+    # each agent its own working copy over one shared repository, which is the
+    # isolation model the buddy checkouts use; lazyjj is the interactive view.
+    jujutsu
+    lazyjj
+
     (writeShellApplication {
       name = "ns";
       runtimeInputs = [
