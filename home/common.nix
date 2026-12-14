@@ -1,6 +1,19 @@
 # Shared home config for every graphical host. A plain home-manager module, only
 # referenced from modules/home-manager.nix.
-{ inputs, pkgs, ... }: {
+{ inputs, pkgs, ... }:
+let
+  # hermes-agent's flake never passes a release version into its Nix package,
+  # so the install stamp reports baseVersion 0.0.0 and every plugin manifest's
+  # `requires_hermes` gate rejects it. Override the stamp's version with the
+  # latest upstream release; bump it when the flake input moves. The desktop
+  # app is built from the same overridden package, so take it from this
+  # attribute instead of the flake's separate `desktop` output.
+  hermesVersion = "1.0.3";
+  hermes = inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
+    version = hermesVersion;
+  };
+in
+{
   # `home.username` / `home.homeDirectory` are set per host (home/<host>.nix) —
   # the account differs between machines, so it does not belong here.
 
@@ -46,8 +59,8 @@
   # these in `environment.d`, which the user manager — and so the whole session
   # — reads at login. GUI apps do not read shell profiles.
   home.packages = with pkgs; [
-    inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.default
-    inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.desktop
+    hermes
+    hermes.hermesDesktop
 
     qtengine
     darkly
