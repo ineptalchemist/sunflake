@@ -28,6 +28,7 @@
         ../home/caelestia.nix
         ../home/browser.nix
         ../home/bonsai.nix
+        ../home/cognee.nix
         ../home/voxtype.nix
         ../home/tower-amd.nix
       ];
@@ -48,6 +49,7 @@
         ../home/caelestia.nix
         ../home/browser.nix
         ../home/bonsai.nix
+        ../home/cognee.nix
         ../home/voxtype.nix
         ../home/tower-nvidia.nix
       ];
@@ -68,6 +70,7 @@
         ../home/caelestia.nix
         ../home/browser.nix
         ../home/bonsai.nix
+        ../home/cognee.nix
         ../home/voxtype.nix
         ../home/portable.nix
       ];

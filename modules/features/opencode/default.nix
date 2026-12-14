@@ -18,6 +18,20 @@
     # that sandbox.
     programs.nix-ld.enable = true;
 
+    # nix-ld supplies the loader, but not the C/C++ runtime libraries a
+    # manylinux wheel dlopen()s at runtime. The cognee runtime venv
+    # (~/.cognee-plugin, built by `hermes cognee install-runtime`) loads numpy,
+    # onnxruntime and lancedb from wheels, and numpy fails on boot with
+    # "libstdc++.so.6: cannot open shared object file" without these. stdenv.cc.cc
+    # (libstdc++) plus zlib/zstd cover the common wheel dependencies.
+    programs.nix-ld.libraries = with pkgs; [
+      stdenv.cc.cc.lib
+      zlib
+      zstd
+      openssl
+      libxcrypt
+    ];
+
     environment.systemPackages = [
       self.rigs.${pkgs.stdenv.hostPlatform.system}.sunflake-rig.entrypoint
     ];

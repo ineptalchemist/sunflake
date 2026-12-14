@@ -59,7 +59,16 @@ in
   # these in `environment.d`, which the user manager — and so the whole session
   # — reads at login. GUI apps do not read shell profiles.
   home.packages = with pkgs; [
-    hermes
+    # Wrapped, not plain `hermes`: the cognee memory plugin's private runtime
+    # venv (~/.cognee-plugin) loads manylinux wheels (numpy, onnxruntime,
+    # lancedb), and those dlopen libstdc++ from the *running process*, which
+    # nix-ld does not cover. LD_LIBRARY_PATH is set only for this wrapper so
+    # hermes and the cognee server it spawns can find the C/C++ runtime,
+    # without leaking the variable into every other program in the session.
+    (writeShellScriptBin "hermes" ''
+      export LD_LIBRARY_PATH="${stdenv.cc.cc.lib}/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+      exec ${hermes}/bin/hermes "$@"
+    '')
     hermes.hermesDesktop
 
     qtengine
@@ -243,6 +252,17 @@ in
     # Point Hermes's `terminal.backend: docker` directly at Podman.
     HERMES_DOCKER_BINARY = "podman";
   };
+
+  # The gateway unit is written by `hermes gateway install` with the raw
+  # interpreter as ExecStart, so it never sees the `hermes` wrapper's
+  # LD_LIBRARY_PATH. The cognee memory server it spawns loads numpy from
+  # manylinux wheels, which need libstdc++ from the running process. A drop-in
+  # rather than the unit itself: hermes regenerates the main unit, drop-ins
+  # survive that.
+  xdg.configFile."systemd/user/hermes-gateway.service.d/10-ld-library-path.conf".text = ''
+    [Service]
+    Environment="LD_LIBRARY_PATH=${pkgs.stdenv.cc.cc.lib}/lib"
+  '';
 
   # The system timer in modules/features/flatpak updates the system
   # installation. Bazaar and Warehouse can also install into the *user*
