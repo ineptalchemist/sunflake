@@ -117,9 +117,11 @@
         dirs
         ++ acls
         ++ [
-          # The human-facing note; the agents bind the subdirectories, not this
-          # file, so the rule that matters to them lives in the riglets.
-          "f ${shared}/README.md 0644 root root - Shared agent workspace: no secrets."
+          # The workspace conventions (lanes, handoff format, log entries).
+          # `L+` copies the store file and replaces the old one on every
+          # switch; the agents bind the subdirectories, not this file, so they
+          # read it only if they walk up from a lane.
+          "L+ ${shared}/README.md 0644 root root - ${./shared-readme.md}"
         ];
 
       # machinectl shell on .host asks for this action, not machine1.shell.
