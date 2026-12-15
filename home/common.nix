@@ -1,6 +1,11 @@
 # Shared home config for every graphical host. A plain home-manager module, only
 # referenced from modules/home-manager.nix.
-{ inputs, pkgs, ... }:
+{
+  inputs,
+  pkgs,
+  config,
+  ...
+}:
 let
   # hermes-agent's flake never passes a release version into its Nix package,
   # so the install stamp reports baseVersion 0.0.0 and every plugin manifest's
@@ -234,6 +239,11 @@ in
       save_config_on_exit = false;
     };
   };
+
+  # A short path to the agents' workspace (the buddy tree under /srv), for the
+  # human's convenience only: the sandboxes never see $HOME. A symlink, so the
+  # tree stays where its permissions and bind maps expect it.
+  home.file."buddy".source = config.lib.file.mkOutOfStoreSymlink "/srv/buddy";
 
   systemd.user.sessionVariables = {
     QT_QPA_PLATFORMTHEME = "qtengine";

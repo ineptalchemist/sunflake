@@ -21,17 +21,9 @@
       shared = registry.shared;
       names = map (b: b.name) registry.buddies;
 
-      # Each buddy has one checkout, except ricebuddy's sunflake/ricebuddy pair.
-      repoPaths = lib.concatMap (
-        buddy:
-        let
-          base = "/srv/buddy/${buddy.name}";
-        in
-        if (buddy.repositories or [ ]) == [ ] then
-          [ "${base}/work" ]
-        else
-          [ "${base}/repositories" ] ++ map (repo: "${base}/${repo}") buddy.repositories
-      ) registry.buddies;
+      # One workspace per buddy: the repositories root, where every checkout
+      # lives (the registry names no repos any more).
+      repoPaths = map (buddy: "/srv/buddy/${buddy.name}/repositories") registry.buddies;
 
       # The human-facing launchers. Each opens a logind session as `buddy` and
       # execs the inner sandbox launcher built by modules/features/ricebuddy.
@@ -61,9 +53,17 @@
       ++ map (name: "${shared}/${name}") names
       ++ repoPaths;
 
-      # The shared `tmp` lane is for ephemeral hand-offs; everything else keeps
-      # the usual no-age rule.
-      laneAge = lane: if lane == "tmp" then "30d" else "-";
+      # `tmp` is for ephemeral hand-offs and `logs` is append-only history that
+      # anything durable has been promoted out of (to bonsai); the rest keep the
+      # usual no-age rule.
+      laneAge =
+        lane:
+        if lane == "tmp" then
+          "30d"
+        else if lane == "logs" then
+          "90d"
+        else
+          "-";
 
       dirs = [
         "d /srv 0755 root root -"
@@ -85,13 +85,9 @@
           "d ${base} 0750 buddy buddies -"
           "d ${base}/home 0700 buddy buddies -"
         ]
-        ++ (
-          if (buddy.repositories or [ ]) == [ ] then
-            [ "d ${base}/work 0750 buddy buddies -" ]
-          else
-            [ "d ${base}/repositories 2770 buddy buddies -" ]
-            ++ map (repo: "d ${base}/${repo} 2770 buddy buddies -") buddy.repositories
-        )
+        # The only checkout root: a buddy owns its whole tree, so the
+        # repositories workspace always exists and needs no repo list.
+        ++ [ "d ${base}/repositories 2770 buddy buddies -" ]
       ) registry.buddies;
 
       acls = map (path: "a ${path} - - - - g:buddies:rwx,d:g:buddies:rwx") writable ++ [
@@ -123,7 +119,7 @@
         ++ [
           # The human-facing note; the agents bind the subdirectories, not this
           # file, so the rule that matters to them lives in the riglets.
-          "f ${shared}/README.md 0644 root root - Shared agent workspace: no secrets; use the inbox/outbox lanes."
+          "f ${shared}/README.md 0644 root root - Shared agent workspace: no secrets."
         ];
 
       # machinectl shell on .host asks for this action, not machine1.shell.

@@ -54,24 +54,38 @@
       # registry keeps the launcher names, ports, default repo and notes bind
       # in one place. `rootbuddy` has its own user-space module, not a sandbox
       # launcher.
+      # One domain per buddy, not a hand-picked list: the whole state tree is
+      # bound read-write (home/ is the sandbox $HOME anyway), and every other
+      # buddy's tree read-only, so an agent can inspect another's work without
+      # being able to damage it. The defaultRepo is a repo name under
+      # repositories/ and becomes the sandbox cwd.
+      names = map (buddy: buddy.name) registry.buddies;
       buddies = builtins.listToAttrs (
         map (
           buddy:
           lib.nameValuePair buddy.name {
             inherit (buddy) port;
-            defaultRepo = "/srv/buddy/${buddy.name}/${buddy.defaultRepo or "work"}";
+            defaultRepo = "/srv/buddy/${buddy.name}/repositories/${buddy.defaultRepo}";
             rig = inputs.${buddy.name}.rigs.${system}."${buddy.name}-rig";
             extraBinds = [
               {
                 src = "${shared}/${buddy.name}";
                 mode = "rw";
               }
+              # The whole domain read-write: every checkout under repositories/
+              # is this buddy's to edit, with no per-repo list to maintain.
+              {
+                src = "/srv/buddy/${buddy.name}";
+                mode = "rw";
+              }
             ]
-            ++ map (repo: {
-              src = "/srv/buddy/${buddy.name}/${repo}";
-              mode = "rw";
-            }) (lib.remove (buddy.defaultRepo or "work") (buddy.repositories or [ ]))
-            ++ lib.optional buddy.notes {
+            # Other buddies' checkouts, read-only. Their `home/` is left out on
+            # purpose: it holds that sandbox's credentials.
+            ++ map (other: {
+              src = "/srv/buddy/${other}/repositories";
+              mode = "ro";
+            }) (lib.remove buddy.name names)
+            ++ lib.optional (buddy.notes or false) {
               src = "/srv/buddy/notes";
               mode = "rw";
             };
