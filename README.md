@@ -86,6 +86,10 @@ used to live outside the repository. [`plan/README.md`](plan/README.md) is the
 index, with a status per note and the list of things that are deliberately *not*
 in Git (keys, tokens, browser profiles). Read it before rediscovering a result.
 
+Open work is tracked as GitHub issues on the
+[sunflake project board](https://github.com/users/ineptalchemist/projects/2);
+the issues link back to the notes, and the plan index keeps the status rows.
+
 The wallpapers are part of the tree for the same reason: `wallpapers/` holds the
 images and `home/wallpapers.nix` links them into `~/Pictures/Wallpapers`, where
 Caelestia finds them. A fresh home starts on

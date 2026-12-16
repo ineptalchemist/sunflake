@@ -4,6 +4,11 @@ Working notes kept in the tree so a reinstall does not lose the reasoning
 behind it. They are not user documentation: `README.md` is the overview and
 `docs/` holds the reference docs (`partitioning.md`, `srt.md`).
 
+Open work and its urgency live as GitHub issues on the
+[sunflake project board](https://github.com/users/ineptalchemist/projects/2);
+the issues link back to the notes below, and a note's status row is updated
+when its issue closes.
+
 Status is current as of 2026-10-29: the btrfs/disko layout is applied on
 `portable` (reinstalled 2026-10-26 from the minimal ISO with plain systemd-boot;
 no Lanzaboote), the machine has usable accounts, and `portable`'s `user` and

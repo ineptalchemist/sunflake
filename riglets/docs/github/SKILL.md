@@ -1,37 +1,52 @@
 ---
 name: github
-description: Read and act on GitHub from the host agent (gh): issues, PRs, the project board, with the human's own authenticated session.
+description: Read and act on GitHub from the host agent (gh): issues, PRs, the project boards, with the human's own authenticated session.
 ---
 
 # GitHub from the host agent
 
-`gh` is on the host PATH and authenticated as the human (`gh auth status`).
-Unlike the sandboxes, the host agent can use that session to read and write.
+`gh` is on the host PATH and authenticated as the human (`gh auth status`,
+scopes include `repo`, `workflow`, `project`). Unlike the sandboxes, the host
+agent can use that session to read and write.
 
-## The project
+## The projects
 
-- `ineptalchemist/BONSAI` is the bonsai project: issues #3-#15, labels
-  `area/*`/`type/*`, milestones `Beta` (due 2027-01-16), `Approval UX`,
-  `Substrate hardening`.
-- The board is user project #1 "Bonsai":
-  `gh project item-list 1 --owner ineptalchemist --format json`, fields
-  Status, Priority, Size.
-- Issue types are org-only, so hierarchy is sub-issues (`--parent N`).
+Two public repos and their user project boards, both under `ineptalchemist`:
 
-## Working with it
+- **`ineptalchemist/BONSAI`** (the knowledge store): board is user project #1
+  "Bonsai"; labels `area/{substrate,approval-ux,multi-user,mcp,viewer,docs}` +
+  `type/{bug,design,enhancement,chore}`; milestones `Beta` (due 2027-01-16),
+  `Approval UX`, `Substrate hardening`.
+- **`ineptalchemist/sunflake`** (this host configuration): board is user
+  project #2 "sunflake"; labels `area/{installer,desktop,rig,workspace,docs}` +
+  `type/{bug,design,enhancement,chore}`; milestones `Installer v3`,
+  `Desktop polish`, `Workspace hardening`. Design notes live in `plan/*.md`
+  and the issues link to them; `plan/README.md` is the index.
+
+Both boards share the fields Status (Todo / In Progress / Done), Priority
+(P0-now / P1-next / P2-later), Size (S / M / L / XL). Issue types are org-only,
+so hierarchy is sub-issues (`gh issue create --parent N`).
+
+## Working with them
 
 ```sh
-gh issue list -R ineptalchemist/BONSAI --state open
-gh issue create -R ineptalchemist/BONSAI --title ... --body ... --label area/substrate
-gh project item-add 1 --owner ineptalchemist --url <issue url>
-gh pr list -R ineptalchemist/BONSAI
+gh issue list -R ineptalchemist/sunflake --state open
+gh issue create -R ineptalchemist/sunflake --title ... --body ... \
+  --label area/installer --milestone "Installer v3" --parent N
+gh project item-add 2 --owner ineptalchemist --url <issue url>
+gh project item-edit 2 --owner ineptalchemist --url <issue url> \
+  --field Priority --value P1-next
+gh pr list -R ineptalchemist/sunflake
 ```
 
 Conventions: agents commit locally and the human pushes and opens PRs. A PR
 body references its issue (`Closes #N`). Labels say where and what kind, the
-milestone says when, the board fields say how urgent and how big.
+milestone says when, the board fields say how urgent and how big. GitHub issues
+and the boards are the human backlog and roadmap; bonsai Trunks hold decisions
+and state; `plan/*.md` notes are the design record (update the note's status
+when an issue closes).
 
 ## Care
 
-Writes to the shared project (labels, milestones, project fields, issues) are
+Writes to the shared projects (labels, milestones, project fields, issues) are
 visible to everyone. Do them only when the task asks, and report what changed.
