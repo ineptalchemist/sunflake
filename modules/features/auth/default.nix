@@ -1,12 +1,12 @@
-# `sunflake-auth` — one command to repair the GitHub token Nix needs to fetch
-# sunflake's private flake inputs (buddybox, ricebuddy, codebuddy, notebuddy,
-# rootbuddy).
+# `sunflake-auth` — one command to repair the GitHub token Nix uses to fetch
+# sunflake's flake inputs (buddybox, ricebuddy, codebuddy, notebuddy,
+# rootbuddy; all five repos are public now, the token avoids anon rate limits).
 #
-# Those inputs are private, so Nix fetches them with an `access-tokens` entry
-# for github.com in a nix.conf. That entry is a *copy*, and copies go stale:
-# `gh auth login` rotates the interactive OAuth token, and a fine-grained PAT
-# expires. The symptom is a rebuild that cannot fetch a private input (HTTP
-# 401/404) while `gh` and `git` still work — they read the keyring live.
+# Nix fetches them through an `access-tokens` entry for github.com in a nix.conf.
+# That entry is a *copy*, and copies go stale: `gh auth login` rotates the
+# interactive OAuth token, and a fine-grained PAT expires. The symptom is a
+# rebuild that cannot fetch an input (HTTP 401/404/rate limit) while `gh` and
+# `git` still work — they read the keyring live.
 #
 # The command makes the copy right again in the two places Nix reads it:
 #
@@ -39,7 +39,7 @@
           sops
         ];
         text = builtins.readFile ./sunflake-auth.sh;
-        meta.description = "Repair the GitHub access token Nix needs for sunflake's private inputs";
+        meta.description = "Repair the GitHub access token Nix uses for sunflake's flake inputs";
       };
     };
 

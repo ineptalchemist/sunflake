@@ -17,13 +17,13 @@
       options = "--delete-older-than 30d";
     };
 
-    # Keep the private flake inputs' source trees in the system closure so the
+    # Keep the flake inputs' source trees in the system closure so the
     # GC above cannot evict them. Flake input *sources* are not otherwise
     # gc-rooted, so before this a weekly `nix-collect-garbage` would delete
     # them; the sandboxed agents evaluate this flake against the shared store
-    # and hold no GitHub token, so the next fetch 404s and the whole check loop
-    # dies (`buddybox/archive/…tar.gz` 404). These five are the only private
-    # inputs — the rest resolve from public GitHub or cache.nixos.org.
+    # and may lack GitHub access, so the next fetch fails and the whole check
+    # loop dies. These five are the only inputs under ineptalchemist — the rest
+    # resolve from cache.nixos.org or a public fetch.
     #
     # `inputs` arrives via `specialArgs = { inherit inputs; }` in every host.
     system.extraDependencies = [

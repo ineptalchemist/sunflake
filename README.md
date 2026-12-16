@@ -43,7 +43,7 @@ modules/
     hyprland/                 the compositor (its user config: home/hyprland.nix)
     opencode/                 the harness, launched with the rig as context
     rebuild/                  `rebuild` — the two switches, plus launcher entries
-    auth/                     `sunflake-auth` — the GitHub token Nix needs for the private inputs
+    auth/                     `sunflake-auth` — the GitHub token Nix uses for the flake inputs
     buddy/                    the `buddy` account, shared workspace, and the three `<name>` launchers
     ricebuddy/                the three `<name>-sandbox` launchers (buddybox)
     rootbuddy/                the user-space break-glass `rootbuddy` command, snapshots and sudo askpass
@@ -53,7 +53,7 @@ modules/
     default.nix               the `flake.nixosConfigurations.<host>` output
     configuration.nix         host-specific NixOS module
     _hardware-configuration.nix   real on portable; stubs on both towers/server
-  installer/                  the install medium: live ISO + repo + private inputs
+  installer/                  the install medium: live ISO + repo + flake inputs
   checks/                     flake checks for what a plain build does not reach
     hypr-lua/                 parses and loads the compositor's tree, drives the gestures
     rig/                      builds the agent rig; `rigs` is a top-level output
@@ -161,7 +161,7 @@ boots the installer ISO built from this repo. [`docs/install.md`](docs/install.m
 is the full runbook.
 
 1. **Build the installer.** `nix build .#installerIso` produces a minimal live
-   ISO carrying this tree at `/iso/sunflake`, the five private inputs at
+   ISO carrying this tree at `/iso/sunflake`, the five flake inputs at
    `/iso/repos/*`, `disko`, and `sunflake-install`. It carries no pre-built
    system. Write it with `dd`; commit or `git add -A` first, because the
    payload is the *tracked* tree.
@@ -230,12 +230,13 @@ check `df -h /boot` before making several.
 The same actions are launcher entries on the graphical hosts, each opening a
 terminal for the sudo prompt.
 
-`sunflake-auth` (`modules/features/auth`) repairs the GitHub token Nix needs for
-the private flake inputs (`buddybox`, `ricebuddy`, `codebuddy`, `notebuddy`,
-`rootbuddy`). It writes the token into both `~/.config/nix/nix.conf` and
+`sunflake-auth` (`modules/features/auth`) repairs the GitHub token Nix uses for
+the flake inputs (`buddybox`, `ricebuddy`, `codebuddy`, `notebuddy`,
+`rootbuddy`; all five are public now, the token avoids GitHub's unauthenticated
+rate limits). It writes the token into both `~/.config/nix/nix.conf` and
 `/root/.config/nix/nix.conf` (0600), preferring the read-only fine-grained PAT
-stored in `secrets/portable.yaml`. Run it when a rebuild cannot fetch a private
-input — a rotated `gh auth login` or an expired PAT — and with
+stored in `secrets/portable.yaml`. Run it when a rebuild cannot fetch an input —
+a rotated `gh auth login` or an expired PAT — and with
 `GITHUB_NIX_TOKEN=<pat> sunflake-auth` when the PAT itself is reissued.
 
 From the workstation, to `server` — it is key-only, with no root key installed,
@@ -503,7 +504,7 @@ sandboxed builds):
   a separate vault on `/data`), snapper covers `/home` and `/srv`, one `buddy`
   uid runs the three sandboxed rigs from `/srv/buddy`, and the installer ISO
   (`nix build .#installerIso`) is a minimal install medium carrying this repo
-  at `/iso/sunflake` and the private inputs at `/iso/repos/*`; the install is a
+  at `/iso/sunflake` and the flake inputs at `/iso/repos/*`; the install is a
   normal `nixos-install --flake` built from those sources.
   [`docs/install.md`](docs/install.md) is the reinstall runbook.
 - **Only `portable` has booted, and it now runs the btrfs/disko layout.** Its

@@ -16,7 +16,7 @@ a module.
   `docs/partitioning.md` is the storage and agent-workspace reference.
 - `modules/installer/` — `nixosConfigurations.installer` and the **top-level**
   `installerIso` output (not under `packages`: that recurses into every host).
-  The minimal ISO carries `/iso/sunflake`, the five private inputs and
+  The minimal ISO carries `/iso/sunflake`, the five flake inputs and
   `sunflake-install`, a Go program (`modules/installer/src/`) with two layers:
   a terminal UI and a prompt-free engine (`sunflake-install run --answers …`).
   The installer is not a host. Its host table is `flake.installer`, its disko
@@ -132,8 +132,8 @@ fine; vendoring its instructions or tools is not.
   (the placeholder hardware configs), so treat their runtime behaviour as
   unverified — and prefer checking the running machine to reasoning. `docs/install.md` is the
   reinstall runbook.
-- **No plaintext secrets in this repository.** It is private, but it ships no
-  credentials. `portable`'s account password hashes are sops-encrypted in
+- **No plaintext secrets in this repository.** It is public, so it must never
+  contain secrets. `portable`'s account password hashes are sops-encrypted in
   `secrets/portable.yaml`; the host age key is on root at
   `/var/lib/sops-nix/key.txt` and the admin key is outside the repo. Never commit
   either private key.

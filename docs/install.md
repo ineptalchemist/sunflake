@@ -14,7 +14,7 @@ in hand and that its disk may be wiped: `disko` destroys the target disk.
   notes; [`partitioning.md`](partitioning.md) is the storage reference.
 
 The ISO is a minimal live system. It carries this repository at `/iso/sunflake`
-and the five private inputs at `/iso/repos/*`, plus `disko`. It does **not**
+and the five flake inputs at `/iso/repos/*`, plus `disko`. It does **not**
 carry a pre-built system: the install is a normal `nixos-install --flake`,
 built from the sources on the stick, with the network supplying the public
 packages.
@@ -61,7 +61,7 @@ blank virtual disk; it downloads the whole system inside the VM and is slow.
    then `vault`), and the `root` and `user` passwords. Nothing is written
    until the last screen.
 4. **Let it run.** It partitions with disko, regenerates the selected host's hardware
-   configuration on the machine, installs from the stick (the private inputs
+   configuration on the machine, installs from the stick (the flake inputs
    by path, so no token is needed), stages the two passwords for the first
    boot, and copies this repository to `~/Projects/sunflake`.
 5. **Reboot and remove the stick.** Enter the two passphrases when asked, then
@@ -153,7 +153,7 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
    hardware config in the tree is the machine's, and regenerating it re-adds
    the old `fileSystems` and LUKS UUIDs that disko owns. The pre-flight check
    is where a hardware change is caught.
-4. Install. The private inputs are path overrides from the stick, so no GitHub
+4. Install. The flake inputs are path overrides from the stick, so no GitHub
    token is needed:
    ```sh
    sudo nixos-install --flake /iso/sunflake#portable --no-write-lock-file \
@@ -213,9 +213,9 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
    chmod -R u+w /home/user/Projects/sunflake
    chown -R user:users /home/user/Projects
    ```
-3. Give Nix a GitHub token for the private inputs. `buddybox`, `ricebuddy`,
-   `codebuddy`, `notebuddy` and `rootbuddy` are private, so Nix fetches them
-   with an `access-tokens` entry. Create a **fine-grained PAT** scoped to the
+3. Give Nix a GitHub token for the flake inputs. `buddybox`, `ricebuddy`,
+   `codebuddy`, `notebuddy` and `rootbuddy` are public now, but an
+   `access-tokens` entry avoids GitHub's unauthenticated rate limits for them. Create a **fine-grained PAT** scoped to the
    six repositories (the five inputs plus `sunflake`), **Contents: read-only**,
    with a 365-day expiry, and write it to both files Nix reads — the home switch
    reads `user`'s, a `sudo nixos-rebuild` reads root's:
@@ -236,7 +236,7 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
    This replaces the old manual copy. Keep the token out of `/etc/nix/nix.conf`:
    it is world-readable and the `buddy` uid can read it, so the two 0600 files
    above are used instead. `sunflake-auth` is also the repair command — rerun it
-   with no argument when a rebuild cannot fetch a private input (a rotated `gh`
+   with no argument when a rebuild cannot fetch an input (a rotated `gh`
    token or an expired PAT), and with `GITHUB_NIX_TOKEN` when the PAT is
    reissued. It keeps `gh`/git and both nix.conf files in sync.
 4. Authenticate `gh` and give git its identity. The token goes to the login
@@ -341,14 +341,16 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
   backup while `/mnt` is still mounted.
 - **The token is a secret.** Keep it in the 0600 `user` and root nix.conf files,
   never in `/etc/nix/nix.conf`, and never on the USB. It is a fine-grained PAT
-  (`Contents: read-only` on the six private repos), so a leak can read them but
+  (`Contents: read-only` on the six repositories; the five inputs are public
+  now), so a leak can read them but
   not write anything; rerun `sunflake-auth` when it is rotated or reissued.
 - **Two LUKS passphrases, one root password, one user password, plus the sops
   age keys.** They are different things. On `portable` the two account passwords
   come from `secrets/portable.yaml` and the install-time root password is
   replaced at first activation; the age keys must be backed up outside the disk.
-- **The install needs network.** The ISO carries the flake and the private
+- **The install needs network.** The ISO carries the tree and the flake
   inputs, not a pre-built system; `nixos-install --flake` evaluates the flake
   and substitutes from cache.nixos.org.
-- **The USB is sensitive:** it contains the private repositories (no credentials).
+- **The USB is sensitive:** it contains the five input repositories (public
+  now; no credentials).
   Wipe it or store it accordingly after the install.

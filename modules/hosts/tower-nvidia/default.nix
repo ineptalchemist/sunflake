@@ -67,8 +67,8 @@
       # `rebuild` — system + home switches, and their launcher entries.
       self.nixosModules.rebuild
 
-      # `sunflake-auth`: one command that repairs the GitHub token Nix needs to
-      # fetch the private flake inputs, in user and root nix.conf alike.
+      # `sunflake-auth`: one command that repairs the GitHub token Nix uses to
+      # fetch the flake inputs, in user and root nix.conf alike.
       self.nixosModules.auth
 
       # First-boot passwords: `tower-nvidia` has no sops file, so the installer
