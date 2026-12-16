@@ -77,20 +77,22 @@ let
   # the ISO has no disk of its own, so the blank virtio disk is the first one.
   answersFile = "/tmp/answers.json";
   answers = ''
-    umask 077
+    ( umask 077
     cat > ${answersFile} <<'EOF'
     { "host": "tower-amd", "disk": "/dev/vda", "confirm": "WIPE /dev/vda",
       "luksPassphrases": {"cryptroot": "cryptroot-unlock-a1", "vault": "vault-unlock-b2"},
       "rootPassword": "root-login-c3", "userPassword": "user-login-d4" }
     EOF
+    )
   '';
   wrongAnswers = ''
-    umask 077
+    ( umask 077
     cat > /tmp/answers-wrong.json <<'EOF'
     { "host": "tower-amd", "disk": "/dev/vda", "confirm": "WIPE /dev/vdc",
       "luksPassphrases": {"cryptroot": "cryptroot-unlock-a1", "vault": "vault-unlock-b2"},
       "rootPassword": "root-login-c3", "userPassword": "user-login-d4" }
     EOF
+    )
   '';
   # Deliberately unlike anything the log prints: the dry-run check scans the
   # plan for these strings, and a value like "root-pass" would match the
@@ -112,11 +114,15 @@ let
     import time
     import urllib.request
 
-    # What follows a newline before a command's first output byte: bash's
-    # readline prints "\x1b[?2004l" (bracketed paste off) when a line is
-    # accepted, so a line that begins a command's output is not where a plain
-    # `^` would look. Every anchored pattern in this file starts with this.
-    ANSI_LEAD = r"(?:\x1b\[[0-9;?]*[a-zA-Z])*"
+    # What follows a newline before a command's first output byte: a terminal
+    # emits control sequences when a line is accepted. bash's readline prints
+    # "\x1b[?2004l" (bracketed paste off); fish additionally wraps each command
+    # in OSC 133 marks ("\x1b]133;C;...\x07"). CSI is "\x1b[" ... letter, OSC is
+    # "\x1b]" ... BEL (or ST). Every anchored pattern in this file starts with this.
+    ANSI_LEAD = r"(?:(?:\x1b\[[0-9;?]*[a-zA-Z])|(?:\x1b\][^\x07]*(?:\x07|\x1b\\)))*"
+    # The same codes can follow output on the same line (fish resets attributes
+    # after echoing a command), so an anchored pattern ends with this.
+    ANSI_TRAIL = r"(?:\x1b\[[0-9;?]*[a-zA-Z])*"
 
     WORK = os.environ["NIX_BUILD_TOP"]
     DISK = os.path.join(WORK, "target.qcow2")
@@ -184,26 +190,35 @@ let
         status and that file after it, between the markers. What comes back is
         the program's output and nothing else.
 
+        The shell on ttyS0 is not always bash: after `login` it is the user's,
+        fish. So the typed lines are plain commands every shell understands,
+        and `cmd` itself (bash syntax: `{ ...; }`, `$?`, `[[ ]]`) is carried
+        base64-encoded in a file and run by bash.
+
         The output and the marker come from one command line, with a bare
         `echo` between them so the marker starts a line even when the output
         does not end with one. Two command lines would put a prompt between
         them, and a prompt carries escape sequences; bash's readline also
         prints its own at the start of a command's first output line, which
         is why every anchored pattern here starts with ANSI_LEAD."""
+        import base64
+
         start = len(m.get_console_log())
+        script = cmd + "\necho \"RC=$?\" > /tmp/sunflake-test.rc\n"
+        encoded = base64.b64encode(script.encode()).decode()
         lines = (
-            ['echo __B""EGIN__', "{"]
-            + cmd.split("\n")
+            ['echo __B""EGIN__']
+            + ['printf %s ' + encoded[i:i + 76] + ' ' + ('>' if i == 0 else '>>') + ' /tmp/sunflake-test.b64' for i in range(0, len(encoded), 76)]
             + [
-                "} > /tmp/sunflake-test.out 2>&1",
-                'echo "RC=$?" > /tmp/sunflake-test.rc',
+                "base64 -d /tmp/sunflake-test.b64 > /tmp/sunflake-test.sh",
+                "bash /tmp/sunflake-test.sh > /tmp/sunflake-test.out 2>&1",
                 'cat /tmp/sunflake-test.rc /tmp/sunflake-test.out; echo; echo __E""ND__',
             ]
         )
         for line in lines:
             m.send_console(line + "\n")
             time.sleep(0.2)
-        end = wait_log(m, r"(?m)^" + ANSI_LEAD + r"__END__$", start, timeout)
+        end = wait_log(m, r"(?m)^" + ANSI_LEAD + r"__END__" + ANSI_TRAIL + r"$", start, timeout)
         text = m.get_console_log()[start:end]
         text = text[text.rindex("__BEGIN__"):]
         # The marker follows the output on its own line; it is not output.
@@ -237,7 +252,7 @@ let
             time.sleep(2)
             m.send_console('echo __LO""GIN__$(id -un)\n')
             try:
-                wait_log(m, r"(?m)^" + ANSI_LEAD + r"__LOGIN__" + re.escape(user) + r"$", start, 30)
+                wait_log(m, r"(?m)^" + ANSI_LEAD + r"__LOGIN__" + re.escape(user) + ANSI_TRAIL + r"$", start, 30)
                 return
             except AssertionError:
                 time.sleep(10)
@@ -247,36 +262,23 @@ let
     def unlock(m: QemuMachine, passphrases: list[tuple[str, str]]) -> int:
         """Answer the LUKS prompts of the installed system; returns the log offset.
 
-        A prompt is two lines and ends without a newline, so this waits for the
-        lines that say "passphrase". systemd names the device when it asks, and
-        the name on the prompt line picks the secret, which makes the order
-        irrelevant. Should the prompt not name it, the devices are answered in
-        the order given, and each prompt gets two seconds to finish printing.
-        Ends early if the login prompt appears: one passphrase may have opened
-        both."""
+        The passphrase prompt ends without a newline, and the driver's console
+        log is line-buffered, so the prompt itself never appears there: there
+        is nothing to wait for by name. Instead this waits for each device's
+        "Starting Cryptography Setup" line, sends that device's passphrase in
+        the order the initrd asks for them (the order given), and finally
+        waits for the login banner. A passphrase sent before its prompt is
+        pending is not lost: it stays in the tty's input buffer."""
         greeting = r"Welcome to NixOS.*ttyS0"
         pos = 0
-        pending = list(passphrases)
-        names_seen = False
-        while pending:
-            hit, pos = search_log(m, rf"(?im)^.*(?:passphrase|{greeting}).*$", pos, 900)
-            if re.search(greeting, hit.group(0)):
-                break
-            named = [item for item in passphrases if item[0] in hit.group(0)]
-            if named:
-                names_seen = True
-                todo = [item for item in named if item in pending]
-                if not todo:
-                    continue
-                name, secret = todo[0]
-            elif names_seen:
-                continue
-            else:
-                name, secret = pending[0]
-                time.sleep(2)
-                pos = len(m.get_console_log())
-            pending.remove((name, secret))
+        for name, secret in passphrases:
+            # No anchor and no trailing "...": the console interleaves ANSI
+            # codes ("Starting \e[0;1;39mCryptography Setup for vault\e[0m...").
+            pos = wait_log(m, rf"Cryptography Setup for {re.escape(name)}", pos, 900)
+            time.sleep(3)
             m.send_console(secret + "\n")
+            time.sleep(3)
+        return wait_log(m, greeting, pos, 900)
         return pos
 
 
@@ -463,10 +465,12 @@ in
 
       # The one edit to the installed system: put the kernel console on the
       # serial port, so the LUKS prompts and the login can be read exactly.
+      # Appended, not prepended: when several console= are given, the last one
+      # is /dev/console, and systemd's passphrase prompt goes there.
       sh(
           machine,
           "for f in /mnt/boot/loader/entries/*.conf; do\n"
-          + "  if grep -q '^options ' \"$f\"; then sed -i 's/^options /options console=ttyS0,115200n8 /' \"$f\";\n"
+          + "  if grep -q '^options ' \"$f\"; then sed -i 's/^options \\(.*\\)$/options \\1 console=ttyS0,115200n8/' \"$f\";\n"
           + "  else echo 'options console=ttyS0,115200n8' >> \"$f\"; fi\ndone",
       )
       sh(machine, "sync")
@@ -479,8 +483,7 @@ in
       with subtest("the installed disk asks for the two passphrases"):
           # Ends at the login prompt of the serial console: the first thing
           # after the prompts that the driver can read.
-          pos = unlock(target, [("cryptroot", "cryptroot-unlock-a1"), ("vault", "vault-unlock-b2")])
-          wait_log(target, r"Welcome to NixOS.*- ttyS0", pos, 900)
+          unlock(target, [("cryptroot", "cryptroot-unlock-a1"), ("vault", "vault-unlock-b2")])
 
       with subtest("user can log in with the installer's password"):
           login(target, "user", "user-login-d4")
