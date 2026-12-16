@@ -13,6 +13,15 @@
 [rigs.sunflake-rig]
 extends.ricebuddy = "nixos-rig"
 
+# Host-only riglets. `nixos-rig` is shared with the sandboxed ricebuddy, so
+# anything only the unsandboxed host agent should read goes here, in this
+# repo's own riglets/.
+[rigs.sunflake-rig.riglets]
+self = [
+  "sunflake-host",
+  "github",
+]
+
 # Default rig alias
 [rigs.default]
 extends.self = "sunflake-rig"
