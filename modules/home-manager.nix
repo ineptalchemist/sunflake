@@ -94,6 +94,7 @@
     apps.home-manager = {
       type = "app";
       program = "${inputs.home-manager.packages.${system}.default}/bin/home-manager";
+      meta.description = "Home Manager CLI pinned to this flake's lockfile";
     };
   };
 }

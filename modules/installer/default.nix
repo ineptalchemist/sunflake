@@ -1,5 +1,5 @@
 # The install medium: a minimal NixOS live ISO carrying this repository and the
-# five private flake inputs, plus `sunflake-install` — a terminal UI over the
+# five flake inputs, plus `sunflake-install` — a terminal UI over the
 # steps in docs/install.md. It does *not* carry a pre-built system: the install
 # is a normal `nixos-install --flake`, built from the sources on the stick, so
 # it needs a network. The design is plan/sunflake-installer-v3-plan.md.
@@ -17,8 +17,8 @@ let
   inherit (inputs.nixpkgs) lib;
   pkgs = inputs.nixpkgs.legacyPackages.${system};
 
-  # The private inputs. Their locked sources are copied to /repos/<name>; the
-  # installer overrides them by path, which is what avoids a token on the
+  # The five flake inputs. Their locked sources are copied to /repos/<name>;
+  # the installer overrides them by path, which is what avoids a token on the
   # installer. Keep this in sync with the flake inputs.
   privateInputs = [
     "buddybox"
@@ -106,6 +106,9 @@ in
             "nix-command"
             "flakes"
           ];
+
+          # Match core's setting (NixOS 26.11 flips the default to false).
+          boot.zfs.forceImportRoot = false;
 
           # disko is the partitioner. Do *not* import
           # `disko.nixosModules.disko`: it would take over the live ISO's

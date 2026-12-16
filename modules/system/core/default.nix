@@ -16,6 +16,10 @@
     # keeps the module tree evaluable before that file exists on a host.
     nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
 
+    # NixOS 26.11 flips this default to false; set it now so the tree does not
+    # warn and an imported root pool can never be forced.
+    boot.zfs.forceImportRoot = false;
+
     # Allow only the unfree packages the features actually pull in, by name,
     # instead of `allowUnfree = true`. `tower-nvidia`'s driver needs both
     # nvidia entries (the driver and its control panel); add names here as
