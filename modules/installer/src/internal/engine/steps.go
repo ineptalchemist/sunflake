@@ -161,6 +161,13 @@ func Plan(a answers.Answers, host *hosts.Host, table *hosts.Table, p Paths) []St
 			desc: "check that " + mount + " is mounted",
 		})
 	}
+	// nixos-install refuses a target it cannot traverse. disko creates /mnt
+	// with mount's X-mount.mkdir, which honours the umask, so a root shell
+	// running under 077 leaves it at 0700.
+	partition.actions = append(partition.actions, action{
+		argv: []string{"chmod", "0755", p.Target},
+		desc: "make " + p.Target + " traversable (nixos-install refuses a 0700 target)",
+	})
 	steps = append(steps, partition)
 
 	// 6. Install: the system is built from the working copy, with the
@@ -173,7 +180,22 @@ func Plan(a answers.Answers, host *hosts.Host, table *hosts.Table, p Paths) []St
 	for _, name := range table.PrivateInputs {
 		install = append(install, "--override-input", name, "path:"+p.IsoRepos+"/"+name)
 	}
-	steps = append(steps, Step{Name: stepInstall, actions: []action{command(install...)}})
+	// nixos-install's bootloader step ends with `umount -R /mnt`: the target is
+	// gone when it returns. Mount it again before anything writes to it.
+	installActions := []action{command(install...), command("disko", "--mode", "mount", p.DiskNix)}
+	for _, m := range MountPoints {
+		mount := m
+		installActions = append(installActions, action{
+			argv: []string{"mountpoint", "-q", mount},
+			hint: mount + " is not mounted after the install",
+			desc: "check that " + mount + " is mounted again",
+		})
+	}
+	installActions = append(installActions, action{
+		argv: []string{"chmod", "0755", p.Target},
+		desc: "make " + p.Target + " traversable",
+	})
+	steps = append(steps, Step{Name: stepInstall, actions: installActions})
 
 	// 7. Passwords: hashed now, applied on the first boot.
 	var rootHash, userHash string
@@ -213,10 +235,19 @@ func Plan(a answers.Answers, host *hosts.Host, table *hosts.Table, p Paths) []St
 	// 9. Verify, then leave the receipt.
 	steps = append(steps, Step{Name: stepVerify, actions: []action{
 		{run: func(_ context.Context, e *env) error {
-			for _, path := range []string{e.paths.PasswordsFile, e.paths.RepoTarget, e.paths.ProfilesLink} {
+			for _, path := range []string{e.paths.PasswordsFile, e.paths.RepoTarget} {
 				if _, err := os.Stat(path); err != nil {
 					return fmt.Errorf("%s is missing after the install", path)
 				}
+			}
+			// Not os.Stat: the profile is a link chain ending in an absolute
+			// /nix/store path, and that store belongs to the target. From the
+			// installer, /nix/store is the ISO's, which does not hold the
+			// target's system closure, so following the link says "missing"
+			// even when the profile was registered. The link itself is the
+			// thing nixos-install creates.
+			if _, err := os.Lstat(e.paths.ProfilesLink); err != nil {
+				return fmt.Errorf("%s is missing after the install", e.paths.ProfilesLink)
 			}
 			return writeFile(e.paths.DoneFile, "done\n", 0o600, 0o700)
 		}},

@@ -456,8 +456,13 @@ func TestRunInstallsWithTheRunbooksCommands(t *testing.T) {
 		"disko --mode destroy,format,mount --yes-wipe-all-disks " + p.DiskNix,
 		"mountpoint -q /mnt", "mountpoint -q /mnt/boot", "mountpoint -q /mnt/nix",
 		"mountpoint -q /mnt/home", "mountpoint -q /mnt/srv", "mountpoint -q /mnt/data",
+		"chmod 0755 " + p.Target,
 		"nixos-install --root " + p.Target + " --flake " + p.FlakeDir + "#tower --no-write-lock-file --no-channel-copy --no-root-passwd" +
 			" --override-input buddybox path:" + p.IsoRepos + "/buddybox --override-input ricebuddy path:" + p.IsoRepos + "/ricebuddy",
+		"disko --mode mount " + p.DiskNix,
+		"mountpoint -q /mnt", "mountpoint -q /mnt/boot", "mountpoint -q /mnt/nix",
+		"mountpoint -q /mnt/home", "mountpoint -q /mnt/srv", "mountpoint -q /mnt/data",
+		"chmod 0755 " + p.Target,
 		"openssl passwd -6 -stdin", "openssl passwd -6 -stdin",
 		"chown -R 1001:100 " + p.RepoTarget,
 	}
@@ -549,6 +554,26 @@ func TestRunStopsAtTheFirstFailure(t *testing.T) {
 	}
 	if _, statErr := os.Stat(p.DoneFile); statErr == nil {
 		t.Error("a failed run left a done file")
+	}
+}
+
+// The profile nixos-install registers is a link chain ending in an absolute
+// /nix/store path. Resolved from the installer that path does not exist (the
+// store is the target's), so verify must look at the link, not its target.
+func TestRunVerifiesTheProfileLinkWithoutFollowingIt(t *testing.T) {
+	p, r := fixture(t)
+	opts := runOptions(t, p, r, false)
+	opts.Exists = func(string) bool { return true }
+	os.MkdirAll(filepath.Dir(p.ProfilesLink), 0o755)
+	os.MkdirAll(p.Target+"/nix/store", 0o755)
+	if err := os.Symlink(p.Target+"/nix/store/system-closure", p.ProfilesLink); err != nil {
+		t.Fatal(err)
+	}
+	if err := Run(context.Background(), opts); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if _, statErr := os.Stat(p.DoneFile); statErr != nil {
+		t.Error("the run did not leave a done file")
 	}
 }
 
