@@ -1,0 +1,36 @@
+name: Task or chore
+description: Maintenance, cleanup, verification or packaging work.
+title: "[task] "
+labels: ["type/chore"]
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: What and why
+      description: The work to do and the reason it matters.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Acceptance criteria or the command/result that proves it.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Used to label the issue (`area/*`).
+      options:
+        - installer
+        - desktop
+        - rig
+        - workspace
+        - cli
+        - config
+        - distro
+        - docs
+        - other / unsure
+    validations:
+      required: true

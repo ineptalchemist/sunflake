@@ -1,0 +1,47 @@
+name: Bug report
+description: Something is broken or surprising.
+title: "[bug] "
+labels: ["type/bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce
+      description: Steps, config path, or the command that triggered it.
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - portable
+        - tower-amd
+        - tower-nvidia
+        - server
+        - installer ISO
+        - repo only (nix flake check / build)
+        - other
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Error output, `nixos-version`, generation, or logs. Remove secrets first.
+      render: text
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you tried
+      description: Workarounds or checks already run, optional.

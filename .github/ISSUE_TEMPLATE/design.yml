@@ -1,0 +1,44 @@
+name: Design question
+description: A decision to settle before implementation.
+title: "[design] "
+labels: ["type/design"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question to settle
+      description: The decision this issue should resolve.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context and constraints
+      description: Existing behavior, links to plan notes, what must not break.
+  - type: textarea
+    id: options
+    attributes:
+      label: Options
+      description: Candidate approaches and their tradeoffs, if known.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Used to label the issue (`area/*`).
+      options:
+        - installer
+        - desktop
+        - rig
+        - workspace
+        - cli
+        - config
+        - distro
+        - docs
+        - other / unsure
+    validations:
+      required: true
+  - type: textarea
+    id: deliverable
+    attributes:
+      label: Deliverable
+      description: Where the decision gets written down (e.g. `plan/*.md`) and what follows it.
