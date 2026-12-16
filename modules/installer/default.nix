@@ -70,6 +70,17 @@ let
 
   sunflakeInstall = pkgs.callPackage ./_package.nix { hostsPath = hostsFile; };
 
+  # The break-glass agent: a bash script over curl and jq, both already on the
+  # ISO. It carries no endpoint and no key -- those are given on the machine.
+  sunflakeAsk = pkgs.writeShellApplication {
+    name = "sunflake-ask";
+    runtimeInputs = [
+      pkgs.curl
+      pkgs.jq
+    ];
+    text = builtins.readFile ./sunflake-ask.sh;
+  };
+
   # disko's plain-file mode evaluates a wrapper that must not use the module
   # system; the check asserts its shape for every host above.
   diskoWrapper = ./_disko-wrapper.nix;
@@ -118,6 +129,7 @@ in
           environment.systemPackages = [
             inputs.disko.packages.${system}.disko
             sunflakeInstall
+            sunflakeAsk
             pkgs.openssl
             pkgs.vim
             pkgs.nano
