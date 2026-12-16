@@ -11,4 +11,5 @@ reinstall restores them. `home/wallpapers.nix` links them into
 | `ismail-inceoglu-mid-stop.jpeg` | Ismail Inceoglu |
 | `ismail-inceoglu-the-great-escape.jpeg` | Ismail Inceoglu |
 
-These are personal copies, not a licence grant. The files are unmodified.
+These are personal copies, not a licence grant, and are not covered by the
+repository's MIT licence. The files are unmodified.
