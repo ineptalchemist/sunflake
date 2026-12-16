@@ -3,6 +3,9 @@
 # this flake's own nixpkgs keeps one Node/gllibc closure and avoids a second
 # nixpkgs input for one CLI.
 #
+# nixpkgs is MIT-licensed; upstream anthropic-experimental/sandbox-runtime is
+# Apache-2.0 (fetched at build time, not redistributed in this repo).
+#
 # When nixos-26.05 carries sandbox-runtime, delete this file and use
 # `pkgs.sandbox-runtime`; the module is the only consumer.
 {

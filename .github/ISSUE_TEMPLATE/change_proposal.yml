@@ -26,7 +26,7 @@ body:
     id: area
     attributes:
       label: Area
-      description: Used to label the issue (`area/*`).
+      description: Which part of the project this touches; add the matching `area/<name>` label after filing (forms only set `type/*`).
       options:
         - installer
         - desktop
