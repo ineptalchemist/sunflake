@@ -9,7 +9,7 @@ Open work and its urgency live as GitHub issues on the
 the issues link back to the notes below, and a note's status row is updated
 when its issue closes.
 
-Status is current as of 2026-10-29: the btrfs/disko layout is applied on
+Status is current as of 2026-12-16: the btrfs/disko layout is applied on
 `portable` (reinstalled 2026-10-26 from the minimal ISO with plain systemd-boot;
 no Lanzaboote), the machine has usable accounts, and `portable`'s `user` and
 `root` password hashes are managed by sops-nix (the host age key is on root).
@@ -18,6 +18,9 @@ the private inputs; the v1 and v2 auto-installers were dropped (see the session
 note). **v3** adds `sunflake-install`, a terminal UI over the same manual
 steps, for `tower-amd` first (with `tower-nvidia` also offered; see the
 [v3 plan](sunflake-installer-v3-plan.md)).
+
+The product roadmap (M1-M5) is [`vision.md`](vision.md); open work is on the
+project board linked above.
 [`../docs/install.md`](../docs/install.md) is the runbook: the automatic path
 first, the manual path beneath it. The installer notes below are historical
 except the v3 plan.

@@ -26,8 +26,8 @@ type `nixos-rebuild`, read a Nix trace, or know what a flake lock is.
 - **Updates**: stable, tested snapshots by default; the mechanics stay pinned
   (`flake.lock` is the source of truth) and updates are offered on a schedule;
   auto-update is opt-in. A rolling channel can exist as a choice.
-- **Order**: M1 first. Installing on a tower and the rest of M2 are revisited
-  once M1 runs there.
+- **Order**: M1 first (on `portable` today). The rest of M2 — including
+  installing on a tower — is revisited once M1 is running.
 
 ## End-state user journey
 
@@ -95,13 +95,13 @@ Outcome: the agent → user change loop works on a running machine.
 - Rollback: one command returns system and home to the last good generation.
 - Agent rig knows the contract (verify; never apply unasked).
 
-Success: a non-technical user can request a change, approve it from the
-desktop, and undo it without opening a terminal.
+Success: a non-technical user can request a change, apply it with one action,
+and undo it if it went wrong — with no Nix trace.
 
 ### M2: Install anywhere
 
-Outcome: a stranger installs sunflake on a clean UEFI machine without a shell
-or GitHub token.
+Outcome: a stranger installs sunflake on a clean UEFI machine without typing a
+shell command and without a GitHub token.
 
 - Generic install path: any UEFI machine, disk picker, standard layout,
   optional LUKS, generated hardware config.
@@ -137,7 +137,8 @@ agent and the user.
 - Feature catalog: `sunflake.features.<name>` with description, eligibility,
   and agent-facing guidance; `sunflake features list/enable/disable`.
 - Ownership rules in the catalog (Nix-owned vs runtime GUI settings).
-- Conventional desktop shell option, alongside the Caelestia/DMS choice.
+- Conventional desktop shell option (e.g. KDE Plasma or GNOME), as a third
+  `sunflake.shell` choice alongside Caelestia/DMS.
 - First-login onboarding and discoverability.
 - Package/app request workflow for the agent (nixpkgs vs flatpak vs catalog).
 
