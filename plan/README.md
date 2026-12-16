@@ -24,6 +24,7 @@ except the v3 plan.
 
 | note | status | keeps |
 | --- | --- | --- |
+| [`vision.md`](vision.md) | agreed 2026-12-16 | product vision, milestone ladder, update model |
 | [`encrypted-vault-and-agent-isolation.md`](encrypted-vault-and-agent-isolation.md) | partly superseded | vault/LUKS design, sops-nix, the UID-boundary argument |
 | [`hyprland-session-lock-crash.md`](hyprland-session-lock-crash.md) | fixed | the protocol bug, its evidence, why the mitigation is safe |
 | [`sddm-greeter-login-audit.md`](sddm-greeter-login-audit.md) | fixed, follow-ups open | greeter QML fix, exit-101 panic, session-stack audit |

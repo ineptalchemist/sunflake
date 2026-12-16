@@ -19,9 +19,11 @@ Two public repos and their user project boards, both under `ineptalchemist`:
   `Approval UX`, `Substrate hardening`.
 - **`ineptalchemist/sunflake`** (this host configuration): board is user
   project #2 "sunflake"; labels `area/{installer,desktop,rig,workspace,docs}` +
-  `type/{bug,design,enhancement,chore}`; milestones `Installer v3`,
-  `Desktop polish`, `Workspace hardening`. Design notes live in `plan/*.md`
-  and the issues link to them; `plan/README.md` is the index.
+  `type/{bug,design,enhancement,chore}`; milestones are the product ladder
+  from `plan/vision.md`: `M1: Apply with confidence`, `M2: Install anywhere`,
+  `M3: Stay current`, `M4: Make it yours`, `M5: Public release`. Design notes
+  live in `plan/*.md` and the issues link to them; `plan/README.md` is the
+  index.
 
 Both boards share the fields Status (Todo / In Progress / Done), Priority
 (P0-now / P1-next / P2-later), Size (S / M / L / XL). Issue types are org-only,
