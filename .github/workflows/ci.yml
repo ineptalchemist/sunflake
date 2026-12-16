@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format:
+    name: format
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: Check formatting
+        run: nix fmt -- --ci
+
+  check:
+    name: flake check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            keep-env-derivations = true
+            keep-outputs = true
+      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+          gc-max-store-size-linux: 4G
+      - name: Run nix flake check
+        run: nix flake check -L
+
+  evaluate:
+    name: evaluate hosts and homes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: Evaluate all machines, home configurations and the installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          nix eval --impure --json --expr '
+            let
+              f = builtins.getFlake (toString ./.);
+              hosts = [ "tower-amd" "tower-nvidia" "portable" "server" ];
+              byHost = attrs: builtins.listToAttrs (map (h: { name = h; value = attrs h; }) hosts);
+            in {
+              systems = byHost (h: f.nixosConfigurations.${h}.config.system.build.toplevel.drvPath);
+              homes = byHost (h: f.homeConfigurations."user@${h}".activationPackage.drvPath);
+              installerTests = {
+                smoke = f.installerTests.smoke.drvPath;
+                e2e = f.installerTests.e2e.drvPath;
+              };
+              installerIso = f.installerIso.drvPath;
+            }'
