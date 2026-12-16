@@ -8,6 +8,9 @@ a module.
 
 - `README.md` — the human view: layout, layers, the first-install sequence, and
   the Deferred list (what is deliberately absent, and why).
+- `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` — contribution
+  workflow and checks, private vulnerability reporting (never a public issue),
+  and community expectations.
 - `docs/install.md` — the install runbook: pre-flight, the installer ISO,
   disko, `nixos-install`, first boot and the post-install checks.
   `docs/partitioning.md` is the storage and agent-workspace reference.

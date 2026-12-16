@@ -275,6 +275,15 @@ accent and set over one of the committed wallpapers, so it sits with the Rosé P
 cursor and the rounded windows. It does **not** follow the shell's colour scheme
 and cannot: it runs before a session exists, so it will drift if the scheme changes.
 
+## Contributing, security and licence
+
+Code and docs are MIT-licensed ([`LICENSE`](LICENSE)); the wallpapers are
+personal copies outside that licence
+([`wallpapers/README.md`](wallpapers/README.md)). See
+[`CONTRIBUTING.md`](CONTRIBUTING.md) for the workflow and checks, and
+[`SECURITY.md`](SECURITY.md) for reporting a vulnerability privately.
+Participation follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Status
 
 Validated 2026-10-16 on the authoring machine (Ubuntu 24.04 WSL, Nix 2.35.3,
