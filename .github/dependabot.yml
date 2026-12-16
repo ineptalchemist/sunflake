@@ -6,3 +6,10 @@ updates:
       interval: weekly
     labels:
       - type/chore
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      github-actions:
+        patterns:
+          - "*"
