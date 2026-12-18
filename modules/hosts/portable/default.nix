@@ -71,6 +71,9 @@
       # `rebuild` — system + home switches, and their launcher entries.
       self.nixosModules.rebuild
 
+      # Vault stays locked at boot (it carries only /data); shared policy.
+      self.nixosModules.storage
+
       # Declarative secrets: the encrypted file in secrets/ plus the root-owned
       # age key. The account password hashes come from here.
       self.nixosModules.sops

@@ -67,6 +67,9 @@
       # `rebuild` — system + home switches, and their launcher entries.
       self.nixosModules.rebuild
 
+      # Vault stays locked at boot (it carries only /data); shared policy.
+      self.nixosModules.storage
+
       # `sunflake-auth`: one command that repairs the GitHub token Nix uses to
       # fetch the flake inputs, in user and root nix.conf alike.
       self.nixosModules.auth

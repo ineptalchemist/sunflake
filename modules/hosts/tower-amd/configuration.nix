@@ -38,6 +38,9 @@
     # disko (./_disko.nix) owns the partitions, the LUKS devices and every
     # fileSystems entry.
     #
+    # The vault stays locked at boot: modules/system/storage (imported by
+    # ./default.nix) owns that policy for every host with a vault.
+    #
     # A fresh btrfs root mounts at 0755 root:root, which the buddy could read.
     # tmpfiles runs after local-fs, so this adjusts the *mounted* vault root to
     # 0700 user:users (the mode persists in the filesystem afterwards).
