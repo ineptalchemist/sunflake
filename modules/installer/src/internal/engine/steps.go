@@ -161,13 +161,18 @@ func Plan(a answers.Answers, host *hosts.Host, table *hosts.Table, p Paths) []St
 			desc: "check that " + mount + " is mounted",
 		})
 	}
-	// nixos-install refuses a target it cannot traverse. disko creates /mnt
-	// with mount's X-mount.mkdir, which honours the umask, so a root shell
-	// running under 077 leaves it at 0700.
-	partition.actions = append(partition.actions, action{
-		argv: []string{"chmod", "0755", p.Target},
-		desc: "make " + p.Target + " traversable (nixos-install refuses a 0700 target)",
-	})
+	// nixos-install refuses a target it cannot traverse, and every service
+	// that drops privileges needs to exec out of the store. disko creates the
+	// mount points with mount's X-mount.mkdir, which honours the umask, so a
+	// root shell running under 077 leaves them at 0700 -- /nix included, and
+	// then no non-root process (SDDM, any DynamicUser unit) can exec anything.
+	for _, m := range MountPoints {
+		mount := m
+		partition.actions = append(partition.actions, action{
+			argv: []string{"chmod", "0755", mount},
+			desc: "make " + mount + " traversable",
+		})
+	}
 	steps = append(steps, partition)
 
 	// 6. Install: the system is built from the working copy, with the
@@ -191,10 +196,13 @@ func Plan(a answers.Answers, host *hosts.Host, table *hosts.Table, p Paths) []St
 			desc: "check that " + mount + " is mounted again",
 		})
 	}
-	installActions = append(installActions, action{
-		argv: []string{"chmod", "0755", p.Target},
-		desc: "make " + p.Target + " traversable",
-	})
+	for _, m := range MountPoints {
+		mount := m
+		installActions = append(installActions, action{
+			argv: []string{"chmod", "0755", mount},
+			desc: "make " + mount + " traversable",
+		})
+	}
 	steps = append(steps, Step{Name: stepInstall, actions: installActions})
 
 	// 7. Passwords: hashed now, applied on the first boot.

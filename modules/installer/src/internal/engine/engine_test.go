@@ -456,13 +456,13 @@ func TestRunInstallsWithTheRunbooksCommands(t *testing.T) {
 		"disko --mode destroy,format,mount --yes-wipe-all-disks " + p.DiskNix,
 		"mountpoint -q /mnt", "mountpoint -q /mnt/boot", "mountpoint -q /mnt/nix",
 		"mountpoint -q /mnt/home", "mountpoint -q /mnt/srv", "mountpoint -q /mnt/data",
-		"chmod 0755 " + p.Target,
+		"chmod 0755 /mnt", "chmod 0755 /mnt/boot", "chmod 0755 /mnt/nix", "chmod 0755 /mnt/home", "chmod 0755 /mnt/srv", "chmod 0755 /mnt/data",
 		"nixos-install --root " + p.Target + " --flake " + p.FlakeDir + "#tower --no-write-lock-file --no-channel-copy --no-root-passwd" +
 			" --override-input buddybox path:" + p.IsoRepos + "/buddybox --override-input ricebuddy path:" + p.IsoRepos + "/ricebuddy",
 		"disko --mode mount " + p.DiskNix,
 		"mountpoint -q /mnt", "mountpoint -q /mnt/boot", "mountpoint -q /mnt/nix",
 		"mountpoint -q /mnt/home", "mountpoint -q /mnt/srv", "mountpoint -q /mnt/data",
-		"chmod 0755 " + p.Target,
+		"chmod 0755 /mnt", "chmod 0755 /mnt/boot", "chmod 0755 /mnt/nix", "chmod 0755 /mnt/home", "chmod 0755 /mnt/srv", "chmod 0755 /mnt/data",
 		"openssl passwd -6 -stdin", "openssl passwd -6 -stdin",
 		"chown -R 1001:100 " + p.RepoTarget,
 	}
