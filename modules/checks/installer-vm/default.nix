@@ -319,9 +319,10 @@ let
         machine.start()
 
         with subtest("the installer starts by itself on tty1"):
-            # The network screen's action list: the boot log also says
-            # "sunflake" (the CD label), the TUI alone says this.
-            wait_screen(machine, r"(?i)open\s+nmtui", timeout=900)
+            # The network screen's body: the boot log also says "sunflake"
+            # (the CD label), the TUI alone says this. Not the action list:
+            # the box's dim-green text is what OCR mangles.
+            wait_screen(machine, r"(?i)downloads the system from", timeout=900)
             machine.screenshot("installer-tty1")
 
         with subtest("a serial console for the rest of the test"):
@@ -356,7 +357,7 @@ let
             # Back to the TUI, and wait until its screen is the one showing:
             # Ctrl-C sent while another VT has the keyboard would leave it
             # running on tty1.
-            wait_vt(machine, 1, r"(?i)open\s+nmtui")
+            wait_vt(machine, 1, r"(?i)downloads the system from")
             machine.send_key("ctrl-c")
             out, rc = sh(machine, f"( for i in $(seq 60); do {tui} >/dev/null || exit 0; sleep 1; done; exit 1 )")
             assert rc == 0, "the TUI did not exit on Ctrl-C"

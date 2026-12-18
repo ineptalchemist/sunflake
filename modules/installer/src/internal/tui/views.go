@@ -55,7 +55,10 @@ func (m model) viewNetwork() string {
 	b.WriteString(theme.MutedStyle.Render(engine.NetworkHelp))
 	b.WriteString("\n\n")
 	for i, label := range m.networkActions() {
-		marker, style := "  ", theme.DimStyle
+		// Not the dim style: the actions are the screen's only input, and
+		// dim green is unreadable on a washed-out laptop panel (and to the
+		// VM test's OCR).
+		marker, style := "  ", theme.Text
 		if i == m.netPick {
 			marker, style = "> ", theme.Selected
 		}
