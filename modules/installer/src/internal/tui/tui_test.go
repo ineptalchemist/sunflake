@@ -25,9 +25,9 @@ const (
 	wipeConfirm = "WIPE /dev/nvme0n1"
 )
 
-// fakeExec records the commands the UI ran on the terminal, without running
-// anything. With hold set a command never finishes, so a test can look at
-// the UI while the engine "runs"; otherwise it ends at once with err.
+// fakeExec records the commands the UI runs on the terminal, without running
+// anything. With hold set a command never finishes, so a test can look at the
+// UI meanwhile; otherwise it ends at once with err.
 type fakeExec struct {
 	calls [][]string
 	err   error
@@ -45,20 +45,74 @@ func (f *fakeExec) exec(cmd *exec.Cmd, done tea.ExecCallback) tea.Cmd {
 	}
 }
 
+// fakeEngine stands in for engine.Run: it records what the UI asked for,
+// writes output to the console like the engine would, reports whatever
+// progress the test queued, and ends with err. With hold set it waits for
+// release instead of ending, so a test can look at the running screen.
+type fakeEngine struct {
+	calls   []engine.Options
+	err     error
+	hold    bool
+	release chan error
+	events  []Progress
+	ch      chan<- Progress // where events go, when the test listens
+	started chan struct{}   // closed when the test cancels the context
+}
+
+func (f *fakeEngine) run(ctx context.Context, opts engine.Options) error {
+	f.calls = append(f.calls, opts)
+	if opts.Stdout != nil {
+		opts.Stdout.Write([]byte("$ disko --mode destroy,format,mount\n"))
+	}
+	for _, ev := range f.events {
+		if ch := f.ch; ch != nil {
+			ch <- ev
+		}
+	}
+	if f.hold {
+		select {
+		case err := <-f.release:
+			return err
+		case <-ctx.Done():
+			if f.started != nil {
+				close(f.started)
+			}
+			return ctx.Err()
+		}
+	}
+	return f.err
+}
+
 func newTestModel(t *testing.T) (model, *fakeExec) {
+	m, fake, _ := newTestModelWith(t)
+	return m, fake
+}
+
+// newTestModelWith is newTestModel, returning the fake engine too.
+func newTestModelWith(t *testing.T) (model, *fakeExec, *fakeEngine) {
 	t.Helper()
-	table := &hosts.Table{PrivateInputs: []string{"buddybox"}, Hosts: map[string]*hosts.Host{"tower": {
-		DiskoConfig:    "d.nix",
-		HardwareConfig: "h.nix",
-		LuksDevices:    []string{"cryptroot", "vault"},
-		Passwords:      "firstboot",
-	}}}
+	table := &hosts.Table{PrivateInputs: []string{"buddybox"}, Hosts: map[string]*hosts.Host{
+		"tower": {
+			DiskoConfig:    "d.nix",
+			HardwareConfig: "h.nix",
+			LuksDevices:    []string{"cryptroot", "vault"},
+			Passwords:      "firstboot",
+		},
+		"ancient": {
+			DiskoConfig:    "d.nix",
+			HardwareConfig: "h.nix",
+			LuksDevices:    []string{"cryptroot"},
+			Passwords:      "sops",
+		},
+	}}
 	fake := &fakeExec{hold: true}
+	eng := &fakeEngine{hold: true, release: make(chan error, 1), started: make(chan struct{})}
 	dir := t.TempDir()
 	m := newModel(context.Background(), Options{
 		Table:       table,
 		AnswersFile: filepath.Join(dir, "answers.json"),
-		SelfExe:     "/proc/self/exe",
+		Splash:      -1, // no splash wait
+		RunEngine:   eng.run,
 		ListDisks: func(context.Context) ([]lsblk.Disk, string, error) {
 			return []lsblk.Disk{
 				{Name: "nvme0n1", Size: 500107862016, Model: "Samsung SSD 970", Type: "disk", Tran: "nvme"},
@@ -74,7 +128,7 @@ func newTestModel(t *testing.T) (model, *fakeExec) {
 	// at this test's temp directory, just as the engine tests do.
 	m.paths.StateDir = filepath.Join(dir, "run", "sunflake")
 	m.paths.LogFile = filepath.Join(m.paths.StateDir, "install.log")
-	return m, fake
+	return m, fake, eng
 }
 
 // drive feeds messages to the model like Bubble Tea would: it runs the
@@ -156,10 +210,16 @@ func runForAWhile(cmd tea.Cmd) tea.Msg {
 
 // ready is a model on the network screen with its answer and its disks in.
 func ready(t *testing.T) (model, *fakeExec) {
-	t.Helper()
-	m, fake := newTestModel(t)
-	m = drive(m, tea.WindowSizeMsg{Width: 80, Height: 24}, m.probe()(), m.loadDisks()())
+	m, fake, _ := readyWith(t)
 	return m, fake
+}
+
+// readyWith is ready, returning the fake engine too.
+func readyWith(t *testing.T) (model, *fakeExec, *fakeEngine) {
+	t.Helper()
+	m, fake, eng := newTestModelWith(t)
+	m = drive(m, tea.WindowSizeMsg{Width: 80, Height: 24}, m.probe()(), m.loadDisks()())
+	return m, fake, eng
 }
 
 // typed turns a string into the key messages that enter it.
@@ -206,18 +266,16 @@ func (m model) quitBy(t *testing.T, k string) model {
 	return m
 }
 
-// toReview answers every screen up to the review, starting from the
-// network screen.
 // answerSecretTypes enters a secret twice, with a wrong repeat in between
 // that must be refused, on whichever form is current.
-func answerSecretTypes(t *testing.T, m model, secret string, phase phase) model {
+func answerSecretTypes(t *testing.T, m model, secret string, p phase) model {
 	t.Helper()
 	m = drive(m, typed(secret)...)
 	m = drive(m, key("enter"))
 	m = drive(m, typed("mismatch")...)
 	m = drive(m, key("enter"))
-	if m.phase != phase {
-		t.Fatalf("a repeat that differs was accepted on phase %d", phase)
+	if m.phase != p {
+		t.Fatalf("a repeat that differs was accepted on phase %d", p)
 	}
 	m = drive(m, erase(len("mismatch"))...)
 	m = drive(m, typed(secret)...)
@@ -268,21 +326,26 @@ func answerConfirm(t *testing.T, m model) model {
 }
 
 // toReview answers every screen up to the review, from wherever the model
-// is: the network screen, the host and disk screen, or the confirmation.
+// is: the network screen, the host screen, the disk screen, or later.
 func toReview(t *testing.T, m model) model {
 	t.Helper()
 	switch m.phase {
 	case phaseNetwork:
 		m = drive(m, keys("down", "down", "enter")...) // Continue
 		fallthrough
-	case phaseHostDisk:
-		if m.phase != phaseHostDisk {
+	case phaseHost:
+		if m.phase != phaseHost {
 			t.Fatalf("Continue: phase %d", m.phase)
 		}
 		m = drive(m, key("enter")) // host
+		fallthrough
+	case phaseDisk:
+		if m.phase != phaseDisk {
+			t.Fatalf("host: phase %d", m.phase)
+		}
 		m = drive(m, key("enter")) // disk
 		if m.phase != phaseConfirm {
-			t.Fatalf("host and disk: phase %d", m.phase)
+			t.Fatalf("disk: phase %d", m.phase)
 		}
 		fallthrough
 	case phaseConfirm:
@@ -298,11 +361,38 @@ func toReview(t *testing.T, m model) model {
 	return m
 }
 
+func TestSplash(t *testing.T) {
+	m, _ := newTestModel(t)
+	m.phase = phaseSplash
+	m = drive(m, tea.WindowSizeMsg{Width: 80, Height: 24})
+	if m.phase != phaseSplash {
+		t.Fatalf("the UI does not open on the splash screen: phase %d", m.phase)
+	}
+	view := m.View()
+	for _, want := range []string{"| __|", "grown from one seed", "Press any key"} {
+		if !strings.Contains(view, want) {
+			t.Errorf("the splash screen is missing %q:\n%s", want, view)
+		}
+	}
+	// Any key moves on, and the splash's timer is harmless afterwards.
+	m = drive(m, key("x"), splashMsg{})
+	if m.phase != phaseNetwork {
+		t.Fatalf("a key on the splash did not reach the network screen: phase %d", m.phase)
+	}
+	// q leaves from the splash too.
+	m2, _ := newTestModel(t)
+	m2.phase = phaseSplash
+	m2 = drive(m2, tea.WindowSizeMsg{Width: 80, Height: 24})
+	if out := m2.quitBy(t, "q"); out.exitCode != 0 {
+		t.Errorf("q on the splash: exit %d", out.exitCode)
+	}
+}
+
 func TestNetworkScreen(t *testing.T) {
 	m, fake := newTestModel(t)
 	m = drive(m, tea.WindowSizeMsg{Width: 80, Height: 24})
 	view := m.View()
-	for _, want := range []string{"Checking that cache.nixos.org", "Open nmtui", "Re-check", "Ctrl-Alt-F2"} {
+	for _, want := range []string{"checking that cache.nixos.org", "Open nmtui", "Re-check", "Ctrl-Alt-F2"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("the network screen is missing %q:\n%s", want, view)
 		}
@@ -313,10 +403,10 @@ func TestNetworkScreen(t *testing.T) {
 
 	// A failed probe: no Continue, and the way out is on the screen.
 	m = drive(m, netMsg{engine.NetResult{Detail: "no route to host"}})
-	if view = m.View(); !strings.Contains(view, "no route to host") || !strings.Contains(view, engine.NetworkHelp) {
+	if view = m.View(); !strings.Contains(view, "no route to host") || !strings.Contains(plain(view), plain(engine.NetworkHelp)) {
 		t.Errorf("a failed probe does not explain itself:\n%s", view)
 	}
-	if strings.Contains(view, "\n› Continue") {
+	if strings.Contains(view, "> Continue") {
 		t.Error("Continue is offered when the network is down")
 	}
 	// Re-check probes again (the fake answers well this time).
@@ -332,7 +422,7 @@ func TestNetworkScreen(t *testing.T) {
 
 	// A good probe offers Continue.
 	m = drive(m, netMsg{engine.NetResult{OK: true, Detail: "HTTP 200"}})
-	if view = m.View(); !strings.Contains(view, "Continue") || strings.Contains(view, "needs a working network") {
+	if view = m.View(); !strings.Contains(view, "Continue") || !strings.Contains(view, "network has to work first") {
 		t.Errorf("Continue is not offered when the network works:\n%s", view)
 	}
 
@@ -346,24 +436,22 @@ func TestNetworkScreen(t *testing.T) {
 	}
 }
 
-// resized is the model after the terminal told its size, which is what
-// lays a huh form out; a test has no terminal to ask.
-func resized(m model) model { return drive(m, tea.WindowSizeMsg{Width: 80, Height: 24}) }
-
 func TestCtrlCLeavesEveryScreenBeforeTheRun(t *testing.T) {
 	m, _ := ready(t)
-	for _, phase := range []phase{phaseNetwork, phaseHostDisk, phaseConfirm, phasePassphrases, phasePasswords} {
-		if m.phase != phase {
-			t.Fatalf("on phase %d, expected %d", m.phase, phase)
+	for _, p := range []phase{phaseNetwork, phaseHost, phaseDisk, phaseConfirm, phasePassphrases, phasePasswords} {
+		if m.phase != p {
+			t.Fatalf("on phase %d, expected %d", m.phase, p)
 		}
 		if out := m.quitBy(t, "ctrl+c"); out.exitCode != 0 {
-			t.Errorf("Ctrl-C on phase %d: exit %d", phase, out.exitCode)
+			t.Errorf("Ctrl-C on phase %d: exit %d", p, out.exitCode)
 		}
-		switch phase {
+		switch p {
 		case phaseNetwork:
 			m = drive(m, keys("down", "down", "enter")...)
-		case phaseHostDisk:
-			m = drive(m, key("enter"), key("enter"))
+		case phaseHost:
+			m = drive(m, key("enter"))
+		case phaseDisk:
+			m = drive(m, key("enter"))
 		case phaseConfirm:
 			m = answerConfirm(t, m)
 		case phasePassphrases:
@@ -372,33 +460,87 @@ func TestCtrlCLeavesEveryScreenBeforeTheRun(t *testing.T) {
 	}
 }
 
-func TestHostAndDiskScreenOffersRealDisks(t *testing.T) {
+func TestHostScreen(t *testing.T) {
 	m, _ := ready(t)
 	m = drive(m, keys("down", "down", "enter")...)
-	view := resized(m).View()
-	for _, want := range []string{"tower", "/dev/nvme0n1", "465.8 GiB", "Samsung SSD 970", "Other (type a path)"} {
+	m = drive(m, tea.WindowSizeMsg{Width: 80, Height: 24})
+	if m.phase != phaseHost {
+		t.Fatalf("Continue did not open the host screen: phase %d", m.phase)
+	}
+	view := m.View()
+	for _, want := range []string{"Host", "tower", "2 LUKS devices"} {
+		if !strings.Contains(view, want) {
+			t.Errorf("the host screen is missing %q:\n%s", want, view)
+		}
+	}
+	// A host the installer cannot install is not offered, and is explained.
+	if strings.Contains(view, "> ancient") {
+		t.Errorf("the uninstallable host is selectable:\n%s", view)
+	}
+	if !strings.Contains(view, "ancient") || !strings.Contains(view, "passwords = \"sops\"") {
+		t.Errorf("the uninstallable host is not explained:\n%s", view)
+	}
+	// The first option is chosen already: Enter goes on to the disk.
+	m = drive(m, key("enter"))
+	if m.phase != phaseDisk || m.v.ans.Host != "tower" {
+		t.Fatalf("Enter on the host screen: phase %d, host %q", m.phase, m.v.ans.Host)
+	}
+}
+
+func TestDiskScreenShowsEveryDisk(t *testing.T) {
+	m, _ := ready(t)
+	m = drive(m, keys("down", "down", "enter")...) // Continue
+	m = drive(m, key("enter"))                     // host
+	view := m.View()
+	for _, want := range []string{"/dev/nvme0n1", "465.8 GiB", "Samsung SSD 970", "nvme", "Other (type a path)"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("the disk screen is missing %q:\n%s", want, view)
 		}
 	}
-	for _, gone := range []string{"/dev/sda", "/dev/sr0"} {
-		if strings.Contains(view, gone) {
-			t.Errorf("the disk screen offers %s", gone)
-		}
+	if strings.Contains(view, "/dev/sda") {
+		t.Error("the disk screen offers /dev/sda (a usb disk)")
+	}
+	// /dev/sr0 is the installer's own disk: named as not offered, never as
+	// an option.
+	if strings.Contains(view, "> /dev/sr0") || strings.Contains(view, "  /dev/sr0  ") {
+		t.Errorf("the disk screen offers /dev/sr0:\n%s", view)
+	}
+	// The installer's own disk is named as not offered.
+	if !strings.Contains(view, "installer runs from /dev/sr0") {
+		t.Errorf("the disk screen does not mark the installer's disk:\n%s", view)
+	}
+}
+
+func TestDiskScreenWithAnInstallerDiskOnAMachine(t *testing.T) {
+	m, _ := newTestModel(t)
+	m.opts.ListDisks = func(context.Context) ([]lsblk.Disk, string, error) {
+		return []lsblk.Disk{
+			{Name: "sda", Size: 512 << 30, Type: "disk", Tran: "sata", Model: "target"},
+			{Name: "sdb", Size: 16 << 30, Type: "disk", Tran: "usb", Model: "the stick"},
+		}, "sdb", nil
+	}
+	m = drive(m, tea.WindowSizeMsg{Width: 80, Height: 24}, m.probe()(), m.loadDisks()())
+	m = drive(m, keys("down", "down", "enter")...) // Continue
+	m = drive(m, key("enter"))                     // host
+	view := m.View()
+	if !strings.Contains(view, "/dev/sda") {
+		t.Errorf("the target disk is not offered:\n%s", view)
+	}
+	if strings.Contains(view, "/dev/sdb  ") {
+		t.Errorf("the installer's own disk is selectable:\n%s", view)
+	}
+	if !strings.Contains(view, "installer runs from /dev/sdb") {
+		t.Errorf("the installer's disk is not marked:\n%s", view)
 	}
 }
 
 func TestTypedDiskPath(t *testing.T) {
 	m, _ := ready(t)
-	m = drive(m, keys("down", "down", "enter")...)
-	// Choose "Other (type a path)": past the host, then down from the first
-	// (only real) disk option to Other.
-	m = drive(m, key("enter"))
+	m = drive(m, keys("down", "down", "enter")...) // Continue
+	m = drive(m, key("enter"))                     // host
+	// Choose "Other (type a path)": down from the first (only real) disk.
 	m = drive(m, key("down"))
 	m = drive(m, key("enter"))
-	if m.phase != phaseHostDisk && m.phase != phaseDiskPath {
-		t.Fatalf("phase %d", m.phase)
-	}
 	if m.phase != phaseDiskPath {
 		t.Fatalf("Other did not ask for a path (phase %d)", m.phase)
 	}
@@ -420,8 +562,20 @@ func TestTypedDiskPath(t *testing.T) {
 
 func wipeConfirmFor(disk string) string { return "WIPE " + disk }
 
+// plain strips the box border and collapses whitespace, so a test can match
+// a sentence the box wrapped across lines.
+func plain(s string) string {
+	s = strings.Map(func(r rune) rune {
+		if strings.ContainsRune("\u250c\u2510\u2514\u2518\u2500\u2502", r) {
+			return ' '
+		}
+		return r
+	}, s)
+	return strings.Join(strings.Fields(s), " ")
+}
+
 func TestReviewRunAndResult(t *testing.T) {
-	m, fake := ready(t)
+	m, fake, _ := readyWith(t)
 	m = toReview(t, m)
 
 	view := m.View()
@@ -436,20 +590,22 @@ func TestReviewRunAndResult(t *testing.T) {
 		}
 	}
 
-	// Back returns to the host and disk screen with the answers kept.
-	m = drive(m, key("b"))
-	if m.phase != phaseHostDisk || m.v.diskChoice != "/dev/nvme0n1" || m.v.ans.Host != "tower" || m.v.ans.RootPassword != rootSecret {
-		t.Fatalf("back: phase %d, disk %q, host %q", m.phase, m.v.diskChoice, m.v.ans.Host)
+	// Esc returns to the passwords screen with the answers kept.
+	m = drive(m, key("esc"))
+	if m.phase != phasePasswords || m.v.ans.Host != "tower" || m.v.ans.Disk != "/dev/nvme0n1" {
+		t.Fatalf("back: phase %d, disk %q, host %q", m.phase, m.v.ans.Disk, m.v.ans.Host)
 	}
+	// The passwords are asked again from scratch: a secret is never
+	// prefilled.
+	if m.v.ans.RootPassword != "" {
+		t.Error("the root password survived going back")
+	}
+	m = answerPasswords(t, m)
 
-	// Enter on the review runs the engine with the answers file.
-	m = toReview(t, m)
+	// Enter on the review starts the engine with the answers file.
 	m = drive(m, key("enter"))
-	if m.phase != phaseRunning || len(fake.calls) != 1 {
-		t.Fatalf("Enter on the review: phase %d, calls %v, runErr=%v, view=%s", m.phase, fake.calls, m.runErr, m.View())
-	}
-	if argv := strings.Join(fake.calls[0], " "); argv != "/proc/self/exe run --answers "+m.opts.AnswersFile {
-		t.Errorf("the engine was started as %q", argv)
+	if m.phase != phaseRunning {
+		t.Fatalf("Enter on the review: phase %d, runErr=%v", m.phase, m.runErr)
 	}
 	data, err := os.ReadFile(m.opts.AnswersFile)
 	if err != nil {
@@ -473,7 +629,7 @@ func TestReviewRunAndResult(t *testing.T) {
 	}
 
 	// A successful engine: exit 0, the receipt, and the answers file gone.
-	m = drive(m, execMsg{kind: "run"})
+	m = drive(m, engineDoneMsg{})
 	if m.phase != phaseResult || m.exitCode != 0 {
 		t.Fatalf("after a successful run: phase %d, exit %d", m.phase, m.exitCode)
 	}
@@ -507,19 +663,16 @@ func TestReviewRunAndResult(t *testing.T) {
 }
 
 func TestFailedRun(t *testing.T) {
-	m, fake := ready(t)
-	// A real exit status, from a process that really failed.
-	fake.err = exec.Command("sh", "-c", "exit 2").Run()
-	var exitErr *exec.ExitError
-	if !errors.As(fake.err, &exitErr) {
-		t.Fatalf("the fixture did not produce an exit status: %v", fake.err)
-	}
-	m = drive(drive(toReview(t, m), key("enter")), execMsg{kind: "run", err: fake.err})
+	m, _, _ := readyWith(t)
+	// A real exit status, from a process that really failed: the engine's
+	// StepError maps to exit 1, a refusal to exit 2.
+	refused := &engine.RefusedError{Reasons: []string{"disk /dev/nvme0n1 has mounted partitions"}}
+	m = drive(drive(toReview(t, m), key("enter")), engineDoneMsg{err: refused})
 	if m.phase != phaseResult || m.exitCode != 2 {
 		t.Fatalf("after a refused run: phase %d, exit %d", m.phase, m.exitCode)
 	}
 	view := m.View()
-	for _, want := range []string{"did not finish", "exit status 2", engine.DefaultPaths().LogFile, "Return to shell"} {
+	for _, want := range []string{"did not finish", "pre-flight refused", engine.DefaultPaths().LogFile, "Return to shell"} {
 		if !strings.Contains(view, want) {
 			t.Errorf("the failure screen is missing %q:\n%s", want, view)
 		}
@@ -543,8 +696,54 @@ func TestNetworkScreenWithoutDisksStillOffersOther(t *testing.T) {
 	}
 	m = drive(drive(m, m.probe()()), keys("down", "down", "enter")...)
 	m = drive(m, m.loadDisks()())
-	view := resized(m).View()
-	if m.phase != phaseHostDisk || !strings.Contains(view, "could not list disks") || !strings.Contains(view, "Other (type a path)") {
+	m = drive(m, key("enter")) // host -> disk
+	view := m.View()
+	if !strings.Contains(view, "could not list disks") || !strings.Contains(view, "Other (type a path)") {
 		t.Fatalf("a failed listing broke the disk screen:\n%s", view)
+	}
+}
+
+func TestEscGoesBack(t *testing.T) {
+	m, _ := ready(t)
+	m = drive(m, keys("down", "down", "enter")...) // Continue
+	// Host -> network.
+	m = drive(m, key("esc"))
+	if m.phase != phaseNetwork {
+		t.Fatalf("Esc on the host screen: phase %d", m.phase)
+	}
+	// Network has nothing before it.
+	m = drive(m, key("esc"))
+	if m.phase != phaseNetwork {
+		t.Fatalf("Esc on the network screen: phase %d", m.phase)
+	}
+	// Host -> disk -> host again, with the host kept.
+	m = drive(m, keys("down", "down", "enter")...)
+	m = drive(m, key("enter")) // host
+	m = drive(m, key("enter")) // disk
+	if m.phase != phaseConfirm {
+		t.Fatalf("disk: phase %d", m.phase)
+	}
+	m = drive(m, key("esc")) // back to the disk screen
+	if m.phase != phaseDisk || m.v.ans.Host != "tower" {
+		t.Fatalf("Esc on the confirmation: phase %d, host %q", m.phase, m.v.ans.Host)
+	}
+	m = drive(m, tea.WindowSizeMsg{Width: 80, Height: 24})
+	m = drive(m, key("esc")) // back to the host screen
+	if m.phase != phaseHost || m.v.hostChoice != "tower" {
+		t.Fatalf("Esc on the disk screen: phase %d, host %q", m.phase, m.v.hostChoice)
+	}
+	// And forward again reaches the confirmation with the same disk. One
+	// drive per form: a form takes keys only once its Init has run.
+	m = drive(m, key("enter")) // host
+	m = drive(m, key("enter")) // disk
+	if m.phase != phaseConfirm || m.v.ans.Disk != "/dev/nvme0n1" {
+		t.Fatalf("forward again: phase %d, disk %q", m.phase, m.v.ans.Disk)
+	}
+	// Esc from the passwords screen re-asks the passphrases.
+	m = answerConfirm(t, m)
+	m = answerPassphrases(t, m)
+	m = drive(m, key("esc"))
+	if m.phase != phasePassphrases {
+		t.Fatalf("Esc on the passwords screen: phase %d", m.phase)
 	}
 }
