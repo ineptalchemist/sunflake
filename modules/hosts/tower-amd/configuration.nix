@@ -86,5 +86,21 @@
     # Mesa where the GPU supports it.
     services.xserver.videoDrivers = [ "amdgpu" ];
     environment.systemPackages = [ pkgs.libva-utils ];
+
+    # --- Remote access
+    # Key-only. Turning off PasswordAuthentication alone is not enough:
+    # KbdInteractiveAuthentication is a second password route while UsePAM is
+    # on, which is the default.
+    services.openssh.enable = true;
+    services.openssh.settings = {
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+    };
+    networking.firewall.allowedTCPPorts = [ 22 ];
+    users.users.user.openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFL9C2IOXVYkxvICGwcatbf6rWOVZlNIyF/USiRK9qQc workstation"
+      # Temporary, for the agent's throwaway key during setup. Remove it.
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICO+FPIuEyGCW/oxfkgJIyjpukwnsw1wgQ7pp4jdNDbE tower-temp"
+    ];
   };
 }
