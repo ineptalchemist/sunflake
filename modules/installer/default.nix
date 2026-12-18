@@ -153,7 +153,12 @@ let
   # carries no ssh server and no key at all. The key is public, not a secret,
   # but it does grant root on any machine booting this ISO: `pkill sshd` when
   # done, and the next boot has no server running.
-  installerSshKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICO+FPIuEyGCW/oxfkgJIyjpukwnsw1wgQ7pp4jdNDbE tower-temp";
+  installerSshKeys = [
+    # tower-temp: the original throwaway debug key.
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICO+FPIuEyGCW/oxfkgJIyjpukwnsw1wgQ7pp4jdNDbE tower-temp"
+    # portable-agent-tower: the agent's key during the v4 experiment.
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJJyRCw3lS2ButfxRC9bTHs2wivKJHCIfZajBFdkQyRv portable-agent-tower"
+  ];
   installerSshLive = { ... }: {
     services.openssh = {
       enable = true;
@@ -163,7 +168,7 @@ let
         PasswordAuthentication = false;
       };
     };
-    users.users.root.openssh.authorizedKeys.keys = [ installerSshKey ];
+    users.users.root.openssh.authorizedKeys.keys = installerSshKeys;
   };
 
   mkInstaller =
