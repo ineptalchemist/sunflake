@@ -21,15 +21,24 @@ type RunEngine func(ctx context.Context, opts engine.Options) error
 const runTick = 100 * time.Millisecond
 
 // engineOptions builds the engine's run: the answers file, the host table and
-// the running screen's console. Progress is wired by the caller (see
-// adaptProgress and the merge note there), since the engine's Options may
-// have a Progress field that this branch's engine does not have yet.
+// the running screen's console, and its progress hook forwards each engine
+// event to Options.Progress (see adaptProgress), buffered so the engine's
+// goroutine never waits on the UI.
 func (m model) engineOptions() engine.Options {
 	return engine.Options{
 		AnswersPath: m.opts.AnswersFile,
 		Table:       m.opts.Table,
 		Paths:       m.paths,
 		Stdout:      m.console,
+		Progress: func(ev engine.Event) {
+			if m.opts.Progress == nil {
+				return
+			}
+			select {
+			case m.opts.Progress <- adaptProgress(ev):
+			default: // the engine's goroutine must never wait on the UI
+			}
+		},
 	}
 }
 
@@ -44,6 +53,9 @@ func (m model) startEngine() (model, tea.Cmd) {
 	}
 	ctx, cancel := context.WithCancel(m.ctx)
 	m.cancelRun = cancel
+	if m.opts.Progress == nil {
+		m.opts.Progress = make(chan Progress, 64)
+	}
 	opts := m.engineOptions()
 	finished := make(chan error, 1)
 	go func() {

@@ -1,5 +1,7 @@
 package tui
 
+import "sunflake/installer/internal/engine"
+
 // Progress is one install step's transition, as the running screen shows it.
 //
 // It mirrors the frozen engine.Event contract (Index, Total, Title, Kind) with
@@ -19,6 +21,12 @@ const (
 	StateDone  = "done"
 	StateFail  = "fail"
 )
+
+// adaptProgress is the one adapter between the engine's live event and the
+// UI's own type, so the UI never depends on the engine's struct layout.
+func adaptProgress(ev engine.Event) Progress {
+	return Progress{Index: ev.Index, Total: ev.Total, Title: ev.Title, State: ev.Kind}
+}
 
 // stepState is what the running screen remembers about one step.
 type stepState int

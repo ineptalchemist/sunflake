@@ -46,12 +46,11 @@ type Options struct {
 	RunEngine RunEngine
 	// AnswersFile is where the answers are written for the engine.
 	AnswersFile string
-	// Progress delivers the engine's step events while it runs. The UI is
-	// the receiving end: the caller keeps the send end and feeds it from
-	// the engine's Progress hook (which runs on the engine's goroutine, so
-	// the send is buffered, never a wait on the UI). A nil channel means no
-	// events: the running screen then shows the engine's own output only.
-	Progress <-chan Progress
+	// Progress carries the engine's step events while it runs. The TUI
+	// creates it when nil, and its engine Progress hook sends into it from
+	// the engine's goroutine (buffered, never a wait on the UI). A test may
+	// supply its own channel to drive the running screen.
+	Progress chan Progress
 	// Splash is how long the splash screen waits before the network screen.
 	// Zero uses the default; a negative value skips the wait (tests).
 	Splash time.Duration

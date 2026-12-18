@@ -74,11 +74,14 @@ func (m *model) startHost() {
 func (m *model) startDisk() {
 	options := []huh.Option[string]{}
 	for _, d := range engine.InstallableDisks(m.disks, m.installerDisk) {
-		// A disk that already holds partitions or mounts is flagged once the
-		// lsblk listing carries them (Disk.InUse, on main); this branch's
-		// lsblk.Disk has no per-disk mounts yet, and the pre-flight refuses a
-		// disk with mounted partitions before anything is written.
-		options = append(options, huh.NewOption(diskLabel(d), "/dev/"+d.Name))
+		// A disk that already holds partitions or mounts is flagged; the
+		// pre-flight refuses one with mounted partitions before anything is
+		// written, but the warning belongs on the screen too.
+		label := diskLabel(d)
+		if d.InUse() {
+			label += "  ! in use: " + strings.Join(d.AllMountpoints(), ", ")
+		}
+		options = append(options, huh.NewOption(label, "/dev/"+d.Name))
 	}
 	options = append(options, huh.NewOption("Other (type a path)", OtherDisk))
 	title := "Disk · everything on it is erased"
