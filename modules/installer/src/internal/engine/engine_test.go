@@ -75,6 +75,7 @@ func testProbe() DiskProbe {
 type fakeRunner struct {
 	calls   []call
 	outputs map[string]string // keyed by argv[0]
+	byArgv  map[string]string // keyed by the joined argv; wins over outputs
 	fail    map[string]error  // keyed by argv[0]
 }
 
@@ -93,8 +94,12 @@ func (f *fakeRunner) Run(_ context.Context, argv []string, stdin io.Reader, stdo
 	if err := f.fail[argv[0]]; err != nil {
 		return err
 	}
-	if stdout != nil && f.outputs[argv[0]] != "" {
-		io.WriteString(stdout, f.outputs[argv[0]])
+	out, ok := f.byArgv[strings.Join(argv, " ")]
+	if !ok {
+		out = f.outputs[argv[0]]
+	}
+	if stdout != nil && out != "" {
+		io.WriteString(stdout, out)
 	}
 	return nil
 }
@@ -159,6 +164,35 @@ func TestDiskWrapper(t *testing.T) {
 	}
 }
 
+// Inspect reads the mounts out of the same listing the disk screen gets, so
+// a mounted partition, a mapping inside one, and swap all count.
+func TestInspectReadsMountsFromTheListing(t *testing.T) {
+	label := filepath.Join(t.TempDir(), "sunflake-installer")
+	if err := os.WriteFile(label, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r := &fakeRunner{byArgv: map[string]string{
+		"lsblk -dbno SIZE /dev/nvme0n1": "500107862016\n",
+		"lsblk -no PKNAME " + label:     "\n",
+	}, outputs: map[string]string{"lsblk": `{"blockdevices":[
+	 {"name":"nvme0n1","size":500107862016,"type":"disk","mountpoints":[null],"children":[
+	   {"name":"nvme0n1p1","size":1073741824,"type":"part","mountpoints":["/boot"]},
+	   {"name":"nvme0n1p2","size":884763262976,"type":"part","children":[
+	     {"name":"cryptroot","type":"crypt","mountpoints":["/","/nix"]}]}]},
+	 {"name":"sdb","size":1024,"type":"disk","mountpoints":["[SWAP]"]}
+	]}`}, fail: map[string]error{}}
+	p, err := Inspect(context.Background(), r, label, "/dev/nvme0n1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Resolved != "nvme0n1" || p.Size != 500107862016 {
+		t.Errorf("probe = %+v", p)
+	}
+	if got := strings.Join(p.Mounts, ","); got != "/boot,/,/nix" {
+		t.Errorf("mounts = %q", got)
+	}
+}
+
 func TestInstallableDisks(t *testing.T) {
 	disks := []lsblk.Disk{
 		{Name: "nvme0n1", Type: "disk", Tran: "nvme"},
@@ -214,6 +248,11 @@ func TestCheckDisk(t *testing.T) {
 			name: "mounted",
 			edit: func(_ *answers.Answers, p *DiskProbe, _ *bool, _ *bool) { p.Mounts = []string{"/boot", "/"} },
 			want: []string{`disk "/dev/nvme0n1" has mounted partitions (/boot, /); unmount them or choose another disk`},
+		},
+		{
+			name: "swap counts as mounted",
+			edit: func(_ *answers.Answers, p *DiskProbe, _ *bool, _ *bool) { p.Mounts = []string{"[SWAP]"} },
+			want: []string{`disk "/dev/nvme0n1" has mounted partitions ([SWAP]); unmount them or choose another disk`},
 		},
 		{
 			name: "confirm mismatch",
@@ -534,6 +573,76 @@ func TestRunInstallsWithTheRunbooksCommands(t *testing.T) {
 		if strings.Contains(string(log), secret) {
 			t.Error("the log contains a secret")
 		}
+	}
+}
+
+// The events are the TUI's whole view of a run: each step starts, then
+// finishes in order, and nothing is reported after a failure.
+func TestRunReportsEachStepInOrder(t *testing.T) {
+	p, r := fixture(t)
+	opts := runOptions(t, p, r, false)
+	opts.Exists = func(string) bool { return true }
+	os.MkdirAll(filepath.Dir(p.ProfilesLink), 0o755)
+	os.MkdirAll(p.ProfilesLink, 0o755)
+	var events []Event
+	opts.Progress = func(e Event) {
+		if e.Total != 9 || e.Title == "" {
+			t.Errorf("event %+v is missing its total or title", e)
+		}
+		events = append(events, e)
+	}
+	if err := Run(context.Background(), opts); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	var got []string
+	for _, e := range events {
+		got = append(got, fmt.Sprintf("%d %s", e.Index, e.Kind))
+	}
+	var want []string
+	for i, name := range []string{stepNetwork, stepWorkingCopy, stepSecrets, stepEvaluate, stepPartition, stepInstall, stepPasswords, stepRepository, stepVerify} {
+		if events[2*i].Title != name {
+			t.Errorf("step %d is %q, want %q", i, events[2*i].Title, name)
+		}
+		want = append(want, fmt.Sprintf("%d start", i), fmt.Sprintf("%d done", i))
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("events =\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+func TestRunReportsAFailedStep(t *testing.T) {
+	p, r := fixture(t)
+	r.fail["disko"] = fmt.Errorf("exit status 1")
+	opts := runOptions(t, p, r, false)
+	opts.Exists = func(string) bool { return true }
+	var events []Event
+	opts.Progress = func(e Event) { events = append(events, e) }
+	if err := Run(context.Background(), opts); err == nil {
+		t.Fatal("Run succeeded although disko failed")
+	}
+	last := events[len(events)-1]
+	if last.Kind != EventFail || last.Title != stepEvaluate || last.Err == nil || !strings.Contains(last.Err.Error(), "exit status 1") {
+		t.Errorf("last event = %+v, want a failure of %s carrying disko's error", last, stepEvaluate)
+	}
+	for _, e := range events[:len(events)-1] {
+		if e.Kind == EventFail {
+			t.Errorf("an earlier event failed: %+v", e)
+		}
+	}
+	if len(events) != 2*3+2 { // three steps started and done, then Evaluate started and failed
+		t.Errorf("got %d events, want 8: %+v", len(events), events)
+	}
+}
+
+func TestRunWithoutProgress(t *testing.T) {
+	p, r := fixture(t)
+	opts := runOptions(t, p, r, false)
+	opts.Exists = func(string) bool { return true }
+	opts.Progress = nil
+	os.MkdirAll(filepath.Dir(p.ProfilesLink), 0o755)
+	os.MkdirAll(p.ProfilesLink, 0o755)
+	if err := Run(context.Background(), opts); err != nil {
+		t.Fatalf("Run with a nil Progress: %v", err)
 	}
 }
 

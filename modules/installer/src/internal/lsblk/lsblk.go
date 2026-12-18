@@ -17,6 +17,48 @@ type Disk struct {
 	Serial string
 	Tran   string // nvme, sata, usb, ...
 	Type   string // disk, rom, loop, ...
+	// Rotational is the kernel's spinning-media flag; it is false for
+	// nvme, ssd and usb flash.
+	Rotational bool
+	// Mountpoints are where the disk itself is mounted. A partition's
+	// mounts are on the partition, under Children.
+	Mountpoints []string
+	// Children are the partitions (and the mappings and volumes inside
+	// them) that lsblk nests under the disk.
+	Children []Child
+}
+
+// Child is one device below a disk in lsblk's tree: a partition, a LUKS
+// mapping, an LVM volume, or whatever else sits on the disk.
+type Child struct {
+	Name        string
+	Size        int64    // bytes
+	Type        string   // part, crypt, lvm, ...
+	FSType      string   // vfat, crypto_LUKS, btrfs, ...
+	Mountpoints []string // where it is mounted; "[SWAP]" means swap
+	Children    []Child
+}
+
+// AllMountpoints is every mount point on the disk or anywhere under it,
+// the disk's own first. "[SWAP]" is included: it says the disk is in use.
+func (d Disk) AllMountpoints() []string {
+	mounts := append([]string(nil), d.Mountpoints...)
+	var walk func([]Child)
+	walk = func(children []Child) {
+		for _, c := range children {
+			mounts = append(mounts, c.Mountpoints...)
+			walk(c.Children)
+		}
+	}
+	walk(d.Children)
+	return mounts
+}
+
+// InUse reports whether the disk already holds something: any partition or
+// mapping, or a mount anywhere in its tree. The disk picker flags these
+// before a person wipes them.
+func (d Disk) InUse() bool {
+	return len(d.Children) > 0 || len(d.AllMountpoints()) > 0
 }
 
 // Label is how the disk picker shows a disk.
@@ -43,8 +85,31 @@ type blockDevice struct {
 	Serial      string        `json:"serial"`
 	Tran        string        `json:"tran"`
 	Type        string        `json:"type"`
+	FSType      string        `json:"fstype"`
+	Rota        bool          `json:"rota"`
 	Mountpoints []string      `json:"mountpoints"`
 	Children    []blockDevice `json:"children"`
+}
+
+// mounts keeps the entries lsblk printed for a device: nulls, which decode
+// to "", are dropped, and "[SWAP]" stays because it says the device is in use.
+func mounts(in []string) []string {
+	var out []string
+	for _, m := range in {
+		if m != "" {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// child converts a nested device, and everything under it, to a Child.
+func (b blockDevice) child() Child {
+	c := Child{Name: b.Name, Size: b.Size, Type: b.Type, FSType: b.FSType, Mountpoints: mounts(b.Mountpoints)}
+	for _, ch := range b.Children {
+		c.Children = append(c.Children, ch.child())
+	}
+	return c
 }
 
 type listing struct {
@@ -62,7 +127,12 @@ func ParseDisks(data []byte) ([]Disk, error) {
 		if b.Name == "" {
 			continue
 		}
-		disks = append(disks, Disk{Name: b.Name, Size: b.Size, Model: b.Model, Serial: b.Serial, Tran: b.Tran, Type: b.Type})
+		d := Disk{Name: b.Name, Size: b.Size, Model: b.Model, Serial: b.Serial, Tran: b.Tran, Type: b.Type,
+			Rotational: b.Rota, Mountpoints: mounts(b.Mountpoints)}
+		for _, ch := range b.Children {
+			d.Children = append(d.Children, ch.child())
+		}
+		disks = append(disks, d)
 	}
 	return disks, nil
 }

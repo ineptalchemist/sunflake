@@ -7,8 +7,13 @@ import (
 
 func TestParseDisks(t *testing.T) {
 	out := `{"blockdevices":[
-	 {"name":"nvme0n1","size":500107862016,"model":"Samsung SSD 970","serial":"S466","tran":"nvme","type":"disk","mountpoints":[null]},
-	 {"name":"sda","size":1000204886016,"model":null,"serial":null,"tran":"usb","type":"disk"},
+	 {"name":"nvme0n1","size":500107862016,"model":"Samsung SSD 970","serial":"S466","tran":"nvme","type":"disk","rota":false,"mountpoints":[null],
+	  "children":[
+	   {"name":"nvme0n1p1","size":1073741824,"type":"part","fstype":"vfat","mountpoints":["/boot"]},
+	   {"name":"nvme0n1p2","size":884763262976,"type":"part","fstype":"crypto_LUKS","mountpoints":[],
+	    "children":[{"name":"cryptroot","size":884746485760,"type":"crypt","fstype":"btrfs","mountpoints":["/","/nix"]}]}
+	  ]},
+	 {"name":"sda","size":1000204886016,"model":null,"serial":null,"tran":"usb","type":"disk","rota":true},
 	 {"name":"sr0","size":912345678,"model":"QEMU_DVD-ROM","serial":"QM00001","tran":"sata","type":"rom","mountpoints":["/iso"]},
 	 {"name":"loop0","size":123,"tran":"","type":"loop"}
 	]}`
@@ -27,6 +32,24 @@ func TestParseDisks(t *testing.T) {
 	}
 	if disks[3].Type != "loop" || disks[3].Size != 123 {
 		t.Errorf("disk 3 = %+v", disks[3])
+	}
+	if !disks[1].Rotational || disks[0].Rotational {
+		t.Errorf("rotational flags = %t, %t; want false, true", disks[0].Rotational, disks[1].Rotational)
+	}
+	if len(disks[0].Mountpoints) != 0 {
+		t.Errorf("a null mountpoint was kept: %q", disks[0].Mountpoints)
+	}
+	if got := strings.Join(disks[0].AllMountpoints(), ","); got != "/boot,/,/nix" {
+		t.Errorf("AllMountpoints = %q", got)
+	}
+	if !disks[0].InUse() {
+		t.Error("a partitioned disk is not InUse")
+	}
+	if disks[1].InUse() {
+		t.Error("a blank disk is InUse")
+	}
+	if p := disks[0].Children; len(p) != 2 || p[0].FSType != "vfat" || p[1].Children[0].Name != "cryptroot" {
+		t.Errorf("children = %+v", disks[0].Children)
 	}
 	if _, err := ParseDisks([]byte("not json")); err == nil {
 		t.Error("ParseDisks accepted invalid JSON")

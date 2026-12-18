@@ -61,9 +61,11 @@ func ListDisks(ctx context.Context, r Runner, installerLabel string) (disks []ls
 	return disks, installer, nil
 }
 
-// listDisks runs the whole-disk listing.
+// listDisks runs the whole-disk listing. There is no -d: lsblk nests each
+// disk's partitions (and mappings) under it, which is what the disk screen
+// flags and what Inspect reads the mount points from.
 func listDisks(ctx context.Context, r Runner) ([]lsblk.Disk, error) {
-	data, err := r.Output(ctx, "lsblk", "--json", "-d", "-b", "-o", "NAME,SIZE,MODEL,SERIAL,TRAN,TYPE")
+	data, err := r.Output(ctx, "lsblk", "--json", "-b", "-o", "NAME,SIZE,MODEL,SERIAL,TRAN,TYPE,FSTYPE,MOUNTPOINTS,ROTA")
 	if err != nil {
 		return nil, fmt.Errorf("listing disks: %w", err)
 	}
@@ -72,6 +74,16 @@ func listDisks(ctx context.Context, r Runner) ([]lsblk.Disk, error) {
 		return nil, err
 	}
 	return disks, nil
+}
+
+// diskMounts is every mount point on disk or under it, from a listing.
+func diskMounts(disks []lsblk.Disk, name string) []string {
+	for _, d := range disks {
+		if d.Name == name {
+			return d.AllMountpoints()
+		}
+	}
+	return nil
 }
 
 // Inspect gathers DiskProbe for disk.
@@ -89,13 +101,7 @@ func Inspect(ctx context.Context, r Runner, installerLabel, disk string) (DiskPr
 		return p, err
 	}
 
-	data, err = r.Output(ctx, "lsblk", "--json", "-o", "NAME,MOUNTPOINTS", resolved)
-	if err != nil {
-		return p, fmt.Errorf("reading the partitions of %s: %w", disk, err)
-	}
-	if p.Mounts, err = lsblk.ParseMounts(data); err != nil {
-		return p, err
-	}
+	p.Mounts = diskMounts(p.Disks, p.Resolved)
 
 	data, err = r.Output(ctx, "lsblk", "-dbno", "SIZE", resolved)
 	if err != nil {

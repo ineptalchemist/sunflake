@@ -106,6 +106,24 @@ func ExitCode(err error) int {
 	return 1
 }
 
+// Event is one progress report from Run, for a UI that shows the install
+// step by step. Kind is "start" before a step's first action, "done" after
+// its last, and "fail" when one of its actions returns an error (Err).
+type Event struct {
+	Index int    // 0-based step index
+	Total int    // len(steps)
+	Title string // the step's one-line description
+	Kind  string // "start", "done", or "fail"
+	Err   error  // set when Kind == "fail"
+}
+
+// The Event kinds.
+const (
+	EventStart = "start"
+	EventDone  = "done"
+	EventFail  = "fail"
+)
+
 // Options configure a run.
 type Options struct {
 	AnswersPath string
@@ -123,6 +141,11 @@ type Options struct {
 	// WholeDisk reports whether the device path is a whole disk on this
 	// machine (see lookDisk); nil looks at /dev and /sys/block.
 	WholeDisk func(disk string) (dev, sysBlock bool)
+	// Progress, when set, is called from Run's goroutine with each step's
+	// start, done, or failure. It must not block: a UI forwards the event
+	// to its own loop. Run never calls it concurrently, and a nil Progress
+	// is a plain install with no reports.
+	Progress func(Event)
 }
 
 // Run is `sunflake-install run`: the pre-flight, the network probe and,
@@ -202,19 +225,29 @@ func Run(ctx context.Context, opts Options) error {
 	}
 
 	e := &env{runner: runner, log: log, paths: p, a: a, host: host, table: opts.Table}
+	report := func(i int, s Step, kind string, err error) {
+		if opts.Progress == nil {
+			return
+		}
+		opts.Progress(Event{Index: i, Total: len(steps), Title: s.Name, Kind: kind, Err: err})
+	}
 	for i, s := range steps {
 		log.Printf("\n==> [%d/%d] %s", i+1, len(steps), s.Name)
+		report(i, s, EventStart, nil)
 		if s.Name == stepNetwork {
 			log.Printf("%s", net)
+			report(i, s, EventDone, nil)
 			continue
 		}
 		for _, act := range s.actions {
 			if err := act.do(ctx, e); err != nil {
 				log.Printf("\nStep %d (%s) failed: %v", i+1, s.Name, err)
 				log.Printf("Nothing more will run; the disk may be partitioned. The full log is %s.", p.LogFile)
+				report(i, s, EventFail, err)
 				return &StepError{Step: s.Name, Index: i + 1, Err: err}
 			}
 		}
+		report(i, s, EventDone, nil)
 	}
 	return nil
 }
