@@ -270,18 +270,28 @@ func Plan(a answers.Answers, host *hosts.Host, table *hosts.Table, p Paths) []St
 // Receipt is what the human reads when the install is done. hostName is the
 // host's name in the flake.
 func Receipt(hostName string, host *hosts.Host) string {
-	return strings.Join([]string{
+	lines := []string{
 		fmt.Sprintf("sunflake is installed on this machine as %q.", hostName),
 		"",
 		"First boot:",
-		fmt.Sprintf("  1. You will be asked for %d LUKS passphrases, in this order: %s.",
-			len(host.LuksDevices), strings.Join(host.LuksDevices, ", ")),
-		"  2. Log in as `user` with the user password you chose, or as `root`",
-		"     with the root password. The first boot applies them.",
-		"  3. Then run `rebuild home`.",
-		"",
-		"The repository is in ~/Projects/sunflake for `user`.",
-	}, "\n")
+	}
+	if len(host.LuksDevices) > 0 {
+		lines = append(lines,
+			fmt.Sprintf("  1. You will be asked for %d LUKS passphrases, in this order: %s.",
+				len(host.LuksDevices), strings.Join(host.LuksDevices, ", ")),
+			"  2. Log in as `user` with the user password you chose, or as `root`",
+			"     with the root password. The first boot applies them.",
+			"  3. Then run `rebuild home`.",
+		)
+	} else {
+		lines = append(lines,
+			"  1. Log in as `user` with the user password you chose, or as `root`",
+			"     with the root password. The first boot applies them.",
+			"  2. Then run `rebuild home`.",
+		)
+	}
+	lines = append(lines, "", "The repository is in ~/Projects/sunflake for `user`.")
+	return strings.Join(lines, "\n")
 }
 
 // Render is the dry-run (and the log's) view of the plan: the steps and the

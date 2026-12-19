@@ -34,8 +34,9 @@ type Host struct {
 	HardwareConfig string `json:"hardwareConfig"`
 	// GenerateHardwareConfig regenerates HardwareConfig on the machine.
 	GenerateHardwareConfig bool `json:"generateHardwareConfig"`
-	// LuksDevices names every LUKS device in DiskoConfig. Each needs a
-	// passphrase, which the engine writes to /run/sunflake/luks-<name>.pass.
+	// LuksDevices names every LUKS device in DiskoConfig (empty for an
+	// unencrypted layout). Each needs a passphrase, which the engine writes
+	// to /run/sunflake/luks-<name>.pass.
 	LuksDevices []string `json:"luksDevices"`
 	// Passwords selects how accounts get a password. Only
 	// PasswordsFirstboot is implemented.
@@ -121,9 +122,6 @@ func (h *Host) validate() []string {
 		if !SafeRelativePath(p.value) || !strings.HasSuffix(p.value, ".nix") {
 			errs = append(errs, fmt.Sprintf("%s %q: must be a .nix path relative to the flake root", p.field, p.value))
 		}
-	}
-	if len(h.LuksDevices) == 0 {
-		errs = append(errs, "luksDevices: empty")
 	}
 	seen := map[string]bool{}
 	for _, name := range h.LuksDevices {

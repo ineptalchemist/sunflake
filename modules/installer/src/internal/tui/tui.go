@@ -270,7 +270,11 @@ func (m model) back() (tea.Model, tea.Cmd) {
 	case phasePassphrases:
 		m.startConfirm()
 	case phasePasswords:
-		m.startPassphrases()
+		if len(m.host().LuksDevices) == 0 {
+			m.startConfirm()
+		} else {
+			m.startPassphrases()
+		}
 	case phaseReview:
 		m.startPasswords()
 	}

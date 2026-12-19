@@ -58,7 +58,6 @@ func TestValidateRejectsBrokenTables(t *testing.T) {
 			want: []string{
 				`host "tower": diskoConfig "": must be a .nix path relative to the flake root`,
 				`host "tower": hardwareConfig "": must be a .nix path relative to the flake root`,
-				`host "tower": luksDevices: empty`,
 				`host "tower": passwords: empty`,
 				"no privateInputs",
 			},
@@ -103,7 +102,6 @@ func TestValidateRejectsBrokenTables(t *testing.T) {
 			want: []string{
 				`host "tower": diskoConfig "": must be a .nix path relative to the flake root`,
 				`host "tower": hardwareConfig "": must be a .nix path relative to the flake root`,
-				`host "tower": luksDevices: empty`,
 				`host "tower": passwords: empty`,
 			},
 		},
@@ -115,6 +113,35 @@ func TestValidateRejectsBrokenTables(t *testing.T) {
 				t.Errorf("Validate() =\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(tc.want, "\n"))
 			}
 		})
+	}
+}
+
+func TestParseAcceptsAnUnencryptedHost(t *testing.T) {
+	const plain = `{
+  "privateInputs": ["buddybox"],
+  "hosts": {
+    "plain": {
+      "diskoConfig": "modules/hosts/plain/_disko.nix",
+      "hardwareConfig": "modules/hosts/plain/_hardware-configuration.nix",
+      "generateHardwareConfig": true,
+      "luksDevices": [],
+      "passwords": "firstboot"
+    }
+  }
+}`
+	tab, err := Parse([]byte(plain))
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	h, ok := tab.Host("plain")
+	if !ok {
+		t.Fatal("plain missing")
+	}
+	if len(h.LuksDevices) != 0 {
+		t.Errorf("luksDevices = %v, want empty", h.LuksDevices)
+	}
+	if err := h.Installable(); err != nil {
+		t.Errorf("plain not installable: %v", err)
 	}
 }
 

@@ -460,6 +460,72 @@ func TestCtrlCLeavesEveryScreenBeforeTheRun(t *testing.T) {
 	}
 }
 
+func TestUnencryptedHostSkipsPassphrases(t *testing.T) {
+	m, _, _ := readyWith(t)
+	m.opts.Table = &hosts.Table{PrivateInputs: []string{"buddybox"}, Hosts: map[string]*hosts.Host{
+		"plain": {
+			DiskoConfig:    "d.nix",
+			HardwareConfig: "h.nix",
+			Passwords:      "firstboot",
+		},
+	}}
+	m = drive(m, keys("down", "down", "enter")...) // Continue -> host screen
+	if m.phase != phaseHost {
+		t.Fatalf("Continue: phase %d", m.phase)
+	}
+	if !strings.Contains(plain(m.View()), "plain") {
+		t.Errorf("host screen is missing plain:\n%s", m.View())
+	}
+	m = drive(m, key("enter")) // host -> disk
+	m = drive(m, key("enter")) // disk -> confirmation
+	if m.phase != phaseConfirm {
+		t.Fatalf("disk: phase %d", m.phase)
+	}
+	m = drive(m, erase(len(m.v.ans.Confirm))...)
+	m = drive(m, typed(wipeConfirm)...)
+	m = drive(m, key("enter"))
+	if m.phase != phasePasswords {
+		t.Fatalf("confirm: phase %d, want passwords (no LUKS screen)", m.phase)
+	}
+	// Esc returns to the confirmation screen, since there is no passphrase
+	// screen between it and the passwords.
+	m = drive(m, key("esc"))
+	if m.phase != phaseConfirm {
+		t.Fatalf("back from passwords: phase %d, want confirmation", m.phase)
+	}
+	m = drive(m, typed(wipeConfirm)...)
+	m = drive(m, key("enter"))
+	m = answerPasswords(t, m)
+	view := plain(m.View())
+	for _, want := range []string{"plain", "unencrypted install", "none"} {
+		if !strings.Contains(view, want) {
+			t.Errorf("review is missing %q:\n%s", want, view)
+		}
+	}
+	if strings.Contains(view, "a passphrase is set for each") {
+		t.Errorf("unencrypted review mentions passphrases:\n%s", view)
+	}
+	// Starting the run writes an answers file without any LUKS entries.
+	m = drive(m, key("enter"))
+	if m.phase != phaseRunning {
+		t.Fatalf("review Enter: phase %d, runErr=%v", m.phase, m.runErr)
+	}
+	data, err := os.ReadFile(m.opts.AnswersFile)
+	if err != nil {
+		t.Fatalf("answers file: %v", err)
+	}
+	if !strings.Contains(string(data), `"host":"plain"`) || strings.Contains(string(data), "cryptroot") {
+		t.Errorf("answers file = %s", data)
+	}
+	m = drive(m, engineDoneMsg{})
+	if m.phase != phaseResult {
+		t.Fatalf("engineDone: phase %d", m.phase)
+	}
+	if view := m.View(); strings.Contains(view, "LUKS passphrases") || !strings.Contains(view, "rebuild home") {
+		t.Errorf("result screen for an unencrypted host:\n%s", view)
+	}
+}
+
 func TestHostScreen(t *testing.T) {
 	m, _ := ready(t)
 	m = drive(m, keys("down", "down", "enter")...)

@@ -71,11 +71,15 @@ func (m model) viewNetwork() string {
 // viewReview shows every answer except the secrets.
 func (m model) viewReview() string {
 	host := m.host()
+	luks := "none (unencrypted install)"
+	if len(host.LuksDevices) > 0 {
+		luks = strings.Join(host.LuksDevices, ", ") + " (a passphrase is set for each)"
+	}
 	rows := [][2]string{
 		{"Host", m.v.ans.Host},
 		{"Disk", m.v.ans.Disk + m.diskNote()},
 		{"You typed", m.v.ans.Confirm},
-		{"LUKS devices", strings.Join(host.LuksDevices, ", ") + " (a passphrase is set for each)"},
+		{"LUKS devices", luks},
 		{"Passwords", "root and user are set"},
 	}
 	var b strings.Builder

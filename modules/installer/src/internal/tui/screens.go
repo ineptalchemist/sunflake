@@ -142,9 +142,14 @@ func (m *model) startConfirm() {
 	)
 }
 
-// startPassphrases asks for each LUKS device's passphrase, twice.
+// startPassphrases asks for each LUKS device's passphrase, twice. An
+// unencrypted host has none, so it goes straight to the account passwords.
 func (m *model) startPassphrases() {
 	devices := m.host().LuksDevices
+	if len(devices) == 0 {
+		m.startPasswords()
+		return
+	}
 	m.v.passes, m.v.passConfirm = make([]string, len(devices)), make([]string, len(devices))
 	fields := []huh.Field{}
 	for i, name := range devices {

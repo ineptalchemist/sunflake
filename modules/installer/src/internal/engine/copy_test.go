@@ -106,3 +106,17 @@ func TestReceiptMentionsThePassphrasesAndTheLogin(t *testing.T) {
 		}
 	}
 }
+
+func TestReceiptForAnUnencryptedHostSkipsThePassphraseStep(t *testing.T) {
+	h := *testTable().Hosts["tower"]
+	h.LuksDevices = nil
+	r := Receipt("tower-amd-plain", &h)
+	for _, want := range []string{"tower-amd-plain", "`user`", "`root`", "rebuild home", "~/Projects/sunflake"} {
+		if !strings.Contains(r, want) {
+			t.Errorf("receipt is missing %q:\n%s", want, r)
+		}
+	}
+	if strings.Contains(r, "LUKS") {
+		t.Errorf("unencrypted receipt mentions LUKS:\n%s", r)
+	}
+}
