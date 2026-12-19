@@ -24,6 +24,7 @@ func testTable() *hosts.Table {
 			HardwareConfig:         "modules/hosts/tower/_hardware-configuration.nix",
 			GenerateHardwareConfig: true,
 			LuksDevices:            []string{"cryptroot", "vault"},
+			MountPoints:            []string{"/mnt", "/mnt/boot", "/mnt/nix", "/mnt/home", "/mnt/srv", "/mnt/data"},
 			Passwords:              "firstboot",
 		}},
 	}
@@ -643,6 +644,43 @@ func TestRunWithoutProgress(t *testing.T) {
 	os.MkdirAll(p.ProfilesLink, 0o755)
 	if err := Run(context.Background(), opts); err != nil {
 		t.Fatalf("Run with a nil Progress: %v", err)
+	}
+}
+
+func TestRunWithAnUnencryptedHostMountsOnlyItsOwnPoints(t *testing.T) {
+	p, r := fixture(t)
+	table := testTable()
+	host := *table.Hosts["tower"]
+	host.LuksDevices = nil
+	host.MountPoints = []string{"/mnt", "/mnt/boot", "/mnt/nix", "/mnt/home", "/mnt/srv"}
+	table.Hosts = map[string]*hosts.Host{"tower": &host}
+
+	opts := runOptions(t, p, r, false)
+	opts.Table = table
+	opts.Exists = func(string) bool { return true }
+	opts.AnswersPath = filepath.Join(t.TempDir(), "answers.json")
+	a := testAnswers()
+	a.LuksPassphrases = nil
+	if err := answers.Write(opts.AnswersPath, a); err != nil {
+		t.Fatal(err)
+	}
+	os.MkdirAll(filepath.Dir(p.ProfilesLink), 0o755)
+	os.MkdirAll(p.ProfilesLink, 0o755)
+	if err := Run(context.Background(), opts); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	for _, argv := range r.argvs() {
+		if strings.Contains(argv, "/mnt/data") || strings.Contains(argv, "luks") {
+			t.Errorf("unencrypted run touched LUKS or /mnt/data: %s", argv)
+		}
+	}
+	for _, want := range []string{
+		"mountpoint -q /mnt", "mountpoint -q /mnt/boot", "mountpoint -q /mnt/nix", "mountpoint -q /mnt/home", "mountpoint -q /mnt/srv",
+		"chmod 0755 /mnt", "chmod 0755 /mnt/boot", "chmod 0755 /mnt/nix", "chmod 0755 /mnt/home", "chmod 0755 /mnt/srv",
+	} {
+		if !strings.Contains(strings.Join(r.argvs(), "\n"), want) {
+			t.Errorf("commands are missing %q", want)
+		}
 	}
 }
 

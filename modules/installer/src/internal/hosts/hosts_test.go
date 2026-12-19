@@ -13,6 +13,7 @@ const good = `{
       "hardwareConfig": "modules/hosts/tower/_hardware-configuration.nix",
       "generateHardwareConfig": true,
       "luksDevices": ["cryptroot", "vault"],
+      "mountPoints": ["/mnt", "/mnt/boot", "/mnt/data", "/mnt/home", "/mnt/nix", "/mnt/srv"],
       "passwords": "firstboot"
     }
   }
@@ -30,7 +31,7 @@ func TestParseAcceptsTheGeneratedTable(t *testing.T) {
 	if !ok {
 		t.Fatal("tower missing")
 	}
-	if !h.GenerateHardwareConfig || len(h.LuksDevices) != 2 || h.Passwords != PasswordsFirstboot {
+	if !h.GenerateHardwareConfig || len(h.LuksDevices) != 2 || len(h.MountPoints) != 6 || h.Passwords != PasswordsFirstboot {
 		t.Errorf("tower decoded as %+v", h)
 	}
 	if err := h.Installable(); err != nil {
@@ -125,6 +126,7 @@ func TestParseAcceptsAnUnencryptedHost(t *testing.T) {
       "hardwareConfig": "modules/hosts/plain/_hardware-configuration.nix",
       "generateHardwareConfig": true,
       "luksDevices": [],
+      "mountPoints": ["/mnt", "/mnt/boot", "/mnt/nix", "/mnt/home", "/mnt/srv"],
       "passwords": "firstboot"
     }
   }
@@ -140,8 +142,34 @@ func TestParseAcceptsAnUnencryptedHost(t *testing.T) {
 	if len(h.LuksDevices) != 0 {
 		t.Errorf("luksDevices = %v, want empty", h.LuksDevices)
 	}
+	if len(h.MountPoints) != 5 {
+		t.Errorf("mountPoints = %v, want 5 entries", h.MountPoints)
+	}
+	for _, mp := range h.MountPoints {
+		if mp == "/mnt/data" {
+			t.Errorf("unencrypted host has /mnt/data: %v", h.MountPoints)
+		}
+	}
 	if err := h.Installable(); err != nil {
 		t.Errorf("plain not installable: %v", err)
+	}
+}
+
+func TestValidateRejectsBadMountPoints(t *testing.T) {
+	h := &Host{
+		DiskoConfig:    "d.nix",
+		HardwareConfig: "h.nix",
+		MountPoints:    []string{"/mnt", "/mnt/../etc", "/home", "/mnt/a b"},
+		Passwords:      "firstboot",
+	}
+	want := []string{
+		`host "tower": mountPoints "/home": must be a path under /mnt`,
+		`host "tower": mountPoints "/mnt/../etc": not a plain path`,
+		`host "tower": mountPoints "/mnt/a b": not a plain path`,
+	}
+	got := (&Table{PrivateInputs: []string{"buddybox"}, Hosts: map[string]*Host{"tower": h}}).Validate()
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("Validate() =\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
 

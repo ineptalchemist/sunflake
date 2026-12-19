@@ -38,7 +38,7 @@ let
   # writes hashes and self.nixosModules.firstboot applies them after the
   # accounts exist. There is deliberately no host here that uses sops yet: that
   # needs the host age key restored before the wipe, which is not built.
-  installerHosts = {
+  installerHostsRaw = {
     tower-amd = {
       diskoConfig = "modules/hosts/tower-amd/_disko.nix";
       hardwareConfig = "modules/hosts/tower-amd/_hardware-configuration.nix";
@@ -71,6 +71,32 @@ let
       passwords = "firstboot";
     };
   };
+
+  # Every mountpoint a host's disko layout declares, translated under /mnt,
+  # with /mnt first. The engine checks and chmods these after partitioning and
+  # installing, so a layout without /data (tower-amd-plain) has no /mnt/data.
+  diskoMountPoints =
+    diskConfig:
+    let
+      collect =
+        v:
+        if builtins.isAttrs v then
+          lib.optional (v ? mountpoint && builtins.isString v.mountpoint) v.mountpoint
+          ++ lib.concatMap collect (lib.attrValues v)
+        else if builtins.isList v then
+          lib.concatMap collect v
+        else
+          [ ];
+      points = lib.unique (
+        map (mp: if mp == "/" then "/mnt" else "/mnt" + mp) (collect (import diskConfig))
+      );
+      rest = builtins.sort builtins.lessThan (builtins.filter (mp: mp != "/mnt") points);
+    in
+    lib.optionals (builtins.elem "/mnt" points) [ "/mnt" ] ++ rest;
+
+  installerHosts = lib.mapAttrs (
+    _name: host: host // { mountPoints = diskoMountPoints (../.. + "/${host.diskoConfig}"); }
+  ) installerHostsRaw;
 
   hostsFile = pkgs.writeText "sunflake-installer-hosts.json" (
     builtins.toJSON {

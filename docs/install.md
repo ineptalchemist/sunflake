@@ -50,6 +50,8 @@ nix build .#installerTests.smoke
 It needs KVM, so it is not part of `nix flake check`.
 `nix build .#installerTests.e2e` goes further and installs `tower-amd` onto a
 blank virtual disk; it downloads the whole system inside the VM and is slow.
+`nix build .#installerTests.e2ePlain` does the same for the unencrypted
+`tower-amd-plain` host, with no passphrase prompts.
 
 1. **Boot the stick** (UEFI, Secure Boot off). The installer starts on tty1.
    Ctrl-Alt-F2 opens a root shell at any time; leaving the installer also

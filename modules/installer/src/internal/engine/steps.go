@@ -90,6 +90,10 @@ func PassFile(stateDir, device string) string {
 // Plan is the whole install as data. It has no side effects, so the dry-run
 // and the real run print and execute the same thing.
 func Plan(a answers.Answers, host *hosts.Host, table *hosts.Table, p Paths) []Step {
+	mounts := host.MountPoints
+	if len(mounts) == 0 {
+		mounts = MountPoints
+	}
 	steps := []Step{{Name: stepNetwork}}
 
 	// 2. Working copy: the medium is read-only, and the hardware config is
@@ -153,7 +157,7 @@ func Plan(a answers.Answers, host *hosts.Host, table *hosts.Table, p Paths) []St
 	partition := Step{Name: stepPartition, actions: []action{
 		command("disko", "--mode", "destroy,format,mount", "--yes-wipe-all-disks", p.DiskNix),
 	}}
-	for _, m := range MountPoints {
+	for _, m := range mounts {
 		mount := m
 		partition.actions = append(partition.actions, action{
 			argv: []string{"mountpoint", "-q", mount},
@@ -166,7 +170,7 @@ func Plan(a answers.Answers, host *hosts.Host, table *hosts.Table, p Paths) []St
 	// mount points with mount's X-mount.mkdir, which honours the umask, so a
 	// root shell running under 077 leaves them at 0700 -- /nix included, and
 	// then no non-root process (SDDM, any DynamicUser unit) can exec anything.
-	for _, m := range MountPoints {
+	for _, m := range mounts {
 		mount := m
 		partition.actions = append(partition.actions, action{
 			argv: []string{"chmod", "0755", mount},
@@ -188,7 +192,7 @@ func Plan(a answers.Answers, host *hosts.Host, table *hosts.Table, p Paths) []St
 	// nixos-install's bootloader step ends with `umount -R /mnt`: the target is
 	// gone when it returns. Mount it again before anything writes to it.
 	installActions := []action{command(install...), command("disko", "--mode", "mount", p.DiskNix)}
-	for _, m := range MountPoints {
+	for _, m := range mounts {
 		mount := m
 		installActions = append(installActions, action{
 			argv: []string{"mountpoint", "-q", mount},
@@ -196,7 +200,7 @@ func Plan(a answers.Answers, host *hosts.Host, table *hosts.Table, p Paths) []St
 			desc: "check that " + mount + " is mounted again",
 		})
 	}
-	for _, m := range MountPoints {
+	for _, m := range mounts {
 		mount := m
 		installActions = append(installActions, action{
 			argv: []string{"chmod", "0755", mount},

@@ -38,6 +38,11 @@ type Host struct {
 	// unencrypted layout). Each needs a passphrase, which the engine writes
 	// to /run/sunflake/luks-<name>.pass.
 	LuksDevices []string `json:"luksDevices"`
+	// MountPoints are the target mount points the host's disko layout
+	// declares, under /mnt (e.g. /mnt, /mnt/boot, /mnt/nix). The engine
+	// checks and chmods them after partitioning and installing. An
+	// unencrypted layout without /data has no /mnt/data.
+	MountPoints []string `json:"mountPoints"`
 	// Passwords selects how accounts get a password. Only
 	// PasswordsFirstboot is implemented.
 	Passwords string `json:"passwords"`
@@ -124,6 +129,15 @@ func (h *Host) validate() []string {
 		}
 	}
 	seen := map[string]bool{}
+	for _, mount := range h.MountPoints {
+		if mount != "/mnt" && !strings.HasPrefix(mount, "/mnt/") {
+			errs = append(errs, fmt.Sprintf("mountPoints %q: must be a path under /mnt", mount))
+			continue
+		}
+		if !SafeRelativePath(strings.TrimPrefix(mount, "/")) {
+			errs = append(errs, fmt.Sprintf("mountPoints %q: not a plain path", mount))
+		}
+	}
 	for _, name := range h.LuksDevices {
 		// The name becomes /run/sunflake/luks-<name>.pass and a JSON key in
 		// the answers file, so it has to stay a bare word.

@@ -13,6 +13,8 @@
 #   e2e    the dress rehearsal: installs `tower-amd` onto a blank disk, reboots
 #          from the disk, answers the two LUKS prompts and logs in. It
 #          downloads the whole `tower-amd` closure inside the VM.
+#   e2ePlain  the same for `tower-amd-plain`: installs and reboots with no LUKS
+#          prompt, then logs in as the user the first-boot service created.
 #
 # How the driver talks to the guest. Neither the ISO nor the installed system
 # carries the test instrumentation, so there is no `machine.succeed`: the
@@ -90,6 +92,14 @@ let
     cat > /tmp/answers-wrong.json <<'EOF'
     { "host": "tower-amd", "disk": "/dev/vda", "confirm": "WIPE /dev/vdc",
       "luksPassphrases": {"cryptroot": "cryptroot-unlock-a1", "vault": "vault-unlock-b2"},
+      "rootPassword": "root-login-c3", "userPassword": "user-login-d4" }
+    EOF
+    )
+  '';
+  plainAnswers = ''
+    ( umask 077
+    cat > /tmp/answers-plain.json <<'EOF'
+    { "host": "tower-amd-plain", "disk": "/dev/vda", "confirm": "WIPE /dev/vda",
       "rootPassword": "root-login-c3", "userPassword": "user-login-d4" }
     EOF
     )
@@ -386,6 +396,7 @@ let
           MEMORY = ${toString memory}
           ANSWERS = ${builtins.toJSON answers}
           WRONG_ANSWERS = ${builtins.toJSON wrongAnswers}
+          PLAIN_ANSWERS = ${builtins.toJSON plainAnswers}
           SECRETS = ${builtins.toJSON secrets}
         ''
         + script;
@@ -403,6 +414,7 @@ in
           out, rc = sh(machine, "sunflake-install hosts")
           assert rc == 0, f"sunflake-install hosts exited {rc}:\n{out}"
           assert '"tower-amd"' in out, f"no tower-amd in the host table:\n{out}"
+          assert '"tower-amd-plain"' in out, f"no tower-amd-plain in the host table:\n{out}"
 
       with subtest("--dry-run prints the plan and exits 0"):
           sh(machine, ANSWERS)
@@ -413,6 +425,14 @@ in
           assert "nixos-install" in out, f"the plan does not mention nixos-install:\n{out}"
           leaked = [s for s in SECRETS if s in out]
           assert leaked == [], f"--dry-run printed secrets: {leaked}"
+
+      with subtest("the unencrypted host plans without LUKS or /mnt/data"):
+          sh(machine, PLAIN_ANSWERS)
+          out, rc = sh(machine, "sunflake-install run --answers /tmp/answers-plain.json --dry-run")
+          assert rc == 0, f"plain --dry-run exited {rc}:\n{out}"
+          assert "mountpoint -q /mnt/srv" in out, f"the plain plan is missing /mnt/srv:\n{out}"
+          for bad in ("cryptroot", "vault", "/mnt/data", "/run/sunflake/luks-"):
+              assert bad not in out, f"the plain plan mentions {bad!r}:\n{out}"
 
       with subtest("a wrong confirm is refused before anything is touched"):
           sh(machine, WRONG_ANSWERS)
@@ -499,6 +519,96 @@ in
       # the keyboard. The screen is not read back (that would be OCR again);
       # logind's session list says whether the login succeeded, and tty2's own
       # `id -un` cannot be seen from here.
+      with subtest("tty2 is a console login"):
+          target.send_key("ctrl-alt-f2")
+          out, rc = sh(target, "( for i in $(seq 1 60); do pgrep -f 'agetty.*tty2' >/dev/null && exit 0; sleep 1; done; exit 1 )")
+          assert rc == 0, "no getty appeared on tty2"
+          time.sleep(3)
+          for attempt in range(3):
+              target.send_chars("user\n", delay=0.05)
+              time.sleep(3)
+              target.send_chars("user-login-d4\n", delay=0.05)
+              time.sleep(5)
+              out, rc = sh(target, "loginctl list-sessions --no-legend | grep -q 'user.*tty2'")
+              if rc == 0:
+                  break
+          assert rc == 0, f"user has no session on tty2:\n{out}"
+
+      target.send_monitor_command("system_powerdown")
+      target.wait_for_shutdown()
+    '';
+
+    e2ePlain = mkTest "e2e-plain" (8 * 60 * 60) 8192 ''
+      if not host_has_network():
+          raise RuntimeError(
+              "the builder has no network, so the VM cannot reach cache.nixos.org. "
+              "This test downloads the tower-amd-plain closure inside the VM: build it with "
+              "`nix build .#installerTests.e2ePlain --option sandbox false`."
+          )
+
+      machine = boot_iso()
+
+      with subtest("the VM can reach cache.nixos.org"):
+          out, rc = sh(
+              machine,
+              "command -v nmcli >/dev/null && nmcli networking on; "
+              + "( for i in $(seq 60); do ip -4 route show default | grep -q . && exit 0; sleep 2; done; exit 1 )",
+          )
+          assert rc == 0, f"the VM never got a default route:\n{out}"
+          out, rc = sh(machine, "timeout 30 bash -c 'exec 3<>/dev/tcp/cache.nixos.org/443' && echo reachable")
+          assert rc == 0 and "reachable" in out, f"cache.nixos.org is not reachable from the VM:\n{out}"
+
+      with subtest("the engine installs tower-amd-plain onto the blank disk"):
+          sh(machine, PLAIN_ANSWERS)
+          out, rc = sh(machine, "sunflake-install run --answers /tmp/answers-plain.json", timeout=4 * 60 * 60)
+          print(out)
+          assert rc == 0, f"the install exited {rc}"
+          leaked = [s for s in SECRETS if s in out]
+          assert leaked == [], f"the install log printed secrets: {leaked}"
+
+      with subtest("the target holds what the engine steps promise"):
+          out, rc = sh(machine, "test -e /mnt/var/lib/sunflake/initial-passwords")
+          assert rc == 0, "the password hashes are missing from /mnt"
+          out, rc = sh(machine, "grep -c -E '^(root|user):[$]6[$]' /mnt/var/lib/sunflake/initial-passwords")
+          assert rc == 0 and out.strip() == "2", f"expected a SHA-512 hash each for root and user:\n{out}"
+          out, rc = sh(machine, "test -e /mnt/home/user/Projects/sunflake/flake.nix")
+          assert rc == 0, "the repository was not copied to /home/user/Projects/sunflake"
+          out, rc = sh(
+              machine,
+              "! grep -q PLACEHOLDER /run/sunflake/flake/modules/hosts/tower-amd-plain/_hardware-configuration.nix",
+          )
+          assert rc == 0, "the hardware config on the installed system is still the placeholder"
+          out, rc = sh(machine, "test ! -e /mnt/data")
+          assert rc == 0, "the unencrypted target has a /data mount point"
+
+      # Same one edit as e2e: put the kernel console on the serial port so the
+      # login and getty output can be read exactly.
+      sh(
+          machine,
+          "for f in /mnt/boot/loader/entries/*.conf; do\n"
+          + "  if grep -q '^options ' \"$f\"; then sed -i 's/^options \\(.*\\)$/options \\1 console=ttyS0,115200n8/' \"$f\";\n"
+          + "  else echo 'options console=ttyS0,115200n8' >> \"$f\"; fi\ndone",
+      )
+      sh(machine, "sync")
+      machine.send_console("poweroff\n")
+      machine.wait_for_shutdown()
+
+      target = create_machine(start_command(memory=MEMORY, cdrom=False), name="target")
+      target.start()
+
+      with subtest("the installed disk boots without a LUKS prompt"):
+          # No passphrases to answer: wait straight for the serial login banner.
+          unlock(target, [])
+
+      with subtest("user can log in with the installer's password"):
+          login(target, "user", "user-login-d4")
+          out, rc = sh(target, "id -un")
+          assert rc == 0 and out.strip() == "user", f"id -un printed {out!r}"
+          out, rc = sh(target, "hostname")
+          assert rc == 0 and out.strip() == "tower-amd-plain", f"hostname printed {out!r}"
+          out, rc = sh(target, "test ! -e /var/lib/sunflake/initial-passwords")
+          assert rc == 0, "the first-boot service left the password hashes behind"
+
       with subtest("tty2 is a console login"):
           target.send_key("ctrl-alt-f2")
           out, rc = sh(target, "( for i in $(seq 1 60); do pgrep -f 'agetty.*tty2' >/dev/null && exit 0; sleep 1; done; exit 1 )")
