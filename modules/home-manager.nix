@@ -35,6 +35,27 @@
       extraSpecialArgs = { inherit inputs; };
     };
 
+    "user@tower-amd-plain" = inputs.home-manager.lib.homeManagerConfiguration {
+      pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
+      modules = [
+        inputs.caelestia.homeManagerModules.default
+        inputs.voxtype.homeManagerModules.default
+        ../home/common.nix
+        ../home/editor.nix
+        ../home/hyprsunset.nix
+        ../home/shell.nix
+        ../home/wallpapers.nix
+        ../home/hyprland.nix
+        ../home/caelestia.nix
+        ../home/browser.nix
+        ../home/bonsai.nix
+        ../home/cognee.nix
+        ../home/voxtype.nix
+        ../home/tower-amd-plain.nix
+      ];
+      extraSpecialArgs = { inherit inputs; };
+    };
+
     "user@tower-nvidia" = inputs.home-manager.lib.homeManagerConfiguration {
       pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
       modules = [

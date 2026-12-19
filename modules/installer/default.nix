@@ -2,7 +2,8 @@
 # five flake inputs, plus `sunflake-install` — a terminal UI over the
 # steps in docs/install.md. It does *not* carry a pre-built system: the install
 # is a normal `nixos-install --flake`, built from the sources on the stick, so
-# it needs a network. The design is plan/sunflake-installer-v3-plan.md.
+# it needs a network. The design is plan/sunflake-installer-v4-plan.md,
+# building on plan/sunflake-installer-v3-plan.md.
 #
 #   nix build .#installerIso
 #   sudo dd if=result/iso/*.iso of=/dev/sdX bs=4M status=progress conv=fsync
@@ -30,7 +31,8 @@ let
 
   # What the installer may install. Paths are relative to the flake root on the
   # ISO (/iso/sunflake). `luksDevices` must name the `name` of every LUKS
-  # device in the host's _disko.nix — modules/checks/installer asserts it.
+  # device in the host's _disko.nix (empty for an unencrypted layout) —
+  # modules/checks/installer asserts it.
   #
   # `passwords` is how the accounts get a password. `firstboot`: the installer
   # writes hashes and self.nixosModules.firstboot applies them after the
@@ -46,6 +48,15 @@ let
         "cryptroot"
         "vault"
       ];
+      passwords = "firstboot";
+    };
+    tower-amd-plain = {
+      diskoConfig = "modules/hosts/tower-amd-plain/_disko.nix";
+      hardwareConfig = "modules/hosts/tower-amd-plain/_hardware-configuration.nix";
+      # The committed file is a placeholder: regenerate it on the machine.
+      generateHardwareConfig = true;
+      # Unencrypted layout: no LUKS passphrase is asked for this host.
+      luksDevices = [ ];
       passwords = "firstboot";
     };
     tower-nvidia = {

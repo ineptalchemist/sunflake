@@ -21,7 +21,8 @@ a module.
   a terminal UI and a prompt-free engine (`sunflake-install run --answers …`).
   The installer is not a host. Its host table is `flake.installer`, its disko
   wrapper is `_disko-wrapper.nix`, and `modules/checks/installer` asserts both.
-  The design is `plan/sunflake-installer-v3-plan.md`.
+  The design is `plan/sunflake-installer-v4-plan.md`, building on
+  `plan/sunflake-installer-v3-plan.md` (engine and v3 TUI).
 - `rigup.toml` — the host agent's rig: it extends `nixos-rig` from the
   `ricebuddy` input, which owns the NixOS riglets (`sunflake-architecture` for
   the declaration model, `sunflake-conventions` for this tree's rules and the

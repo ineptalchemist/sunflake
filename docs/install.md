@@ -30,12 +30,14 @@ sha256sum result/iso/*.iso
 Commit or `git add -A` first: the ISO embeds the *tracked* tree. Write it to a
 USB with `dd` (section 2 below). Test-boot it once.
 
-## Automatic install (`tower-amd` or `tower-nvidia`)
+## Automatic install (`tower-amd`, `tower-amd-plain` or `tower-nvidia`)
 
 The ISO starts `sunflake-install` on tty1: a terminal UI that runs the steps
 in sections 3 and 4 below for you. It needs a network, because the system is
 built on the machine from the sources on the stick. The design and its
 decisions are in
+[`../plan/sunflake-installer-v4-plan.md`](../plan/sunflake-installer-v4-plan.md),
+which builds on
 [`../plan/sunflake-installer-v3-plan.md`](../plan/sunflake-installer-v3-plan.md).
 
 Before writing the USB stick, run the installer's smoke test. It boots the ISO
@@ -55,16 +57,18 @@ blank virtual disk; it downloads the whole system inside the VM and is slow.
 2. **Connect the network on the first screen.** Use "Open nmtui" there, or a
    shell (`nmcli device wifi connect …`). "Continue" is available only once
    `cache.nixos.org` answers.
-3. **Answer the questions:** the host (`tower-amd` is the first choice, or
-   choose `tower-nvidia` for the NVIDIA machine), the target disk, `WIPE
-   /dev/<disk>` to confirm, a passphrase for each LUKS device (`cryptroot`,
-   then `vault`), and the `root` and `user` passwords. Nothing is written
+3. **Answer the questions:** the host (`tower-amd` is the first choice,
+   `tower-nvidia` for the NVIDIA machine, or `tower-amd-plain` for the
+   unencrypted debug host), the target disk, `WIPE /dev/<disk>` to confirm, a
+   passphrase for each LUKS device (`cryptroot`, then `vault`; skipped for
+   `tower-amd-plain`), and the `root` and `user` passwords. Nothing is written
    until the last screen.
 4. **Let it run.** It partitions with disko, regenerates the selected host's hardware
    configuration on the machine, installs from the stick (the flake inputs
    by path, so no token is needed), stages the two passwords for the first
    boot, and copies this repository to `~/Projects/sunflake`.
-5. **Reboot and remove the stick.** Enter the two passphrases when asked, then
+5. **Reboot and remove the stick.** Enter the LUKS passphrases when asked
+   (none for `tower-amd-plain`), then
    log in at SDDM as `user` with the password from step 3. Finish with the
    first-boot steps below: the GitHub token, `gh auth login`, and
    `rebuild home`.
