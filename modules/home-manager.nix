@@ -18,7 +18,6 @@
       pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
       modules = [
         inputs.caelestia.homeManagerModules.default
-        inputs.voxtype.homeManagerModules.default
         ../home/common.nix
         ../home/editor.nix
         ../home/hyprsunset.nix
@@ -29,7 +28,6 @@
         ../home/browser.nix
         ../home/bonsai.nix
         ../home/cognee.nix
-        ../home/voxtype.nix
         ../home/tower-amd.nix
       ];
       extraSpecialArgs = { inherit inputs; };
@@ -39,7 +37,6 @@
       pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
       modules = [
         inputs.caelestia.homeManagerModules.default
-        inputs.voxtype.homeManagerModules.default
         ../home/common.nix
         ../home/editor.nix
         ../home/hyprsunset.nix
@@ -50,7 +47,6 @@
         ../home/browser.nix
         ../home/bonsai.nix
         ../home/cognee.nix
-        ../home/voxtype.nix
         ../home/tower-amd-plain.nix
       ];
       extraSpecialArgs = { inherit inputs; };
@@ -60,7 +56,6 @@
       pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
       modules = [
         inputs.caelestia.homeManagerModules.default
-        inputs.voxtype.homeManagerModules.default
         ../home/common.nix
         ../home/editor.nix
         ../home/hyprsunset.nix
@@ -71,7 +66,6 @@
         ../home/browser.nix
         ../home/bonsai.nix
         ../home/cognee.nix
-        ../home/voxtype.nix
         ../home/tower-nvidia.nix
       ];
       extraSpecialArgs = { inherit inputs; };
@@ -81,7 +75,6 @@
       pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
       modules = [
         inputs.caelestia.homeManagerModules.default
-        inputs.voxtype.homeManagerModules.default
         ../home/common.nix
         ../home/editor.nix
         ../home/hyprsunset.nix
@@ -92,7 +85,6 @@
         ../home/browser.nix
         ../home/bonsai.nix
         ../home/cognee.nix
-        ../home/voxtype.nix
         ../home/portable.nix
       ];
       extraSpecialArgs = { inherit inputs; };
