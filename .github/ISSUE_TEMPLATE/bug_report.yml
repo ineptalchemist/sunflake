@@ -24,12 +24,12 @@ body:
     id: where
     attributes:
       label: Where
+      description: Installer-ISO problems live in the separate `ineptalchemist/sunflake-installer` repo.
       options:
         - portable
         - tower-amd
         - tower-nvidia
         - server
-        - installer ISO
         - repo only (nix flake check / build)
         - other
     validations:

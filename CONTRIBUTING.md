@@ -31,10 +31,13 @@ your change touches:
 nix build .#homeConfigurations."user@<host>".activationPackage
 ```
 
-For installer or system/desktop changes, also run the relevant check and say how
-you tested it (`nix build .#installerTests.smoke` needs KVM; real-hardware tests
-are noted on the issue). The pull request template asks for the commands and
-results.
+For system/desktop changes, also run the relevant check and say how you tested
+it (real-hardware tests are noted on the issue). Installer changes — the ISO,
+`sunflake-install`, its VM tests — live in their own repository,
+[`ineptalchemist/sunflake-installer`](https://github.com/ineptalchemist/sunflake-installer),
+with its own contribution rules; host-side changes here may need a
+`nix flake update sunflake` there to pick them up. The pull request template
+asks for the commands and results.
 
 ## Conventions
 

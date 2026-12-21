@@ -57,7 +57,7 @@ jobs:
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
-      - name: Evaluate all machines, home configurations and the installer
+      - name: Evaluate all machines and home configurations
         shell: bash
         run: |
           set -euo pipefail
@@ -69,9 +69,4 @@ jobs:
             in {
               systems = byHost (h: f.nixosConfigurations.${h}.config.system.build.toplevel.drvPath);
               homes = byHost (h: f.homeConfigurations."user@${h}".activationPackage.drvPath);
-              installerTests = {
-                smoke = f.installerTests.smoke.drvPath;
-                e2e = f.installerTests.e2e.drvPath;
-              };
-              installerIso = f.installerIso.drvPath;
             }'

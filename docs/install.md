@@ -4,14 +4,19 @@ The runbook for a first install of this tree. It assumes the machine is already
 in hand and that its disk may be wiped: `disko` destroys the target disk.
 
 - **Target here:** `portable` (LG Gram, `nvme0n1`, ~953.9 GiB).
-- **Installer:** built from this repo: `nix build .#installerIso`.
+- **Installer:** its own repository,
+  [`ineptalchemist/sunflake-installer`](https://github.com/ineptalchemist/sunflake-installer),
+  which carries this flake as an input; build the ISO from there (below), and
+  host changes here reach it through `nix flake update sunflake` in that repo.
 - **Automatic path:** `sunflake-install`, the terminal UI on the ISO, installs
   `tower-amd` first (or `tower-nvidia`) from these same steps (next section).
   The sections after it are the manual path, for `portable` and for picking up
   a stopped install.
 - **Storage reference:** [`partitioning.md`](partitioning.md).
-- **Design and decisions:** [`../plan/README.md`](../plan/README.md) indexes the
-  notes; [`partitioning.md`](partitioning.md) is the storage reference.
+- **Design and decisions:** the installer's design lives in the installer
+  repo's `plan/` directory; [`../plan/README.md`](../plan/README.md) indexes
+  this tree's notes; [`partitioning.md`](partitioning.md) is the storage
+  reference.
 
 The ISO is a minimal live system. It carries this repository at `/iso/sunflake`
 and the five flake inputs at `/iso/repos/*`, plus `disko`. It does **not**
@@ -21,13 +26,22 @@ packages.
 
 ## Build the ISO
 
+The ISO is built from the installer repo, not from this tree. Clone it and
+build there:
+
 ```sh
+git clone https://github.com/ineptalchemist/sunflake-installer
+cd sunflake-installer
 nix build .#installerIso
 ls -lh result/iso/*.iso
 sha256sum result/iso/*.iso
 ```
 
-Commit or `git add -A` first: the ISO embeds the *tracked* tree. Write it to a
+or, without a clone: `nix build github:ineptalchemist/sunflake-installer#installerIso`.
+
+The ISO carries the *locked* sunflake tree (`inputs.sunflake.outPath`), so
+sunflake changes reach the stick only after they are committed and pushed and
+`nix flake update sunflake` has run in the installer repo. Write it to a
 USB with `dd` (section 2 below). Test-boot it once.
 
 ## Automatic install (`tower-amd`, `tower-amd-plain` or `tower-nvidia`)
@@ -35,19 +49,18 @@ USB with `dd` (section 2 below). Test-boot it once.
 The ISO starts `sunflake-install` on tty1: a terminal UI that runs the steps
 in sections 3 and 4 below for you. It needs a network, because the system is
 built on the machine from the sources on the stick. The design and its
-decisions are in
-[`../plan/sunflake-installer-v4-plan.md`](../plan/sunflake-installer-v4-plan.md),
-which builds on
-[`../plan/sunflake-installer-v3-plan.md`](../plan/sunflake-installer-v3-plan.md).
+decisions live in the installer repo's `plan/` directory
+(`plan/sunflake-installer-v4-plan.md`, building on the v3 plan).
 
-Before writing the USB stick, run the installer's smoke test. It boots the ISO
-in QEMU and exercises the installer without installing anything:
+Before writing the USB stick, run the installer's smoke test (in the installer
+repo checkout). It boots the ISO in QEMU and exercises the installer without
+installing anything:
 
 ```sh
 nix build .#installerTests.smoke
 ```
 
-It needs KVM, so it is not part of `nix flake check`.
+It needs KVM, so it is not part of the installer repo's `nix flake check`.
 `nix build .#installerTests.e2e` goes further and installs `tower-amd` onto a
 blank virtual disk; it downloads the whole system inside the VM and is slow.
 `nix build .#installerTests.e2ePlain` does the same for the unencrypted
@@ -107,8 +120,9 @@ wipe.
    `hardware.cpu.intel.updateMicrocode` and `nixpkgs.hostPlatform` entries with
    the committed file. **Do not copy `fileSystems`, `swapDevices` or
    `boot.initrd.luks.devices`** — disko owns those entries and replaces them.
-   If a non-storage fact differs, update the stripped file, commit, and rebuild
-   the ISO.
+   If a non-storage fact differs, update the stripped file, commit and push,
+   then run `nix flake update sunflake` in the installer repo and rebuild the
+   ISO there.
 4. **Decide the two passphrases.** The root LUKS device (`cryptroot`) and the
    vault (`vault`) are independent: enter each separately at disko time, and
    the vault asks again on every boot. Use different passphrases. There is no
@@ -118,8 +132,9 @@ wipe.
    Secure Boot is enabled. This tree ships no Lanzaboote (removed 2026-10-26);
    the module remains under `modules/features/secureboot/` if it is ever wanted
    back. Also no Intel RST/RAID, and the ESP is 1 GiB.
-6. **Checks on the tree.** The ISO embeds `self.outPath`, which is the
-   *tracked* tree; commit or `git add -A` before building. Then:
+6. **Checks on the tree.** The ISO carries the *locked* sunflake tree, so
+   everything below must be committed and pushed before the installer repo can
+   pick it up (`nix flake update sunflake` there). In this tree, run:
    ```sh
    nix fmt -- --ci
    nix flake check
@@ -130,6 +145,8 @@ wipe.
    Caelestia/Quickshell; it is also the check that the home config still builds.
 
 ## 2. Build and write the USB
+
+In the installer repo checkout (see "Build the ISO" above):
 
 ```sh
 nix build .#installerIso
@@ -334,8 +351,12 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
 
 ## Traps
 
-- **The ISO embeds the tracked tree.** An untracked file is silently absent from
-  `/iso/sunflake`; `git add -A` or commit before `nix build .#installerIso`.
+- **The ISO carries the locked sunflake tree, not a working copy.**
+  `/iso/sunflake` is `inputs.sunflake.outPath` from the installer repo's
+  `flake.lock`: sunflake changes reach the stick only after they are committed,
+  pushed, and picked up with `nix flake update sunflake` in the installer repo.
+  (The old tracked-tree trap — commit before building — now lives in that repo,
+  where it applies to the installer repo's own payload.)
 - **Copy the repo before the first reboot.** The installer's `/iso` mount is
   gone after the reboot; the runbook copies the tree into `/mnt` while it is
   still mounted. The copy is read-only until `chmod -R u+w`, and it is not a

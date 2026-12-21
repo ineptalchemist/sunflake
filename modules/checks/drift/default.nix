@@ -19,9 +19,6 @@
 #
 # What it cannot see: drift between the declaration and what a machine has
 # actually switched (a `rebuild home` not run). That needs the running host.
-#
-# `installer` / `installer-ssh` are the install medium, not hosts: they are
-# skipped by name.
 
 # KNOWN DRIFT at the time this check was written (it fails until these are
 # fixed): portable and tower-nvidia still unlock vault in stage 1 and mount
@@ -34,9 +31,7 @@
       pkgs = inputs.nixpkgs.legacyPackages.${system};
       inherit (pkgs) lib;
 
-      # The install medium lives in nixosConfigurations too, but it is not a host.
-      isHost = name: !(lib.hasPrefix "installer" name);
-      hosts = builtins.filter isHost (builtins.attrNames self.nixosConfigurations);
+      hosts = builtins.attrNames self.nixosConfigurations;
 
       # Headless by design: it skips the desktop rules.
       bareHosts = [ "server" ];

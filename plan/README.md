@@ -14,20 +14,19 @@ Status is current as of 2026-12-16: the btrfs/disko layout is applied on
 no Lanzaboote), the machine has usable accounts, and `portable`'s `user` and
 `root` password hashes are managed by sops-nix (the host age key is on root).
 `tower-amd`, `tower-nvidia` and `server` remain build-only, and the unencrypted
-`tower-amd-plain` host is available for hardware debugging. The minimal ISO
-carries the flake and the private inputs; the v1 and v2 auto-installers were
-dropped (see the session note). **v3** adds `sunflake-install`, a terminal UI
-over the same manual steps, for `tower-amd` first (with `tower-nvidia` and the
-unencrypted `tower-amd-plain` also offered; see the
-[v3 plan](sunflake-installer-v3-plan.md)). **v4** refines the flow into the
-retro TUI with live step progress (see the
-[v4 plan](sunflake-installer-v4-plan.md)).
+`tower-amd-plain` host is available for hardware debugging.
+
+The installer now lives in its own repository,
+[`ineptalchemist/sunflake-installer`](https://github.com/ineptalchemist/sunflake-installer)
+(split out 2026-12-21): the ISO, `sunflake-install` and its tests, and its
+design notes — the former `plan/sunflake-installer-*.md` files, including the
+v3 and v4 plans — moved to that repo's `plan/` directory. This tree keeps only
+the data manifest the installer reads (`modules/installer-manifest.nix`).
 
 The product roadmap (M1-M5) is [`vision.md`](vision.md); open work is on the
 project board linked above.
 [`../docs/install.md`](../docs/install.md) is the runbook: the automatic path
-first, the manual path beneath it. The installer notes below are historical
-except the v3 and v4 plans.
+first, the manual path beneath it.
 
 | note | status | keeps |
 | --- | --- | --- |
@@ -45,12 +44,6 @@ except the v3 and v4 plans.
 | [`sunflake-caelestia-app-wheel.md`](sunflake-caelestia-app-wheel.md) | planned | hold-to-open radial launcher design |
 | [`ricebuddy-sigwinch-relay.md`](ricebuddy-sigwinch-relay.md) | implemented upstream | why the sandbox missed resizes, and the relay |
 | [`sunflake-hyprland-riglet.md`](sunflake-hyprland-riglet.md) | implemented | how the compositor config is mapped for agents |
-| [`sunflake-installer-automation.md`](sunflake-installer-automation.md) | v1, superseded | the original installer design, Secure Boot auto-enroll, TPM2 |
-| [`sunflake-installer-session-2026-10-25.md`](sunflake-installer-session-2026-10-25.md) | record; resolved 2026-10-26 | why the automatic install failed and what was learned |
-| [`sunflake-installer-v2-plan.md`](sunflake-installer-v2-plan.md) | dropped 2026-10-25 | the auto-installer plan; the offline copy never held, so the minimal ISO + manual install replaced it |
-| [`sunflake-installer-v3-plan.md`](sunflake-installer-v3-plan.md) | in progress 2026-12-07 | `sunflake-install`: a Go TUI over the runbook's own commands, network-first, for `tower-amd` first and `tower-nvidia` |
-| [`sunflake-installer-v4-plan.md`](sunflake-installer-v4-plan.md) | in progress 2026-12-18 | retro TUI theme, full guided flow, live step progress, hardware verification on tower-amd |
-| [`sunflake-installer-v3-vm-handoff.md`](sunflake-installer-v3-vm-handoff.md) | ready to hand off | KVM/OVMF commands, requirements and acceptance criteria for smoke/e2e tests |
 
 ## What is not in this repository
 

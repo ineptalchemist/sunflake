@@ -24,9 +24,8 @@ body:
     id: area
     attributes:
       label: Area
-      description: Which part of the project this touches; add the matching `area/<name>` label after filing (forms only set `type/*`).
+      description: Which part of the project this touches; add the matching `area/<name>` label after filing (forms only set `type/*`). Installer work lives in the separate `ineptalchemist/sunflake-installer` repo.
       options:
-        - installer
         - desktop
         - rig
         - workspace

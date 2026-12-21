@@ -18,12 +18,13 @@ Two public repos and their user project boards, both under `ineptalchemist`:
   `type/{bug,design,enhancement,chore}`; milestones `Beta` (due 2027-01-16),
   `Approval UX`, `Substrate hardening`.
 - **`ineptalchemist/sunflake`** (this host configuration): board is user
-  project #2 "sunflake"; labels `area/{installer,desktop,rig,workspace,docs}` +
+  project #2 "sunflake"; labels `area/{desktop,rig,workspace,docs}` +
   `type/{bug,design,enhancement,chore}`; milestones are the product ladder
   from `plan/vision.md`: `M1: Apply with confidence`, `M2: Install anywhere`,
   `M3: Stay current`, `M4: Make it yours`, `M5: Public release`. Design notes
   live in `plan/*.md` and the issues link to them; `plan/README.md` is the
-  index.
+  index. The installer is its own repo now (`ineptalchemist/sunflake-installer`):
+  installer bugs, features and design notes belong there, not on this board.
 
 Both boards share the fields Status (Todo / In Progress / Done), Priority
 (P0-now / P1-next / P2-later), Size (S / M / L / XL). Issue types are org-only,
@@ -34,7 +35,7 @@ so hierarchy is sub-issues (`gh issue create --parent N`).
 ```sh
 gh issue list -R ineptalchemist/sunflake --state open
 gh issue create -R ineptalchemist/sunflake --title ... --body ... \
-  --label area/installer --milestone "Installer v3" --parent N
+  --label area/desktop --milestone "M2: Install anywhere" --parent N
 gh project item-add 2 --owner ineptalchemist --url <issue url>
 gh project item-edit 2 --owner ineptalchemist --url <issue url> \
   --field Priority --value P1-next

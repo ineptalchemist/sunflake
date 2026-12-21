@@ -27,9 +27,11 @@ given on request.
 
 ## Scope
 
-In scope: this repository's Nix modules, installer, default configuration, and
-the policies they encode (secrets handling, sandboxing, account and boot
-configuration).
+In scope: this repository's Nix modules, default configuration, and the
+policies they encode (secrets handling, sandboxing, account and boot
+configuration). The install medium is its own repository
+([`ineptalchemist/sunflake-installer`](https://github.com/ineptalchemist/sunflake-installer));
+vulnerabilities in it are reported through that repository's Security tab.
 
 Out of scope: vulnerabilities in NixOS, nixpkgs packages, flake inputs or
 Flatpak apps — report those upstream (for NixOS, the security tracker at

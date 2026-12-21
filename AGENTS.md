@@ -11,18 +11,16 @@ a module.
 - `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` — contribution
   workflow and checks, private vulnerability reporting (never a public issue),
   and community expectations.
-- `docs/install.md` — the install runbook: pre-flight, the installer ISO,
-  disko, `nixos-install`, first boot and the post-install checks.
+- `docs/install.md` — the install runbook: pre-flight, the installer ISO
+  (built from the installer repo), disko, `nixos-install`, first boot and the
+  post-install checks.
   `docs/partitioning.md` is the storage and agent-workspace reference.
-- `modules/installer/` — `nixosConfigurations.installer` and the **top-level**
-  `installerIso` output (not under `packages`: that recurses into every host).
-  The minimal ISO carries `/iso/sunflake`, the five flake inputs and
-  `sunflake-install`, a Go program (`modules/installer/src/`) with two layers:
-  a terminal UI and a prompt-free engine (`sunflake-install run --answers …`).
-  The installer is not a host. Its host table is `flake.installer`, its disko
-  wrapper is `_disko-wrapper.nix`, and `modules/checks/installer` asserts both.
-  The design is `plan/sunflake-installer-v4-plan.md`, building on
-  `plan/sunflake-installer-v3-plan.md` (engine and v3 TUI).
+- `modules/installer-manifest.nix` — the data manifest the installer reads:
+  `flake.installer = { hosts; repos; }` — the installable-host table and the
+  locked sources of the five private inputs. The installer itself — the live
+  ISO, `sunflake-install`, its checks and VM tests — lives in its own repo,
+  `ineptalchemist/sunflake-installer`, which consumes this flake as an input;
+  host-side changes here reach it through `nix flake update sunflake` there.
 - `rigup.toml` — the host agent's rig: it extends `nixos-rig` from the
   `ricebuddy` input, which owns the NixOS riglets (`sunflake-architecture` for
   the declaration model, `sunflake-conventions` for this tree's rules and the
@@ -114,10 +112,6 @@ fine; vendoring its instructions or tools is not.
 - **`home.sessionVariables` only reaches login shells.** Anything a GUI app or a
   session service must see — Qt plugin paths, portal environment — goes in
   `systemd.user.sessionVariables`, which writes `environment.d`.
-- **The installer ISO embeds `self.outPath`**, so its payload is the *tracked*
-  tree: `git add -A` (or commit) before `nix build .#installerIso`, or an
-  untracked file is silently missing from `/iso/sunflake`. The ISO is read-only,
-  so `nixos-install` needs `--no-write-lock-file`.
 - **The sops host key is not in the repo or the ISO.** On `portable`, activation
   reads `/var/lib/sops-nix/key.txt` before accounts are created; a reinstall
   that does not restore it from the offline backup fails at user setup.

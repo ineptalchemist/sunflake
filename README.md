@@ -53,7 +53,8 @@ modules/
     default.nix               the `flake.nixosConfigurations.<host>` output
     configuration.nix         host-specific NixOS module
     _hardware-configuration.nix   real on portable; stubs on both towers/server
-  installer/                  the install medium: live ISO + repo + flake inputs
+  installer-manifest.nix      the data manifest the installer repo reads
+                              (`flake.installer`: hosts + repos)
   checks/                     flake checks for what a plain build does not reach
     hypr-lua/                 parses and loads the compositor's tree, drives the gestures
     rig/                      builds the agent rig; `rigs` is a top-level output
@@ -135,8 +136,10 @@ Each layer assumes only the ones below it:
 | `server` | headless | `core` + shell layer; no graphical layer |
 
 All hosts assume UEFI (systemd-boot) and a single normal account named `user`.
-`installer` is also a `nixosConfigurations` output, but it is a build-only
-install medium, not a machine: `nix build .#installerIso`.
+The installer is its own repository
+([`ineptalchemist/sunflake-installer`](https://github.com/ineptalchemist/sunflake-installer)):
+it is a build-only install medium, not a machine, built from this flake as an
+input — see "First install on a machine" below.
 
 ## Working on this tree
 
@@ -157,21 +160,25 @@ hardware configuration, or the tree sits dirty for no reason.
 ## First install on a machine
 
 `nixos-rebuild` (below) needs a machine already running NixOS. A first install
-boots the installer ISO built from this repo. [`docs/install.md`](docs/install.md)
-is the full runbook.
+boots the installer ISO built from the installer repo,
+[`ineptalchemist/sunflake-installer`](https://github.com/ineptalchemist/sunflake-installer).
+[`docs/install.md`](docs/install.md) is the full runbook.
 
-1. **Build the installer.** `nix build .#installerIso` produces a minimal live
-   ISO carrying this tree at `/iso/sunflake`, the five flake inputs at
-   `/iso/repos/*`, `disko`, and `sunflake-install`. It carries no pre-built
-   system. Write it with `dd`; commit or `git add -A` first, because the
-   payload is the *tracked* tree.
+1. **Build the installer.** In a clone of the installer repo (or with
+   `nix build github:ineptalchemist/sunflake-installer#installerIso`), build a
+   minimal live ISO carrying this tree at `/iso/sunflake`, the five flake
+   inputs at `/iso/repos/*`, `disko`, and `sunflake-install`. It carries no
+   pre-built system. Write it with `dd`; sunflake changes reach the stick only
+   after they are pushed and `nix flake update sunflake` has run in the
+   installer repo, because the payload is the *locked* sunflake tree.
 2. **Automatic path (`tower-amd`, first; or `tower-nvidia`).** The ISO starts `sunflake-install` on tty1, a
    terminal UI: connect the network on its first screen, answer the questions
    (disk, two LUKS passphrases, the `root` and `user` passwords), and it runs
    the manual steps below — including regenerating the selected tower's hardware config
    on the machine and staging the passwords for the first boot. The install
    builds from the sources on the stick and needs a network. Run
-   `nix build .#installerTests.smoke` (needs KVM) before writing the stick.
+   `nix build .#installerTests.smoke` (needs KVM, in the installer repo)
+   before writing the stick.
 3. **Manual path (`portable`, or a stopped install).** Run `disko` against the
    target, then `nixos-install --flake /iso/sunflake#portable` with the five
    `--override-input` paths. The install builds from the sources on the stick
@@ -498,15 +505,17 @@ sandboxed builds):
   one-generation system profile in the boot menu, and `rebuild unpin NAME`
   removes it. Normal builds remain capped at the last ten by
   `configurationLimit`.
-- **The btrfs storage layout, the shared buddy workspace and the installer ISO
-  are in the tree** (2026-10-23; the layout was applied to `portable` on
-  2026-10-26): disko owns `portable`'s disk (`@`/`@nix`/`@home`/`@agents`, plus
-  a separate vault on `/data`), snapper covers `/home` and `/srv`, one `buddy`
-  uid runs the three sandboxed rigs from `/srv/buddy`, and the installer ISO
-  (`nix build .#installerIso`) is a minimal install medium carrying this repo
-  at `/iso/sunflake` and the flake inputs at `/iso/repos/*`; the install is a
-  normal `nixos-install --flake` built from those sources.
-  [`docs/install.md`](docs/install.md) is the reinstall runbook.
+- **The btrfs storage layout and the shared buddy workspace are in the tree**
+  (2026-10-23; the layout was applied to `portable` on 2026-10-26): disko owns
+  `portable`'s disk (`@`/`@nix`/`@home`/`@agents`, plus a separate vault on
+  `/data`), snapper covers `/home` and `/srv`, and one `buddy` uid runs the
+  three sandboxed rigs from `/srv/buddy`. The installer ISO was split out on
+  2026-12-21 into
+  [`ineptalchemist/sunflake-installer`](https://github.com/ineptalchemist/sunflake-installer);
+  its ISO carries this repo (locked) at `/iso/sunflake` and the flake inputs at
+  `/iso/repos/*`, and the install is a normal `nixos-install --flake` built
+  from those sources. [`docs/install.md`](docs/install.md) is the reinstall
+  runbook.
 - **Only `portable` has booted, and it now runs the btrfs/disko layout.** Its
   hardware config is real; the laptop was reinstalled from the minimal ISO on
   2026-10-26 with plain systemd-boot (no Lanzaboote). Both towers and `server` still
