@@ -52,7 +52,7 @@ modules/
   hosts/<host>/
     default.nix               the `flake.nixosConfigurations.<host>` output
     configuration.nix         host-specific NixOS module
-    _hardware-configuration.nix   real on portable; stubs on both towers/server
+    _hardware-configuration.nix   real on portable and tower-amd-plain; stubs on the rest
   installer-manifest.nix      the data manifest the installer repo reads
                               (`flake.installer`: hosts + repos)
   checks/                     flake checks for what a plain build does not reach
@@ -516,12 +516,13 @@ sandboxed builds):
   `/iso/repos/*`, and the install is a normal `nixos-install --flake` built
   from those sources. [`docs/install.md`](docs/install.md) is the reinstall
   runbook.
-- **Only `portable` has booted, and it now runs the btrfs/disko layout.** Its
-  hardware config is real; the laptop was reinstalled from the minimal ISO on
-  2026-10-26 with plain systemd-boot (no Lanzaboote). Both towers and `server` still
-  carry placeholder hardware configs, so their first rebuilds are their real
-  tests — including whether the shell appears at all, which depends on UWSM
-  reaching `graphical-session.target`.
+- **`portable` and `tower-amd-plain` have booted.** Both run the btrfs/disko
+  layout with real hardware configs. `portable` was reinstalled from the minimal
+  ISO on 2026-10-26 with plain systemd-boot (no Lanzaboote); `tower-amd-plain`
+  runs the unencrypted (no LUKS/vault) layout on the AMD tower. `tower-amd`,
+  `tower-nvidia` and `server` still carry placeholder hardware configs, so their
+  first rebuilds are their real tests — including whether the shell appears at
+  all, which depends on UWSM reaching `graphical-session.target`.
 
 ## Deferred
 
@@ -529,7 +530,7 @@ Blocked on something, roughly in the order they could be unblocked:
 
 | item | why not yet |
 | --- | --- |
-| real per-machine hardware configs | `portable`'s is real; both towers and `server` still carry hand-written stubs. Needs those machines. |
+| real per-machine hardware configs | `portable` and `tower-amd-plain` are real; `tower-amd`, `tower-nvidia` and `server` still carry hand-written stubs. Needs those machines. |
 | per-host user config | `home/tower-amd.nix`, `home/tower-nvidia.nix` and `home/portable.nix` stay empty until something is genuinely machine-specific — monitor layout, most likely. |
 | off-machine backup target | `pika-backup` and `restic` are installed; the schedule needs a destination and a restic password in sops — see [`docs/backup.md`](docs/backup.md). |
 | `ydotool` | the paste-latest-clipboard binding needs its daemon running as root. |

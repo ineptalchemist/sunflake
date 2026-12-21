@@ -121,12 +121,14 @@ fine; vendoring its instructions or tools is not.
 
 ## Ground rules
 
-- **Only `portable` has booted, and it now runs the btrfs/disko layout**
-  (reinstalled 2026-10-26 from the minimal ISO: plain systemd-boot, no
-  Lanzaboote). `tower-amd`, `tower-nvidia` and `server` are still build-only
-  (the placeholder hardware configs), so treat their runtime behaviour as
-  unverified — and prefer checking the running machine to reasoning. `docs/install.md` is the
-  reinstall runbook.
+- **`portable` and `tower-amd-plain` have booted.** `portable` runs the
+  btrfs/disko layout (reinstalled 2026-10-26 from the minimal ISO: plain
+  systemd-boot, no Lanzaboote); `tower-amd-plain` is the unencrypted
+  (no LUKS/vault) btrfs/disko host on the AMD tower, used while the encrypted
+  install is being debugged. `tower-amd`, `tower-nvidia` and `server` are still
+  build-only (the placeholder hardware configs), so treat their runtime
+  behaviour as unverified — and prefer checking the running machine to
+  reasoning. `docs/install.md` is the reinstall runbook.
 - **No plaintext secrets in this repository.** It is public, so it must never
   contain secrets. `portable`'s account password hashes are sops-encrypted in
   `secrets/portable.yaml`; the host age key is on root at

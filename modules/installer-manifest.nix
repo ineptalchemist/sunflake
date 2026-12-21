@@ -44,7 +44,8 @@ let
     tower-amd-plain = {
       diskoConfig = "modules/hosts/tower-amd-plain/_disko.nix";
       hardwareConfig = "modules/hosts/tower-amd-plain/_hardware-configuration.nix";
-      # The committed file is a placeholder: regenerate it on the machine.
+      # Real for the current tower hardware; the installer still regenerates
+      # it on the target machine.
       generateHardwareConfig = true;
       # Unencrypted layout: no LUKS passphrase is asked for this host.
       luksDevices = [ ];

@@ -9,12 +9,13 @@ Open work and its urgency live as GitHub issues on the
 the issues link back to the notes below, and a note's status row is updated
 when its issue closes.
 
-Status is current as of 2026-12-16: the btrfs/disko layout is applied on
+Status is current as of 2026-12-21: the btrfs/disko layout is applied on
 `portable` (reinstalled 2026-10-26 from the minimal ISO with plain systemd-boot;
 no Lanzaboote), the machine has usable accounts, and `portable`'s `user` and
 `root` password hashes are managed by sops-nix (the host age key is on root).
-`tower-amd`, `tower-nvidia` and `server` remain build-only, and the unencrypted
-`tower-amd-plain` host is available for hardware debugging.
+`tower-amd`, `tower-nvidia` and `server` remain build-only, while the unencrypted
+`tower-amd-plain` host has booted on the AMD tower and carries its real hardware
+configuration.
 
 The installer now lives in its own repository,
 [`ineptalchemist/sunflake-installer`](https://github.com/ineptalchemist/sunflake-installer)
