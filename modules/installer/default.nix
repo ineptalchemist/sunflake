@@ -249,5 +249,9 @@ in
   flake.installer = {
     hosts = installerHosts;
     diskoWrapper = diskoWrapper;
+    repos = map (name: {
+      inherit name;
+      source = inputs.${name}.outPath;
+    }) privateInputs;
   };
 }
