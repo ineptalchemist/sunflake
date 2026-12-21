@@ -167,6 +167,12 @@
     jujutsu
     lazyjj
 
+    # Git and GitHub in the terminal: lazygit is the interactive git view,
+    # gh-dash a dashboard over the same gh session (PRs, issues, Actions).
+    # Both are text UIs, so they stay readable and scriptable for an agent.
+    lazygit
+    gh-dash
+
     (writeShellApplication {
       name = "ns";
       runtimeInputs = [
