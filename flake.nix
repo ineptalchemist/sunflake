@@ -64,6 +64,12 @@
 
     hermes-agent.url = "github:NousResearch/hermes-agent";
 
+    # albedo: the Albedo harness, pinned as a flake input and installed as a
+    # home package only (programs.albedo.enable) — its daemon and settings
+    # management stay out. Its flake declares extra cache substituters
+    # (albedo.cachix.org, tg.cachix.org); nix prompts before honouring those.
+    albedo.url = "git+https://tangled.org/okami.mom/albedo";
+
     # Agent skills as flake outputs: riglets/ + rigup.toml define a "rig" that
     # packages documentation and tools for an agent harness. Purely additive —
     # it builds a separate artifact and changes no existing output.

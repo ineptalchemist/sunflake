@@ -18,6 +18,7 @@
       pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
       modules = [
         inputs.caelestia.homeManagerModules.default
+        inputs.albedo.homeModules.default
         ../home/common.nix
         ../home/editor.nix
         ../home/hyprsunset.nix
@@ -37,6 +38,7 @@
       pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
       modules = [
         inputs.caelestia.homeManagerModules.default
+        inputs.albedo.homeModules.default
         ../home/common.nix
         ../home/editor.nix
         ../home/hyprsunset.nix
@@ -56,6 +58,7 @@
       pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
       modules = [
         inputs.caelestia.homeManagerModules.default
+        inputs.albedo.homeModules.default
         ../home/common.nix
         ../home/editor.nix
         ../home/hyprsunset.nix
@@ -75,6 +78,7 @@
       pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
       modules = [
         inputs.caelestia.homeManagerModules.default
+        inputs.albedo.homeModules.default
         ../home/common.nix
         ../home/editor.nix
         ../home/hyprsunset.nix

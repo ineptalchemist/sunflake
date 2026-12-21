@@ -46,6 +46,12 @@ in
 
   services.cliphist.enable = true; # clipboard history; wl-clipboard is system-side
 
+  # Package-only pin of the Albedo harness from the `albedo` flake input:
+  # ~/.albedo config and the daemon launch stay as they are outside Nix.
+  # services.albedo.enable is deliberately left off — that would adopt the
+  # module's daemon service and settings management.
+  programs.albedo.enable = true;
+
   # Qt applications follow the shell's colour scheme through qtengine — the
   # platform theme the caelestia CLI rewrites ~/.config/qtengine/ for on every
   # scheme change. Three things make that work here:
