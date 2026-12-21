@@ -111,6 +111,10 @@ in
     file-roller # archives; the backend for Thunar's archive plugin
     gnome-disk-utility # disks: format, image write, SMART, benchmarks (udisks2/polkit)
     warehouse # Flatpak manager: installed apps, versions, data, remotes
+    # Visual git clients. Both are free (MIT) and stay on plain git state, so
+    # an agent can keep committing in the same checkout while they are open.
+    gittyup # native Qt history browser, line staging
+    github-desktop # GitHub's own Electron client
     mission-center # GUI system monitor; btop remains the CLI view
     # Backups. pika-backup is the GUI for borg repositories, usually an
     # external disk; restic is the scriptable CLI in modules/system/cli. A
