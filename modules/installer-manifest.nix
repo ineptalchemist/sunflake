@@ -22,7 +22,8 @@ let
   # What the installer may install. Paths are relative to the flake root.
   # `luksDevices` must name the `name` of every LUKS device in the host's
   # _disko.nix (empty for an unencrypted layout) — the installer repo's
-  # host-contract check (`checks.installer` there) asserts it.
+  # host-contract check (`nix/checks/host-contract.nix`, exposed as
+  # `checks.installer` there) asserts it.
   #
   # `passwords` is how the accounts get a password. `firstboot`: the installer
   # writes hashes and this tree's nixosModules.firstboot applies them after the
