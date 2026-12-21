@@ -108,7 +108,7 @@ shell command and without a GitHub token.
 - Default build/install needs no private inputs or token (agent stack public
   or opt-in).
 - First boot: account, optional agent enablement, welcome/status.
-- Includes the installer v3 slice (issues #2–#6).
+- Includes the installer v3 slice (now in `ineptalchemist/sunflake-installer`).
 
 Success: KVM end-to-end install on a generic host plus one real clean-machine
 install.
