@@ -116,6 +116,8 @@ sudo umount /data
 sudo systemctl stop systemd-cryptsetup@vault.service
 ```
 
-The `noauto` vault entry lives in stage 1's crypttab, so whether the unit is
-instantiable after switch-root is verified by the VM lane, not here
-(`t_42a2dbda` owns that fix).
+The vault's `noauto` entry is in both stage 1's crypttab and stage 2's
+`/etc/crypttab` (`modules/system/storage`), so `systemd-cryptsetup@vault.service`
+exists after switch-root and nothing starts it at boot. The runtime half of the
+sequence (the passphrase is accepted, `/data` mounts, and closing it works) is
+verified by the VM lane (`t_ada30ffd`).
