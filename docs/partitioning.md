@@ -47,11 +47,16 @@ inside each configured subvolume.
 ### Vault (`p3`)
 
 - LUKS2 → btrfs, mounted at `/data`; disko generates the initrd entry.
-- **Boot-unlocked, separate passphrase.** Systemd stage 1 is the 26.05 default
-  (and required for TPM2 later); `reusePassphrases` is inert there, so the vault
-  prompts for its own passphrase at every boot. `allowDiscards` is deliberately
-  unset: TRIM leaks which blocks are in use, and the vault trades SSD hygiene
-  for less metadata leakage.
+- **Locked at boot, unlocked on demand, separate passphrase.** Systemd stage 1
+  is the 26.05 default (and required for TPM2 later); `reusePassphrases` is
+  inert there. The vault is `noauto` in stage 1 and in stage 2's
+  `/etc/crypttab`, and `/data` is a `noauto` mount
+  (`modules/system/storage`), so only `cryptroot` prompts at boot. Unlock it
+  when needed with `sudo systemctl start systemd-cryptsetup@vault.service &&
+  sudo mount /data` (its own passphrase), close it with `sudo umount /data &&
+  sudo systemctl stop systemd-cryptsetup@vault.service`. `allowDiscards` is
+  deliberately unset: TRIM leaks which blocks are in use, and the vault trades
+  SSD hygiene for less metadata leakage.
 - **`0700 user:users`.** A fresh btrfs root mounts `0755 root:root`; a tmpfiles
   rule in `modules/hosts/portable/configuration.nix` adjusts the *mounted* root
   after `local-fs`. The mode persists in the filesystem afterwards.

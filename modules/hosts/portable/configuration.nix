@@ -45,8 +45,10 @@
     #
     # No `reusePassphrases`: systemd stage 1 is the 26.05 default (and required
     # for TPM2 later) and the option has no effect there — it trips an
-    # assertion. The vault prompts for its own passphrase at boot; enter the
-    # same one as root, or a different one, per device.
+    # assertion. Only `cryptroot` prompts at boot; the vault is noauto
+    # (modules/system/storage) and is unlocked on demand with its own
+    # passphrase: sudo systemctl start systemd-cryptsetup@vault.service && sudo
+    # mount /data.
 
     # A fresh btrfs root mounts at 0755 root:root, which the buddy could read.
     # tmpfiles runs after local-fs, so this adjusts the *mounted* vault root to

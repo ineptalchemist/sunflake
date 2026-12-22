@@ -75,15 +75,17 @@ blank virtual disk; it downloads the whole system inside the VM and is slow.
 3. **Answer the questions:** the host (`tower-amd` is the first choice,
    `tower-nvidia` for the NVIDIA machine, or `tower-amd-plain` for the
    unencrypted debug host), the target disk, `WIPE /dev/<disk>` to confirm, a
-   passphrase for each LUKS device (`cryptroot`, then `vault`; skipped for
+   passphrase for each LUKS device (`cryptroot`, then `vault`; both are
+   collected here, though only `cryptroot` prompts at boot; skipped for
    `tower-amd-plain`), and the `root` and `user` passwords. Nothing is written
    until the last screen.
 4. **Let it run.** It partitions with disko, regenerates the selected host's hardware
    configuration on the machine, installs from the stick (the flake inputs
    by path, so no token is needed), stages the two passwords for the first
    boot, and copies this repository to `~/Projects/sunflake`.
-5. **Reboot and remove the stick.** Enter the LUKS passphrases when asked
-   (none for `tower-amd-plain`), then
+5. **Reboot and remove the stick.** Enter the LUKS passphrase for
+   `cryptroot` when asked (none for `tower-amd-plain`; `vault` does not prompt
+   at boot), then
    log in at SDDM as `user` with the password from step 3. Finish with the
    first-boot steps below: the GitHub token, `gh auth login`, and
    `rebuild home`.
@@ -124,8 +126,9 @@ wipe.
    then run `nix flake update sunflake` in the installer repo and rebuild the
    ISO there.
 4. **Decide the two passphrases.** The root LUKS device (`cryptroot`) and the
-   vault (`vault`) are independent: enter each separately at disko time, and
-   the vault asks again on every boot. Use different passphrases. There is no
+   vault (`vault`) are independent: enter each separately at disko time. Only
+   `cryptroot` prompts at boot; the vault stays locked until it is unlocked on
+   demand (see step 6 in section 4). Use different passphrases. There is no
    recovery key yet. Keep them off the USB.
 5. **Firmware.** Secure Boot **off** — the installer ISO and the installed
    systemd-boot are both unsigned, so the firmware refuses to boot them while
@@ -284,8 +287,11 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
    passes `-b backup`, so the old file is kept as `config.fish.backup` and the
    switch proceeds. A fresh home should not have one; if it does, something
    (often `fish_config`) wrote it.
-6. Check the vault mode and the snapshots:
+6. Unlock the vault and check its mode and the snapshots. Only `cryptroot`
+   prompted at boot, so `/data` is not mounted yet:
    ```sh
+   sudo systemctl start systemd-cryptsetup@vault.service   # asks for vault's passphrase
+   sudo mount /data
    stat -c '%a %U:%G' /data          # expect 700 user users
    sudo snapper -c home list
    sudo snapper -c srv list
@@ -293,6 +299,8 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
    If `/data` is still `755 root:root`, the tmpfiles rule did not run; fix it
    with `chown user:users /data && chmod 700 /data` and investigate. (The group
    is `users`, gid 100 — `user:user` fails because no `user` group exists.)
+   Close the vault again when done: `sudo umount /data && sudo systemctl stop
+   systemd-cryptsetup@vault.service`.
 7. Log out and back in at SDDM, choosing **Hyprland (uwsm-managed)**.
 
 ## 5. Post-install
