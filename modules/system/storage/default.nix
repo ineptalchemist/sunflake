@@ -22,6 +22,29 @@
   flake.nixosModules.storage = { config, lib, ... }: {
     key = "sunflake:storage";
 
+    # The one prompt at boot is cryptroot's, so its policy is explicit rather
+    # than systemd's defaults. Both are crypttab(5) options, passed to
+    # systemd-cryptsetup by the generated unit:
+    #
+    #   timeout=0  no time limit on entering the passphrase (0 = wait
+    #              indefinitely). Already the default, but stated so a later
+    #              `timeout=` anywhere, or a changed default, cannot silently
+    #              start racing a long passphrase.
+    #   tries=0    keep asking (0 = indefinitely; the default gives up after
+    #              3). A mistyped passphrase must never cost the boot: the
+    #              stage-1 emergency shell is locked (root has no password in
+    #              the initrd), so giving up means a power cycle. Each try is a
+    #              full LUKS KDF pass, so this is not a practical brute-force
+    #              shortcut -- and whoever is at the console can reboot anyway.
+    #
+    # The device wait and the service are already unbounded: the cryptsetup
+    # generator writes TimeoutSec=infinity on the unit and JobTimeoutSec=infinity
+    # on dev-mapper-cryptroot.device. modules/checks/luks-prompt pins all of it.
+    boot.initrd.luks.devices.cryptroot.crypttabExtraOpts = [
+      "timeout=0"
+      "tries=0"
+    ];
+
     boot.initrd.luks.devices.vault.crypttabExtraOpts = lib.mkForce [ "noauto" ];
     fileSystems."/data".options = lib.mkForce [
       "compress=zstd"
