@@ -22,7 +22,9 @@
 
 # KNOWN DRIFT at the time this check was written (it fails until these are
 # fixed): portable and tower-nvidia still unlock vault in stage 1 and mount
-# /data at boot; only tower-amd carries the fix.
+# /data at boot; only tower-amd carries the fix. The vault's stage-2 entry is
+# checked too: without it `systemd-cryptsetup@vault.service` has no unit after
+# switch-root, and the documented on-demand unlock command does nothing.
 { self, inputs, ... }:
 {
   perSystem =
@@ -40,6 +42,16 @@
       configOf = host: self.nixosConfigurations.${host}.config;
       userOf = host: (configOf host).users.users.user or { };
       luksOf = host: (configOf host).boot.initrd.luks.devices or { };
+      # The vault's stage-2 crypttab lines (comments ignored): what
+      # systemd-cryptsetup@vault.service is generated from after switch-root.
+      vaultCrypttabOf =
+        host:
+        let
+          text = (configOf host).environment.etc."crypttab".text or "";
+          lines = lib.filter (l: l != "" && !(lib.hasPrefix "#" l)) (lib.splitString "\n" text);
+          fields = l: lib.filter (f: f != "") (lib.splitString " " l);
+        in
+        lib.filter (l: (fields l) != [ ] && builtins.head (fields l) == "vault") lines;
       opensshOf = host: (configOf host).services.openssh;
 
       # The workstation key, committed on purpose in every host that takes ssh
@@ -101,6 +113,20 @@
               problem "${host}: /data is mounted at boot without noauto -- it pulls the vault in"
             fi
           ''}
+          ${lib.optionalString (luksOf host ? vault) ''
+            # ${host}: the vault also needs a stage-2 crypttab entry, or the
+            # documented on-demand unlock has no unit to start after switch-root.
+          ''}
+          ${
+            if !(luksOf host ? vault) then
+              ""
+            else if vaultCrypttabOf host == [ ] then
+              ''problem "${host}: no stage-2 /etc/crypttab entry for vault -- systemctl start systemd-cryptsetup@vault.service would have no unit (sunflake modules/system/storage)"''
+            else if lib.any (l: !(lib.hasInfix "noauto" l)) (vaultCrypttabOf host) then
+              ''problem "${host}: the stage-2 crypttab entry for vault is not noauto -- boot would unlock it"''
+            else
+              ""
+          }
         '') hosts}
 
         ${lib.concatMapStringsSep "\n" (host: ''
