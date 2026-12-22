@@ -17,7 +17,7 @@ flake.nix                     inputs + `import-tree ./modules`
 flake.lock                    pinned inputs
 AGENTS.md                     agent entry point: points at README + the rig
 rigup.toml                    the host rig: extends ricebuddy's `nixos-rig`
-docs/                         reference docs (install, partitioning, srt, backup)
+docs/                         reference docs (install, partitioning, boot-prompt, srt, backup)
 plan/                         working notes and plans, indexed in plan/README.md
 wallpapers/                   the source images installed into ~/Pictures
 modules/
@@ -82,7 +82,7 @@ Three conventions worth knowing:
 ## Notes and plans
 
 `docs/` holds the long-form reference docs (`install.md`, `partitioning.md`,
-`srt.md`, `backup.md`); `plan/` holds the working notes that
+`boot-prompt.md`, `srt.md`, `backup.md`); `plan/` holds the working notes that
 used to live outside the repository. [`plan/README.md`](plan/README.md) is the
 index, with a status per note and the list of things that are deliberately *not*
 in Git (keys, tokens, browser profiles). Read it before rediscovering a result.
@@ -199,7 +199,8 @@ name, change it everywhere it is named — the host's `configuration.nix`,
 `"<user>@<host>"` key in `modules/home-manager.nix` — or the machine ends up with
 two accounts.
 
-The storage layout is [`docs/partitioning.md`](docs/partitioning.md).
+The storage layout is [`docs/partitioning.md`](docs/partitioning.md); the LUKS
+boot prompt's policy is [`docs/boot-prompt.md`](docs/boot-prompt.md).
 
 ## Building and deploying
 
