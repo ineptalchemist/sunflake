@@ -79,7 +79,7 @@
                   # without mounting it.
                   "@home/.snapshots" = { };
                   "@agents" = {
-                    mountpoint = "/srv";
+                    mountpoint = "/agents";
                     mountOptions = [
                       "compress=zstd"
                       "noatime"

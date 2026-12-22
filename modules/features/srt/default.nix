@@ -105,7 +105,7 @@
             "/tmp"
             # The shared bonsai store: srt's sandbox allows reads by default but
             # writes are allow-listed, so the store must be named here too.
-            "/srv/buddy/shared/bonsai"
+            "/agents/shared/bonsai"
           ];
           denyWrite = [ ];
         };

@@ -1,6 +1,6 @@
 # Storage policy shared by every host that has an encrypted vault.
 #
-# The vault carries only /data -- never /, /nix, /home or /srv -- so stage 1
+# The vault carries only /data -- never /, /nix, /home or /agents -- so stage 1
 # does not need it. Unlocking it at boot buys nothing and costs a second
 # passphrase prompt racing cryptroot's on one console; when they race, a right
 # passphrase typed into the wrong prompt fails the boot. disko registers every

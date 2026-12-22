@@ -6,7 +6,7 @@
 #
 # The host supplies what the rig cannot:
 #   * a `rootbuddy` command, guarded to the human account and a TTY;
-#   * pre-session snapper snapshots of /home and /srv;
+#   * pre-session snapper snapshots of /home and /agents;
 #   * a system-scope launch (sudo) with a default-deny network filter and
 #     resource limits. The system scope is what makes IPAddressDeny/Allow
 #     effective: a user scope accepts the properties but does not enforce them
@@ -244,8 +244,8 @@ in
               echo "rootbuddy: set ROOTBUDDY_NO_SNAPSHOT=1 to launch anyway" >&2
               exit 1
             fi
-            if ! snapper -c srv create -d "before rootbuddy $(date -Iseconds)" -p >&2; then
-              echo "rootbuddy: /srv snapshot failed; refusing to launch without one" >&2
+            if ! snapper -c agents create -d "before rootbuddy $(date -Iseconds)" -p >&2; then
+              echo "rootbuddy: /agents snapshot failed; refusing to launch without one" >&2
               echo "rootbuddy: set ROOTBUDDY_NO_SNAPSHOT=1 to launch anyway" >&2
               exit 1
             fi
@@ -377,7 +377,7 @@ in
         grep -q -- 'wait_for_dbus_proxy' ${lib.getExe rootbuddy}
         grep -q -- 'sleep 0.25' ${lib.getExe rootbuddy}
         grep -q -- 'snapper -c home create' ${lib.getExe rootbuddy}
-        grep -q -- 'snapper -c srv create' ${lib.getExe rootbuddy}
+        grep -q -- 'snapper -c agents create' ${lib.getExe rootbuddy}
         grep -q -- 'ROOTBUDDY_NO_SNAPSHOT' ${lib.getExe rootbuddy}
         grep -q -- 'refusing to launch' ${lib.getExe rootbuddy}
         ! grep -q -- 'create -d .* -u ' ${lib.getExe rootbuddy}

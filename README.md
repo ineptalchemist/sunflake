@@ -213,7 +213,7 @@ nix run .#home-manager -- switch --flake .#user@<host>
 
 On all four machine hosts, `rebuild` (`modules/features/rebuild`) wraps both switches.
 It resolves the checkout at runtime — `SUNFLAKE_DIR`, else a run from inside the
-repo, else `/srv/buddy/ricebuddy/repositories/sunflake` (the canonical portable
+repo, else `/agents/projects/sunflake` (the canonical portable
 checkout, when present), else `~/Projects/sunflake` — so it works from any
 directory:
 
@@ -325,7 +325,7 @@ sandboxed builds):
   systemd socket masked (the keyring is unreachable), no git credentials, no
   OpenCode credentials — a sandbox logs in itself and the login stays in its own
   home. `/nix/store` is read-only, and builds go through the host daemon. They
-  share one `buddy` UID and a workspace under `/srv/buddy`: `shared/`
+  share one `buddy` UID and a workspace under `/agents`: `shared/`
   (inbox/outbox, `common`, `tmp`, `troubleshooting`, per-buddy drops), `notes/`,
   and per-buddy state. The `<name>` commands open the `machinectl` session;
   `<name>-sandbox` runs the rig. The shared dirs use group ACLs and the human
@@ -334,7 +334,7 @@ sandboxed builds):
 - **rootbuddy is the user-space break-glass agent on `portable`**: it runs as
   `user`, outside the sandbox, for the user-session work the sandboxed buddies
   cannot reach — GUI and compositor, user systemd, `~/.config`, browser/app
-  data. It takes `/home` and `/srv` snapper snapshots before launch, then asks
+  data. It takes `/home` and `/agents` snapper snapshots before launch, then asks
   for your password at launch and enters a resource-limited **system scope**
   with a default-deny network filter; only a user-level, domain-allowlisting
   proxy on loopback is reachable. A failed snapshot aborts the launch;
@@ -508,8 +508,8 @@ sandboxed builds):
 - **The btrfs storage layout and the shared buddy workspace are in the tree**
   (2026-10-23; the layout was applied to `portable` on 2026-10-26): disko owns
   `portable`'s disk (`@`/`@nix`/`@home`/`@agents`, plus a separate vault on
-  `/data`), snapper covers `/home` and `/srv`, and one `buddy` uid runs the
-  three sandboxed rigs from `/srv/buddy`. The installer ISO was split out on
+  `/data`), snapper covers `/home` and `/agents`, and one `buddy` uid runs the
+  three sandboxed rigs from `/agents`. The installer ISO was split out on
   2026-12-21 into
   [`ineptalchemist/sunflake-installer`](https://github.com/ineptalchemist/sunflake-installer);
   its ISO carries this repo (locked) at `/iso/sunflake` and the flake inputs at
