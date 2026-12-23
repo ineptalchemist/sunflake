@@ -417,3 +417,10 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
 - **The USB is sensitive:** it contains the five input repositories (public
   now; no credentials).
   Wipe it or store it accordingly after the install.
+- **Partition labels are per-host now.** Fresh installs use labels such as
+  `sunflake-tower-amd-esp` and `sunflake-tower-amd-plain-esp` instead of the
+  old shared `disk-main-*` names, so `/dev/disk/by-partlabel` cannot alias to
+  another installed disk. Existing installs still carrying `disk-main-*`
+  labels must have their GPT partition labels updated (or keep a manually
+  UUID-pinned fstab) before the next `nixos-rebuild switch`; the generated
+  fstab and crypttab will otherwise point at labels that do not exist yet.

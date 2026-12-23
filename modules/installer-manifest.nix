@@ -72,6 +72,21 @@ let
     };
   };
 
+  # Every explicit GPT partition label a host's disko layout declares, in a
+  # stable order. Labels are global in /dev/disk/by-partlabel, so the
+  # installer checks these against every other attached disk before wiping
+  # the target. Missing labels come through as empty strings and fail the
+  # installer's host-contract check.
+  diskoPartitionLabels =
+    diskConfig:
+    let
+      cfg = import diskConfig;
+      disks = builtins.attrValues (cfg.disko.devices.disk or { });
+      labelsOfDisk =
+        disk: map (partition: partition.label or "") (builtins.attrValues (disk.content.partitions or { }));
+    in
+    lib.sort builtins.lessThan (lib.concatMap labelsOfDisk disks);
+
   # Every mountpoint a host's disko layout declares, translated under /mnt,
   # with /mnt first. The engine checks and chmods these after partitioning and
   # installing, so a layout without /data (tower-amd-plain) has no /mnt/data.
@@ -97,7 +112,12 @@ let
   # `./..` is this file's directory's parent: the flake root, so each
   # `diskoConfig` path resolves against the tree the installer locked.
   installerHosts = lib.mapAttrs (
-    _name: host: host // { mountPoints = diskoMountPoints (./.. + "/${host.diskoConfig}"); }
+    _name: host:
+    host
+    // {
+      mountPoints = diskoMountPoints (./.. + "/${host.diskoConfig}");
+      partitionLabels = diskoPartitionLabels (./.. + "/${host.diskoConfig}");
+    }
   ) installerHostsRaw;
 
 in

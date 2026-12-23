@@ -10,6 +10,11 @@
 # disko owns the partition table and every `fileSystems` entry;
 # `_hardware-configuration.nix` keeps only the non-storage facts. Running
 # disko is destructive and belongs to the installer, never a live system.
+#
+# Every GPT partition label is unique to this host. Disko's default
+# `disk-main-*` labels collide across installed disks, and /boot mounted via
+# the global /dev/disk/by-partlabel namespace can silently resolve to another
+# install's ESP.
 {
   disko.devices = {
     disk.main = {
@@ -19,6 +24,7 @@
         type = "gpt";
         partitions = {
           ESP = {
+            label = "sunflake-tower-amd-plain-esp";
             size = "1G";
             type = "EF00";
             content = {
@@ -33,6 +39,7 @@
           };
 
           root = {
+            label = "sunflake-tower-amd-plain-root";
             size = "100%";
             content = {
               type = "btrfs";

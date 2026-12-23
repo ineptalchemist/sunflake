@@ -40,6 +40,13 @@ LUKS device.
 
 Mount options: `compress=zstd,noatime`. The ESP uses `fmask=0077,dmask=0077`.
 
+Every partition has an explicit GPT label unique to its host (for `portable`:
+`sunflake-portable-esp`, `sunflake-portable-cryptroot`,
+`sunflake-portable-vault`). Disko's default `disk-main-*` labels are shared by
+every host and make `/dev/disk/by-partlabel` ambiguous when another installed
+disk is attached, so the installer also refuses to install if a planned label
+already exists on a different disk.
+
 The `.snapshots` subvolumes are created by disko because the NixOS snapper
 module writes configurations only; snapper requires a `.snapshots` subvolume
 inside each configured subvolume.
