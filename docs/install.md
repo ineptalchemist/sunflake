@@ -61,8 +61,9 @@ nix build .#installerTests.smoke
 ```
 
 It needs KVM, so it is not part of the installer repo's `nix flake check`.
-`nix build .#installerTests.e2e` goes further and installs `tower-amd` onto a
-blank virtual disk; it downloads the whole system inside the VM and is slow.
+`nix build .#installerTests.luks` goes further and installs encrypted
+`tower-amd` onto a blank virtual disk; it downloads the system and base desktop
+closure inside the VM and is slow (needs the network outside the sandbox).
 `nix build .#installerTests.e2ePlain` does the same for the unencrypted
 `tower-amd-plain` host, with no passphrase prompts.
 
@@ -82,13 +83,23 @@ blank virtual disk; it downloads the whole system inside the VM and is slow.
 4. **Let it run.** It partitions with disko, regenerates the selected host's hardware
    configuration on the machine, installs from the stick (the flake inputs
    by path, so no token is needed), stages the two passwords for the first
-   boot, and copies this repository to `~/Projects/sunflake`.
+   boot, builds the host's base desktop Home Manager generation
+   (`homeConfigurations."user@<host>-desktop"`) into the target store, stages
+   it for the first-boot activation service, and copies this repository to
+   `~/Projects/sunflake`. Only this desktop profile is prebuilt; the heavier
+   app and agent suite (`user@<host>`) is left for a later `rebuild home`.
 5. **Reboot and remove the stick.** Enter the LUKS passphrase for
    `cryptroot` when asked (none for `tower-amd-plain`; `vault` does not prompt
-   at boot), then
-   log in at SDDM as `user` with the password from step 3. Finish with the
-   first-boot steps below: the GitHub token, `gh auth login`, and
-   `rebuild home`.
+   at boot), then log in at SDDM as `user` with the password from step 3. The
+   first boot applies both passwords and activates the prebuilt base desktop
+   environment before SDDM starts, so Hyprland + Caelestia and the everyday
+   desktop utilities are ready at that first login — the desktop needs no
+   network or `rebuild home`. Set up the GitHub token and `gh auth login`
+   (below), then run `rebuild home` when you want the full profile's browser,
+   editors, office/media apps and agent stack (Hermes, Albedo, Bonsai, Cognee).
+   If the home activation fails, SDDM stays stopped; the error is in
+   `/var/lib/sunflake/home-activation.log` and `journalctl -u
+   sunflake-firstboot-home`.
 
 If it stops, the full output is in `/run/sunflake/install.log` on the live
 system. The manual steps below pick up from wherever it stopped: if disko
@@ -142,10 +153,12 @@ wipe.
    nix fmt -- --ci
    nix flake check
    nix build .#nixosConfigurations.portable.config.system.build.toplevel
+   nix build .#homeConfigurations."user@portable-desktop".activationPackage
    nix build .#homeConfigurations."user@portable".activationPackage
    ```
-   The last one is separate from the install and is the only one that compiles
-   Caelestia/Quickshell; it is also the check that the home config still builds.
+   The home builds are separate from the install and are the only ones that
+   compile Caelestia/Quickshell; they check both the installer's base desktop
+   profile and the full `rebuild home` profile.
 
 ## 2. Build and write the USB
 
@@ -218,14 +231,22 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
 
 ## 4. First boot
 
-1. Boot the installed system. SDDM takes VT1; Ctrl-Alt-F2 is a console. On
-   `portable`, sops-nix has already applied the `user` and `root` hashes from
-   `secrets/portable.yaml` during activation; log in with those passwords, not
-   the install-time root password. Do **not** run `passwd user`:
-   `users.mutableUsers = false` makes the encrypted file the source of truth and
-   the next activation would overwrite it. On the towers and `server`, which do not
-   import the sops module yet, log in as `root` with the install-time password
-   and run:
+1. Boot the installed system. SDDM takes VT1; Ctrl-Alt-F2 is a console. On an
+   automatic tower install, the first boot has already applied the installer
+   passwords and activated the prebuilt base desktop Home Manager generation
+   (`user@<host>-desktop`), so log in at SDDM as `user` with the password from
+   the installer; Hyprland + Caelestia and the everyday desktop utilities are
+   ready immediately. The full app/agent suite is not installed yet — run
+   `rebuild home` later (step 5) to switch to it. If the home activation
+   failed, SDDM stays stopped: switch to a console and read
+   `/var/lib/sunflake/home-activation.log` and `journalctl -u
+   sunflake-firstboot-home`. On `portable`, sops-nix has already
+   applied the `user` and `root` hashes from `secrets/portable.yaml` during
+   activation; log in with those passwords, not the install-time root password.
+   Do **not** run `passwd user`: `users.mutableUsers = false` makes the
+   encrypted file the source of truth and the next activation would overwrite
+   it. On a manual tower install (or `server`, which does not import the sops
+   module yet), log in as `root` with the install-time password and run:
    ```sh
    passwd user
    ```
@@ -279,7 +300,13 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
    writable file. If `~/.config/git/config` is a symlink into `/nix/store`,
    `programs.git` has come back into a home config and the helper write fails
    with "Read-only file system".
-5. Switch the home config. This is the source build; it takes a while.
+5. Switch the home config to the full profile (`user@<host>`) when you want the
+   optional app/agent suite, and for later changes. The automatic tower install
+   already activated the prebuilt base desktop generation (`user@<host>-desktop`)
+   on first boot; `rebuild home` builds the heavier full closure (browser,
+   editors, office/media apps, Hermes, Albedo, Bonsai, Cognee) and takes a
+   while. It is also required on the manual path, where no prebuilt home
+   generation was staged.
    ```sh
    rebuild home
    ```
@@ -301,7 +328,8 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
    is `users`, gid 100 — `user:user` fails because no `user` group exists.)
    Close the vault again when done: `sudo umount /data && sudo systemctl stop
    systemd-cryptsetup@vault.service`.
-7. Log out and back in at SDDM, choosing **Hyprland (uwsm-managed)**.
+7. After `rebuild home` (or any later home switch), log out and back in at
+   SDDM, choosing **Hyprland (uwsm-managed)**.
 
 ## 5. Post-install
 

@@ -54,9 +54,9 @@ in
   imports = [ inputs.zen-browser.homeModules.default ];
 
   # `setAsDefaultBrowser` below only *fills* the associations; it does not switch
-  # the file on. `xdg.mimeApps.enable` defaults to false and nothing else in this
-  # tree sets it, so without this line no `mimeapps.list` is written and the
-  # system default browser is silently not set.
+  # the file on. `home/desktop.nix` already enables `xdg.mimeApps` for the base
+  # desktop; keep this here so the browser module is self-contained and the
+  # browser entries still get a `mimeapps.list` even if imported alone.
   xdg.mimeApps.enable = true;
 
   programs.zen-browser = {

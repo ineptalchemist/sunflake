@@ -4,7 +4,7 @@
 # chrome and syntax colours follow the shell's palette on every scheme change.
 # The CLI writes ~/.config/zed/themes/caelestia.json at runtime; the `themes`
 # option here is deliberately unused, because Home Manager must not own that
-# path. `enableZed` in home/caelestia.nix turns the writer on.
+# path. `home/full.nix` turns `enableZed` on for this full-profile editor.
 #
 # `disable_ai` is the single switch that removes the agent panel, edit
 # prediction and inline assistant. Telemetry is off as well. The Nix and Lua

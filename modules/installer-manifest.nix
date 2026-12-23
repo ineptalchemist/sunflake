@@ -29,6 +29,11 @@ let
   # writes hashes and this tree's nixosModules.firstboot applies them after the
   # accounts exist. There is deliberately no host here that uses sops yet: that
   # needs the host age key restored before the wipe, which is not built.
+  #
+  # `desktopHome` names the base desktop Home Manager configuration the
+  # installer prebuilds and stages for first boot. It is explicit rather than
+  # derived from the host name: the full `user@<host>` profile adds the optional
+  # app/agent suite and is left for a later `rebuild home`.
   installerHostsRaw = {
     tower-amd = {
       diskoConfig = "modules/hosts/tower-amd/_disko.nix";
@@ -40,6 +45,7 @@ let
         "vault"
       ];
       passwords = "firstboot";
+      desktopHome = "user@tower-amd-desktop";
     };
     tower-amd-plain = {
       diskoConfig = "modules/hosts/tower-amd-plain/_disko.nix";
@@ -50,6 +56,7 @@ let
       # Unencrypted layout: no LUKS passphrase is asked for this host.
       luksDevices = [ ];
       passwords = "firstboot";
+      desktopHome = "user@tower-amd-plain-desktop";
     };
     tower-nvidia = {
       diskoConfig = "modules/hosts/tower-nvidia/_disko.nix";
@@ -61,6 +68,7 @@ let
         "vault"
       ];
       passwords = "firstboot";
+      desktopHome = "user@tower-nvidia-desktop";
     };
   };
 

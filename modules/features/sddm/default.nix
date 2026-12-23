@@ -23,7 +23,7 @@
       # (the config only resolves paths relative to the theme directory).
       #
       # Colours are Catppuccin Macchiato with rosewater as the accent — the
-      # same family as the Rosé Pine cursor (home/common.nix), so greeter,
+      # same family as the Rosé Pine cursor (home/desktop.nix), so greeter,
       # cursor and windows read as one desktop.
       astro =
         (pkgs.sddm-astronaut.override {
@@ -195,7 +195,7 @@
       #
       # Pick the **uwsm-managed** one. UWSM is what brings up
       # graphical-session.target, and the shell (home/caelestia.nix), the polkit
-      # agent (home/common.nix) and cliphist are all bound to that target —
+      # agent (home/desktop.nix) and cliphist are all bound to that target —
       # modules/features/hyprland says outright that nothing else starts it.
       # Logging into the bare entry yields a working Hyprland with no bar, no
       # launcher and no polkit prompts, and nothing errors to say so.

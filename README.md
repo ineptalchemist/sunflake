@@ -60,8 +60,8 @@ modules/
     rig/                      builds the agent rig; `rigs` is a top-level output
                               Nix's own flake check skips
 home/                         standalone home-manager configs (NOT under modules/)
-  common.nix  editor.nix  hyprsunset.nix  shell.nix  wallpapers.nix
-  hyprland.nix  caelestia.nix  browser.nix
+  desktop.nix  full.nix  editor.nix  hyprsunset.nix  shell.nix  wallpapers.nix
+  hyprland.nix  caelestia.nix  browser.nix  bonsai.nix  cognee.nix
   tower-amd.nix  tower-nvidia.nix  portable.nix  server.nix
   hypr/                       the compositor's Lua config tree — deployed to ~/.config/hypr/
   hypr-vars.lua hypr-user.lua the compositor overrides — deployed to ~/.config/caelestia/
@@ -150,8 +150,16 @@ nix flake check        # systems, checks and packages — including the agent ri
                        # (checks.sunflake-rig); home configs are NOT evaluated
 
 # Home configs are only evaluated by building one:
-nix build .#homeConfigurations."user@<host>".activationPackage
+nix build .#homeConfigurations."user@<host>-desktop".activationPackage  # base desktop
+nix build .#homeConfigurations."user@<host>".activationPackage          # full suite
 ```
+
+Every graphical host has two home profiles: `user@<host>-desktop` is the
+Hyprland + Caelestia desktop with its everyday utilities, and the fuller
+`user@<host>` adds the browser, editors, office/media apps and the agent stack
+(Hermes, Albedo, Bonsai, Cognee). The installer prebuilds only the desktop
+profile; `rebuild home` switches the same home-manager profile to the full one
+when wanted.
 
 `nixos-generate-config` output does not match this style — it writes
 single-line argument sets and lists — so run `nix fmt` after regenerating a
@@ -175,10 +183,16 @@ boots the installer ISO built from the installer repo,
    terminal UI: connect the network on its first screen, answer the questions
    (disk, two LUKS passphrases, the `root` and `user` passwords), and it runs
    the manual steps below — including regenerating the selected tower's hardware config
-   on the machine and staging the passwords for the first boot. The install
-   builds from the sources on the stick and needs a network. Run
-   `nix build .#installerTests.smoke` (needs KVM, in the installer repo)
-   before writing the stick.
+   on the machine, staging the passwords for the first boot, and building the
+   base desktop Home Manager generation (`user@<host>-desktop`) into the target
+   store. First boot applies the passwords and activates that prebuilt desktop
+   before SDDM, so the first login gets the Hyprland + Caelestia desktop with
+   its everyday utilities, with no network or `rebuild home` needed. The
+   heavier app/agent suite stays on the full `user@<host>` profile: run
+   `rebuild home` later to switch to it (it needs the GitHub token and network
+   first). The install builds from the sources on the stick and needs a
+   network. Run `nix build .#installerTests.smoke` (needs KVM, in the installer
+   repo) before writing the stick.
 3. **Manual path (`portable`, or a stopped install).** Run `disko` against the
    target, then `nixos-install --flake /iso/sunflake#portable` with the five
    `--override-input` paths. The install builds from the sources on the stick
@@ -196,8 +210,8 @@ The exact commands are in [`docs/install.md`](docs/install.md).
 Every host declares the account as `user`. If the installer created a different
 name, change it everywhere it is named — the host's `configuration.nix`,
    `home/<host>.nix` (the desktops, laptop and server each have one), and the matching
-`"<user>@<host>"` key in `modules/home-manager.nix` — or the machine ends up with
-two accounts.
+`"<user>@<host>"` / `"<user>@<host>-desktop"` keys in
+`modules/home-manager.nix` — or the machine ends up with two accounts.
 
 The storage layout is [`docs/partitioning.md`](docs/partitioning.md); the LUKS
 boot prompt's policy is [`docs/boot-prompt.md`](docs/boot-prompt.md).
@@ -259,7 +273,8 @@ so `user@server` is switched *on the server*, from a checkout there (`rebuild
 home`, or `nix run .#home-manager -- switch --flake .#user@server`); without one,
 the server keeps the home generation it last activated. The same is true for a
 change to `home/shell.nix` anywhere: build it with `nix build
-.#homeConfigurations."user@<host>".activationPackage` — `nix flake check` does
+.#homeConfigurations."user@<host>".activationPackage` (or the
+`user@<host>-desktop` profile the installer stages) — `nix flake check` does
 not evaluate home configurations — then switch it on the machine.
 
 `server`'s only way in is the committed public key (the workstation's
@@ -568,7 +583,7 @@ Chosen rather than blocked:
   something wants it; `fwupd` and `thermald` arrived with the P0 fill-out, and
   `avahi` (`nssmdns4`) + `systemd-resolved` arrived with the baseline review.
   (`services.gvfs` and `services.tumbler` left that list when thunar arrived —
-  `home/common.nix` and `modules/system/session`.)
+  `home/desktop.nix` and `modules/system/session`.)
 - **Flatpak is a second package manager, by design** — for GUI apps nixpkgs lacks
   or carries badly, and apps that must keep themselves current. That state lives
   in `/var/lib/flatpak`, outside the Nix store: `nix.gc` never reclaims it, and a

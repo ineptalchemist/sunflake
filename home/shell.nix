@@ -1,5 +1,5 @@
 # The user's shell and terminal toolbelt, on every host — including `server`,
-# which is why this file cannot live in `home/common.nix`: that one is
+# which is why this file cannot live in `home/desktop.nix`: that one is
 # graphical-only (polkit agent, cliphist, Qt plugin path).
 #
 # The theme story, in one place:
@@ -28,7 +28,7 @@
   # `home-manager switch` — the only place news can appear: home is standalone,
   # so `nixos-rebuild` never sees it, and `home-manager news` itself dumps the
   # whole history (`--unread` is not a CLI flag, it is reachable only through
-  # this setting). It lives here, not in home/common.nix, so `server` gets it.
+  # this setting). It lives here, not in home/desktop.nix, so `server` gets it.
   news.display = "show";
 
   programs.fish = {

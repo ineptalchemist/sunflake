@@ -26,7 +26,7 @@
 
     # What makes a GTK file manager functional: trash and remote mounts (gvfs)
     # and thumbnailing (tumbler). Nothing else pulls either in, and thunar in
-    # home/common.nix is the consumer.
+    # home/desktop.nix is the consumer.
     services.gvfs.enable = true;
     services.tumbler.enable = true;
 

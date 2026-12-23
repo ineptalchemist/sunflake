@@ -10,7 +10,7 @@
 #                both, so this is a taste decision, not a capacity one.
 #   * networkmanagerapplet — the shell's bar already has a network widget; a
 #                second tray icon is noise. Same argument would apply to
-#                blueman's applet (home/common.nix installs only the manager).
+#                blueman's applet (home/desktop.nix installs only the manager).
 #   * gpu-screen-recorder — only `caelestia record` wants it; the CLI's wrapper
 #                carries it and modules/features/recording provides the setcap
 #                gsr-kms-server.

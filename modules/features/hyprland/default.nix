@@ -27,6 +27,6 @@
       "gtk"
     ];
 
-    # The polkit agent is a user-session service and lives in home/common.nix.
+    # The polkit agent is a user-session service and lives in home/desktop.nix.
   };
 }

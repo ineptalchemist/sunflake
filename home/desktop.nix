@@ -1,23 +1,11 @@
-# Shared home config for every graphical host. A plain home-manager module, only
-# referenced from modules/home-manager.nix.
-{
-  inputs,
-  pkgs,
-  config,
-  ...
-}:
-let
-  # hermes-agent's flake never passes a release version into its Nix package,
-  # so the install stamp reports baseVersion 0.0.0 and every plugin manifest's
-  # `requires_hermes` gate rejects it. Override the stamp's version with the
-  # latest upstream release; bump it when the flake input moves. The desktop
-  # app is built from the same overridden package, so take it from this
-  # attribute instead of the flake's separate `desktop` output.
-  hermesVersion = "1.0.3";
-  hermes = inputs.hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
-    version = hermesVersion;
-  };
-in
+# Shared base desktop home config for every graphical host. A plain
+# home-manager module, only referenced from modules/home-manager.nix.
+#
+# This is the profile the installer prebuilds as `user@<host>-desktop`: the
+# Hyprland + Caelestia session and the everyday desktop utilities, without the
+# optional app and agent suite. The full `user@<host>` profile adds
+# home/full.nix on top of this file.
+{ pkgs, config, ... }:
 {
   # `home.username` / `home.homeDirectory` are set per host (home/<host>.nix) —
   # the account differs between machines, so it does not belong here.
@@ -46,12 +34,6 @@ in
 
   services.cliphist.enable = true; # clipboard history; wl-clipboard is system-side
 
-  # Package-only pin of the Albedo harness from the `albedo` flake input:
-  # ~/.albedo config and the daemon launch stay as they are outside Nix.
-  # services.albedo.enable is deliberately left off — that would adopt the
-  # module's daemon service and settings management.
-  programs.albedo.enable = true;
-
   # Qt applications follow the shell's colour scheme through qtengine — the
   # platform theme the caelestia CLI rewrites ~/.config/qtengine/ for on every
   # scheme change. Three things make that work here:
@@ -70,18 +52,6 @@ in
   # these in `environment.d`, which the user manager — and so the whole session
   # — reads at login. GUI apps do not read shell profiles.
   home.packages = with pkgs; [
-    # Wrapped, not plain `hermes`: the cognee memory plugin's private runtime
-    # venv (~/.cognee-plugin) loads manylinux wheels (numpy, onnxruntime,
-    # lancedb), and those dlopen libstdc++ from the *running process*, which
-    # nix-ld does not cover. LD_LIBRARY_PATH is set only for this wrapper so
-    # hermes and the cognee server it spawns can find the C/C++ runtime,
-    # without leaking the variable into every other program in the session.
-    (writeShellScriptBin "hermes" ''
-      export LD_LIBRARY_PATH="${stdenv.cc.cc.lib}/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-      exec ${hermes}/bin/hermes "$@"
-    '')
-    hermes.hermesDesktop
-
     qtengine
     darkly
     papirus-icon-theme
@@ -95,16 +65,15 @@ in
     # XDG_DATA_DIRS, and Xcursor searches there — same path papirus takes.
     rose-pine-cursor
 
-    # Desktop utilities. User-level on purpose: a system package would put them
-    # on every account, and none of these is a service. The one that looks like
-    # one, blueman, is deliberately only the manager — enabling
+    # Everyday desktop utilities. User-level on purpose: a system package would
+    # put them on every account, and none of these is a service. The one that
+    # looks like one, blueman, is deliberately only the manager — enabling
     # `services.blueman` would add a second bluetooth indicator next to the
     # shell's own widget, the same reason networkmanagerapplet stays out.
     pwvucontrol # volume mixer; pamixer is the CLI half (system/audio)
     blueman # bluetooth manager
     playerctl # MPRIS control
     loupe # images; imv's own desktop entries were all NoDisplay
-    kdePackages.kamoso # webcam photos/video; Qt, so it follows the shell's scheme
     # mpv with the MPRIS script: Caelestia's Players service reads MPRIS, so
     # this is what puts mpv in the media widget and on the hardware media keys.
     (mpv.override { scripts = [ mpvScripts.mpris ]; })
@@ -117,18 +86,7 @@ in
     file-roller # archives; the backend for Thunar's archive plugin
     gnome-disk-utility # disks: format, image write, SMART, benchmarks (udisks2/polkit)
     warehouse # Flatpak manager: installed apps, versions, data, remotes
-    # Visual git clients. Both are free (MIT) and stay on plain git state, so
-    # an agent can keep committing in the same checkout while they are open.
-    gittyup # native Qt history browser, line staging
-    github-desktop # GitHub's own Electron client
-    mission-center # GUI system monitor; btop remains the CLI view
-    # Backups. pika-backup is the GUI for borg repositories, usually an
-    # external disk; restic is the scriptable CLI in modules/system/cli. A
-    # scheduled restic timer needs a destination and a password in sops, so
-    # that is deliberately not guessed here — docs/backup.md has the options.
-    pika-backup
-    libreoffice # native, so the GTK theme applies; PDFs stay with Zathura
-    zathura # PDFs
+    zathura # PDFs and ebooks
     wf-recorder # manual fallback; `caelestia record` is the primary recorder
     xdg-utils # xdg-open/xdg-mime for the shell; the CLI carries its own copy
 
@@ -138,11 +96,11 @@ in
     adw-gtk3
   ];
 
-  # Default handlers for the apps above. `home/browser.nix` enables
-  # `xdg.mimeApps` and fills the browser entries; this adds the rest. The
-  # package list is read at build time, so the mappings track what each package
-  # ships instead of a hand-copied MIME list; order is priority (loupe before
-  # any later image handler).
+  # Default handlers for the everyday apps above. `home/browser.nix` adds the
+  # browser entries and `home/full.nix` adds the full profile's editor and
+  # office entries. The package list is read at build time, so the mappings
+  # track what each package ships instead of a hand-copied MIME list; order is
+  # priority (loupe before any later image handler).
   #
   # Zathura is deliberately *not* in that list: its comic plugin advertises
   # `application/zip`, `application/x-7z-compressed`, `application/x-rar`,
@@ -161,39 +119,6 @@ in
     ];
 
     defaultApplications = {
-      # Zed (home/editor.nix). `text/plain` is the important one: the Zen
-      # module claims it as a mkDefault, and this is what stops `xdg-open
-      # README.md` from opening a browser. The remaining entries are the code
-      # and data types Zed actually edits.
-      "text/plain" = "dev.zed.Zed.desktop";
-      "application/x-zerosize" = "dev.zed.Zed.desktop";
-      "application/json" = "dev.zed.Zed.desktop";
-      "application/toml" = "dev.zed.Zed.desktop";
-      "application/yaml" = "dev.zed.Zed.desktop";
-      "text/yaml" = "dev.zed.Zed.desktop";
-      "text/markdown" = "dev.zed.Zed.desktop";
-      "text/x-nix" = "dev.zed.Zed.desktop";
-      "text/x-lua" = "dev.zed.Zed.desktop";
-
-      # LibreOffice, native from home.packages below. These are the generic
-      # desktop ids the nixpkgs package exports; writer/calc/impress are named
-      # explicitly rather than putting LibreOffice in
-      # `defaultApplicationPackages`, because Writer also advertises
-      # `text/plain` (Zed owns that) and Draw advertises PDF (Zathura owns it).
-      "application/msword" = "writer.desktop";
-      "application/rtf" = "writer.desktop";
-      "application/vnd.oasis.opendocument.text" = "writer.desktop";
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document" = "writer.desktop";
-
-      "application/vnd.ms-excel" = "calc.desktop";
-      "text/csv" = "calc.desktop";
-      "application/vnd.oasis.opendocument.spreadsheet" = "calc.desktop";
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" = "calc.desktop";
-
-      "application/vnd.ms-powerpoint" = "impress.desktop";
-      "application/vnd.oasis.opendocument.presentation" = "impress.desktop";
-      "application/vnd.openxmlformats-officedocument.presentationml.presentation" = "impress.desktop";
-
       # Bazaar is a Flatpak now (modules/features/flatpak), but its exported
       # desktop entry still owns these schemes. Local `.flatpakref` files stay
       # with Warehouse through defaultApplicationPackages above.
@@ -226,7 +151,7 @@ in
   # icons), no Public share and no Templates: nothing here reads them, and a
   # fresh home should not grow folders for their own sake. Pictures and Videos
   # are what the caelestia screenshot and recording paths use; Downloads is
-  # what Zen uses.
+  # what Zen uses once the full profile is installed.
   xdg.userDirs = {
     enable = true;
     createDirectories = true;
@@ -268,26 +193,7 @@ in
     # left with no gvfs at all. environment.d is the copy a GUI is guaranteed
     # to read. `gnome.gvfs` because that is the build services.gvfs enables.
     GIO_EXTRA_MODULES = "${pkgs.gnome.gvfs}/lib/gio/modules:${pkgs.dconf.lib}/lib/gio/modules";
-
-    # Point Hermes's `terminal.backend: docker` directly at Podman.
-    HERMES_DOCKER_BINARY = "podman";
   };
-
-  # The gateway unit is written by `hermes gateway install` with the raw
-  # interpreter as ExecStart, so it never sees the `hermes` wrapper's
-  # LD_LIBRARY_PATH. The cognee memory server it spawns loads numpy from
-  # manylinux wheels, which need libstdc++ from the running process. A drop-in
-  # rather than the unit itself: hermes regenerates the main unit, drop-ins
-  # survive that.
-  xdg.configFile."systemd/user/hermes-gateway.service.d/10-ld-library-path.conf".text = ''
-    [Service]
-    Environment="LD_LIBRARY_PATH=${pkgs.stdenv.cc.cc.lib}/lib"
-    # The generated unit hardcodes the FHS PATH, so the gateway cannot see the
-    # Nix profile: `docker` (podman's dockerCompat shim) and `hermes` itself are
-    # invisible, and Hermes's docker terminal backend reports "Docker is not
-    # installed". The user manager already carries the session PATH; restore it.
-    Environment="PATH=%h/.nix-profile/bin:/nix/profile/bin:/etc/profiles/per-user/user/bin:/nix/var/nix/profiles/default/bin:/run/current-system/sw/bin:/run/wrappers/bin:/usr/local/bin:/usr/bin:/bin"
-  '';
 
   # The system timer in modules/features/flatpak updates the system
   # installation. Bazaar and Warehouse can also install into the *user*

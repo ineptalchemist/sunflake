@@ -23,7 +23,7 @@ return {
   -- `BreezeX-RosePineDawn-Linux` for the light scheme, but this table is
   -- static and the scheme is the CLI's to change, so one name only.
   --
-  -- Installed in home/common.nix. 24px is what the package ships, so the
+  -- Installed in home/desktop.nix. 24px is what the package ships, so the
   -- dots' `cursorSize = 24` is left as it is rather than overridden.
   cursorTheme = "BreezeX-RosePine-Linux",
 

@@ -23,11 +23,13 @@
     #
     # On: the two the shell needs (Hyprland's window colours, the terminal
     # palette), the toolkits (GTK/Qt), and the tools installed here that have a
-    # generated theme (btop, fuzzel, Zed). The terminal palette only reaches a
+    # generated theme (btop, fuzzel). The terminal palette only reaches a
     # *new* terminal because home/shell.nix re-emits sequences.txt at fish startup.
     #
     # Off: every application that is not installed — Discord, Spicetify,
     # Pandora, Warp, Chromium, htop (deliberately out), nvtop and cava.
+    # Zed is full-profile only (home/editor.nix + home/full.nix), so the base
+    # desktop keeps enableZed off; home/full.nix turns it on.
     cli.settings.theme = {
       enableTerm = true;
       enableHypr = true;
@@ -37,9 +39,8 @@
       enableFuzzel = true;
 
       # The theme file Zed reads, written to
-      # ~/.config/zed/themes/caelestia.json on every scheme change. Zed is
-      # installed by home/editor.nix.
-      enableZed = true;
+      # ~/.config/zed/themes/caelestia.json on every scheme change.
+      enableZed = lib.mkDefault false;
 
       enableDiscord = false;
       enableSpicetify = false;
@@ -167,7 +168,7 @@
         ];
 
         # Caelestia's default audio app; this tree installs it in
-        # home/common.nix, and the dots' table names it too.
+        # home/desktop.nix, and the dots' table names it too.
         audio = [ "pwvucontrol" ];
 
         # The shell's media widget reads MPRIS; mpv is what this tree installs.
