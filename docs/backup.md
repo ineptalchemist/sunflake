@@ -2,7 +2,7 @@
 
 Status: tools installed; the scheduled off-machine target is still a decision.
 
-`snapper` on `portable` snapshots `/home` and `/srv` hourly, and NixOS
+`snapper` on `portable` snapshots `/home` and `/agents` hourly, and NixOS
 generations own `/`. Both are rollback tools on the same disk. Neither survives
 a lost disk, a stolen laptop or a filesystem that will not mount. This page is
 about the copy that leaves the machine.
@@ -55,7 +55,7 @@ services.restic.backups.home = {
   initialize = true;
   paths = [
     "/home/user"
-    "/srv/buddy"
+    "/agents"
   ];
   exclude = [
     "/home/user/.cache"

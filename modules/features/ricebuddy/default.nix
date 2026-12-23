@@ -54,39 +54,38 @@
       # registry keeps the launcher names, ports, default repo and notes bind
       # in one place. `rootbuddy` has its own user-space module, not a sandbox
       # launcher.
-      # One domain per buddy, not a hand-picked list: the whole state tree is
-      # bound read-write (home/ is the sandbox $HOME anyway), and every other
-      # buddy's tree read-only, so an agent can inspect another's work without
-      # being able to damage it. The defaultRepo is a repo name under
-      # repositories/ and becomes the sandbox cwd.
+      # One domain per buddy, not a hand-picked list: every checkout under
+      # projects/ is visible read-only (so an agent can inspect another's work
+      # without being able to damage it), and the buddy's own projects are
+      # bound read-write on top. `defaultRepo` is a project name under
+      # projects/ and becomes the sandbox cwd.
       names = map (buddy: buddy.name) registry.buddies;
       buddies = builtins.listToAttrs (
         map (
           buddy:
           lib.nameValuePair buddy.name {
             inherit (buddy) port;
-            defaultRepo = "/srv/buddy/${buddy.name}/repositories/${buddy.defaultRepo}";
+            defaultRepo = "${registry.root}/projects/${buddy.defaultRepo}";
             rig = inputs.${buddy.name}.rigs.${system}."${buddy.name}-rig";
             extraBinds = [
               {
                 src = "${shared}/${buddy.name}";
                 mode = "rw";
               }
-              # The whole domain read-write: every checkout under repositories/
-              # is this buddy's to edit, with no per-repo list to maintain.
+              # Every checkout, read-only; the buddy's own projects below are
+              # bound read-write over it.
               {
-                src = "/srv/buddy/${buddy.name}";
-                mode = "rw";
+                src = "${registry.root}/projects";
+                mode = "ro";
               }
             ]
-            # Other buddies' checkouts, read-only. Their `home/` is left out on
-            # purpose: it holds that sandbox's credentials.
-            ++ map (other: {
-              src = "/srv/buddy/${other}/repositories";
-              mode = "ro";
-            }) (lib.remove buddy.name names)
+            # The buddy's own checkouts, read-write.
+            ++ map (project: {
+              src = "${registry.root}/projects/${project}";
+              mode = "rw";
+            }) buddy.projects
             ++ lib.optional (buddy.notes or false) {
-              src = "/srv/buddy/notes";
+              src = "${registry.root}/notes";
               mode = "rw";
             };
           }
@@ -114,7 +113,7 @@
             email = "${name}@sunflake.invalid";
           };
 
-          stateDir = "/srv/buddy/${name}";
+          stateDir = "${registry.root}/buddies/${name}";
           defaultRepo = buddy.defaultRepo;
           servicePort = buddy.port;
           extraBinds = commonBinds ++ buddy.extraBinds ++ [ loaderBind ];

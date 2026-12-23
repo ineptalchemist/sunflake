@@ -175,10 +175,10 @@
     };
   };
 
-  # A short path to the agents' workspace (the buddy tree under /srv), for the
-  # human's convenience only: the sandboxes never see $HOME. A symlink, so the
-  # tree stays where its permissions and bind maps expect it.
-  home.file."buddy".source = config.lib.file.mkOutOfStoreSymlink "/srv/buddy";
+  # A short path to the agents' workspace (the @agents tree under /agents), for
+  # the human's convenience only: the sandboxes never see $HOME. A symlink, so
+  # the tree stays where its permissions and bind maps expect it.
+  home.file."agents".source = config.lib.file.mkOutOfStoreSymlink "/agents";
 
   systemd.user.sessionVariables = {
     QT_QPA_PLATFORMTHEME = "qtengine";

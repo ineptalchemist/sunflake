@@ -65,8 +65,8 @@
           TIMELINE_LIMIT_MONTHLY = 0;
           TIMELINE_LIMIT_YEARLY = 0;
         };
-        srv = {
-          SUBVOLUME = "/srv";
+        agents = {
+          SUBVOLUME = "/agents";
           FSTYPE = "btrfs";
           ALLOW_USERS = [ "user" ];
           TIMELINE_CREATE = true;

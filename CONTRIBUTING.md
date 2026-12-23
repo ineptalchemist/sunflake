@@ -31,6 +31,12 @@ your change touches:
 nix build .#homeConfigurations."user@<host>".activationPackage
 ```
 
+For a change in shared home modules, evaluate the home `activationPackage`
+`drvPath`s first and build one per unique derivation — the four graphical homes
+currently share one derivation. A home-only change does not alter
+`nixosConfigurations`, so skip the host toplevel build unless system modules or
+their inputs changed.
+
 For system/desktop changes, also run the relevant check and say how you tested
 it (real-hardware tests are noted on the issue). Installer changes — the ISO,
 `sunflake-install`, its VM tests — live in their own repository,

@@ -18,12 +18,9 @@
       uid = 3000;
 
       registry = import ../../_buddies.nix;
+      inherit (registry) root;
       shared = registry.shared;
       names = map (b: b.name) registry.buddies;
-
-      # One workspace per buddy: the repositories root, where every checkout
-      # lives (the registry names no repos any more).
-      repoPaths = map (buddy: "/srv/buddy/${buddy.name}/repositories") registry.buddies;
 
       # The human-facing launchers. Each opens a logind session as `buddy` and
       # execs the inner sandbox launcher built by modules/features/ricebuddy.
@@ -47,11 +44,13 @@
       # human or a buddy creates stay group-writable despite umask 022. The
       # inbox is the exception: the human writes, the agents read.
       writable = [
-        "/srv/buddy/notes"
+        "${root}/notes"
+        # All source checkouts live under projects/; the default group ACL
+        # keeps files group-writable inside every project.
+        "${root}/projects"
       ]
       ++ map (lane: "${shared}/${lane}") (lib.remove "inbox" registry.lanes)
-      ++ map (name: "${shared}/${name}") names
-      ++ repoPaths;
+      ++ map (name: "${shared}/${name}") names;
 
       # `tmp` is for ephemeral hand-offs and `logs` is append-only history that
       # anything durable has been promoted out of (to bonsai); the rest keep the
@@ -66,28 +65,29 @@
           "-";
 
       dirs = [
-        "d /srv 0755 root root -"
-        "d /srv/buddy 0755 root root -"
+        "d ${root} 0755 root root -"
+        # Phase-2 placeholder: legacy ricebuddy state moves under orcus/.
+        "d ${root}/orcus 0755 root root -"
+        "d ${root}/buddies 0755 root root -"
+        # All source checkouts; setgid so files inherit group `buddies`.
+        "d ${root}/projects 2770 root buddies -"
         "d ${shared} 2755 root buddies -"
         "d ${shared}/inbox 2755 user buddies -"
       ]
       ++ map (lane: "d ${shared}/${lane} 2775 buddy buddies ${laneAge lane}") (
         lib.remove "inbox" registry.lanes
       )
-      ++ [ "d /srv/buddy/notes 2775 buddy buddies -" ]
+      ++ [ "d ${root}/notes 2775 buddy buddies -" ]
       ++ lib.concatMap (
         buddy:
         let
-          base = "/srv/buddy/${buddy.name}";
+          base = "${root}/buddies/${buddy.name}";
         in
         [
           "d ${shared}/${buddy.name} 2775 buddy buddies -"
           "d ${base} 0750 buddy buddies -"
           "d ${base}/home 0700 buddy buddies -"
         ]
-        # The only checkout root: a buddy owns its whole tree, so the
-        # repositories workspace always exists and needs no repo list.
-        ++ [ "d ${base}/repositories 2770 buddy buddies -" ]
       ) registry.buddies;
 
       acls = map (path: "a ${path} - - - - g:buddies:rwx,d:g:buddies:rwx") writable ++ [

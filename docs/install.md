@@ -321,7 +321,7 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
    sudo mount /data
    stat -c '%a %U:%G' /data          # expect 700 user users
    sudo snapper -c home list
-   sudo snapper -c srv list
+   sudo snapper -c agents list
    ```
    If `/data` is still `755 root:root`, the tmpfiles rule did not run; fix it
    with `chown user:users /data && chmod 700 /data` and investigate. (The group
@@ -371,7 +371,7 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
   reuse `portable`'s key.
 - Migrate and curate the notes, seed the buddy clones. `rootbuddy` is wired as
   the user-space command on `portable`; its first launch asks for the launch
-  password, snapshots `/home` and `/srv`, and starts behind the allowlisting
+  password, snapshots `/home` and `/agents`, and starts behind the allowlisting
   proxy. It opens in `/home/user`; the sunflake checkout is a `cd` away. A
   failed snapshot aborts the launch; `ROOTBUDDY_NO_SNAPSHOT=1` skips
   the check only if you deliberately want a session without a recovery point.

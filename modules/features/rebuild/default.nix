@@ -103,7 +103,7 @@
           # host checkout; other hosts fall through to `~/Projects/sunflake`.
           local d
           for d in \
-            "/srv/buddy/ricebuddy/repositories/sunflake" \
+            "/agents/projects/sunflake" \
             "$HOME/Projects/sunflake" \
             "$HOME/sunflake" \
             "$HOME/src/sunflake" \

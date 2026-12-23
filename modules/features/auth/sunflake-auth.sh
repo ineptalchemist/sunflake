@@ -35,7 +35,7 @@ find_repo() {
   fi
   local d
   for d in \
-    /srv/buddy/ricebuddy/repositories/sunflake \
+    /agents/projects/sunflake \
     "$HOME/Projects/sunflake" \
     "$HOME/sunflake" \
     "$HOME/src/sunflake" \

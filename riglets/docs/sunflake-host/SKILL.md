@@ -24,22 +24,22 @@ rig must not carry, because the sandboxed buddies read it too.
 Being able to write somewhere is not permission to. Per-repository `AGENTS.md`
 rules still decide: in a rig repository, follow that repo's conventions, and
 prefer a checkout of the repo you are changing over a copy elsewhere.
-`/srv/buddy/<name>/repositories/<repo>` is the deployed tree;
+`/agents/projects/<repo>` is the deployed tree;
 `~/Projects/rig-locks/<name>` is a separate checkout - pick one, and say which.
 
 ## Repos in this workspace
 
 | path | what it is |
 | --- | --- |
-| `/srv/buddy/ricebuddy/repositories/sunflake` | the host configuration (this rig's flake) |
-| `/srv/buddy/ricebuddy/repositories/ricebuddy` | the shared NixOS-domain rig |
-| `/srv/buddy/ricebuddy/repositories/buddybox` | the sandbox library |
+| `/agents/projects/sunflake` | the host configuration (this rig's flake) |
+| `/agents/projects/ricebuddy` | the shared NixOS-domain rig |
+| `/agents/projects/buddybox` | the sandbox library |
 | `~/Projects/rig-locks/{codebuddy,notebuddy,rootbuddy}` | the other buddy rigs |
 
 ## The shared bonsai store
 
-`/srv/buddy/shared/bonsai` is the one knowledge store every sandboxed buddy and
-the host share; `XDG_CONFIG_HOME=/srv/buddy/shared` points the `bonsai-mcp`
+`/agents/shared/bonsai` is the one knowledge store every sandboxed buddy and
+the host share; `XDG_CONFIG_HOME=/agents/shared` points the `bonsai-mcp`
 riglet at its `trunks.json`.
 
 Permissions are what make multi-user sharing work:
@@ -58,5 +58,5 @@ Permissions are what make multi-user sharing work:
 ## Handing off
 
 A change that belongs to a sandboxed buddy's session can be left as a note in
-`/srv/buddy/shared/outbox/` (the shared workspace README has the format), or
+`/agents/shared/outbox/` (the shared workspace README has the format), or
 committed here when the user asked you to act on their behalf.

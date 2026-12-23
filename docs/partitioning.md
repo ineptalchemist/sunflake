@@ -35,8 +35,8 @@ LUKS device.
 | `@nix` | `/nix` | store |
 | `@home` | `/home` | `/home/{user,buddy}` |
 | `@home/.snapshots` | — | snapper's snapshots of `/home` |
-| `@agents` | `/srv` | the agent workspace and notes (below) |
-| `@agents/.snapshots` | — | snapper's snapshots of `/srv` |
+| `@agents` | `/agents` | the agent workspace and notes (below) |
+| `@agents/.snapshots` | — | snapper's snapshots of `/agents` |
 
 Mount options: `compress=zstd,noatime`. The ESP uses `fmask=0077,dmask=0077`.
 
@@ -69,7 +69,7 @@ inside each configured subvolume.
 
 ## Snapshots and free space
 
-- `services.snapper` for `/home` and `/srv` (not `/`): hourly timeline, 24
+- `services.snapper` for `/home` and `/agents` (not `/`): hourly timeline, 24
   hourly / 7 daily / 4 weekly, no monthly or yearly, count-based retention, no
   qgroups.
 - `services.btrfs.autoScrub` is on (weekly) for every host in the shared boot
@@ -97,10 +97,11 @@ On `portable`, the `user` and `root` password hashes are supplied by sops-nix
 from `secrets/portable.yaml`; `users.mutableUsers = false`, so `passwd` does not
 change them. The host age key is at `/var/lib/sops-nix/key.txt` (`0600 root`).
 
-## Workspace (`/srv`, on `@agents`)
+## Workspace (`/agents`, on `@agents`)
 
 ```text
-/srv/buddy/                         0755 root:root
+/agents/                            0755 root:root
+├── orcus/                          0755 root:root      phase-2 placeholder
 ├── notes/                          2775 buddy:buddies   notebuddy + human; secrets go to /data
 ├── shared/                         2755 root:buddies
 │   ├── inbox/                      2755 user:buddies    human → agents, read-only to agents
@@ -112,14 +113,22 @@ change them. The host age key is at `/var/lib/sops-nix/key.txt` (`0600 root`).
 │   ├── codebuddy/                  2775 buddy:buddies
 │   ├── notebuddy/                  2775 buddy:buddies
 │   └── README.md                   0644 root:root       human-facing note
-├── ricebuddy/                      0750 buddy:buddies
-│   ├── home/                       0700 buddy:buddies   sandbox $HOME and state
-│   └── repositories/               2770 buddy:buddies
-│       ├── sunflake/               2770 buddy:buddies   the host checkout
-│       └── ricebuddy/              2770 buddy:buddies   the rig's own checkout
-├── codebuddy/…                     work/ is the default checkout; repositories/codebuddy/ is its rig
-└── notebuddy/…                     same, plus a read-write bind of notes/
+├── projects/                       2770 root:buddies    all source checkouts; setgid + default group ACL
+│   ├── sunflake/                   2770 buddy:buddies   the host checkout
+│   ├── ricebuddy/                  2770 buddy:buddies   the rig's own checkout
+│   ├── buddybox/                   2770 buddy:buddies   the sandbox library
+│   └── …                           sunflake-installer (ricebuddy), portfolio/yapchat-design/bonsai-appview (codebuddy), notebuddy
+└── buddies/
+    ├── ricebuddy/                  0750 buddy:buddies
+    │   └── home/                   0700 buddy:buddies   sandbox $HOME and state
+    ├── codebuddy/…                 same
+    └── notebuddy/…                 same, plus a read-write bind of notes/
 ```
+
+Each buddy's sandbox binds its own projects read-write, every other checkout
+under `projects/` read-only (so an agent can inspect another's work without
+being able to damage it), `shared/` lanes, and — for `notebuddy` — `notes/`.
+No buddy sees another's `buddies/<name>/home/`.
 
 Writable directories get a default group ACL `g:buddies:rwx` so files stay
 group-writable despite the umask; `inbox` gets `g:buddies:r-x` and is mounted
@@ -147,7 +156,7 @@ agent versus agent.
 the recovery tasks the sandboxed buddies cannot reach (the user systemd
 manager, the compositor, `~/.config`, app data). It is not an isolation
 boundary. Its root path is a human-approved `sudo` password prompt; its file
-recovery is the pre-session `/home` and `/srv` snapper snapshots. The launch is
+recovery is the pre-session `/home` and `/agents` snapper snapshots. The launch is
 also a password prompt into a resource-limited system scope with a
 default-deny network filter: only a user-level domain-allowlisting proxy on
 loopback is reachable, and the allowlist is root-owned at
