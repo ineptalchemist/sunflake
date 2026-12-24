@@ -127,9 +127,31 @@ printf 'access-tokens = github.com=%s\n' "$token" >> "$AUTH_TMP/root.conf"
 sudo install -d -m 700 /root/.config/nix
 sudo install -m 600 "$AUTH_TMP/root.conf" /root/.config/nix/nix.conf
 
+# 4b. Orcus (uid 3001): the host/orchestrator account gets the same token in
+#     its own 0600 nix.conf, so its private-input fetches work without
+#     reading the human's home. Skipped where the account does not exist
+#     (`server`); `install -d -o orcus` needs sudo, and /agents/orcus is
+#     0700 orcus, so this only ever runs as the human (the script already
+#     refuses root).
+orcus_installed=0
+if id orcus >/dev/null 2>&1; then
+  sudo install -d -m 700 -o orcus -g orcus /agents/orcus
+  sudo install -d -m 700 -o orcus -g orcus /agents/orcus/.config
+  sudo install -d -m 700 -o orcus -g orcus /agents/orcus/.config/nix
+  if sudo test -f /agents/orcus/.config/nix/nix.conf; then
+    sudo cat /agents/orcus/.config/nix/nix.conf \
+      | grep -vE '^[[:space:]]*access-tokens[[:space:]]*=[[:space:]]*github\.com=' > "$AUTH_TMP/orcus.conf" || true
+  else
+    : > "$AUTH_TMP/orcus.conf"
+  fi
+  printf 'access-tokens = github.com=%s\n' "$token" >> "$AUTH_TMP/orcus.conf"
+  sudo install -m 600 -o orcus -g orcus "$AUTH_TMP/orcus.conf" /agents/orcus/.config/nix/nix.conf
+  orcus_installed=1
+fi
+
 info "wrote the nix access-token from: $token_source"
 
-# 5. Verify both accounts can fetch a private input.
+# 5. Verify each account can fetch a private input.
 fail=0
 if nix flake metadata github:ineptalchemist/buddybox --no-write-lock-file >/dev/null 2>&1; then
   info "user: private fetch OK"
@@ -142,6 +164,15 @@ if sudo nix flake metadata github:ineptalchemist/buddybox --no-write-lock-file >
 else
   info "root: private fetch FAILED"
   fail=1
+fi
+if [ "$orcus_installed" -eq 1 ]; then
+  # -H so HOME is orcus's own, where its nix.conf lives.
+  if sudo -H -u orcus nix flake metadata github:ineptalchemist/buddybox --no-write-lock-file >/dev/null; then
+    info "orcus: private fetch OK"
+  else
+    info "orcus: private fetch FAILED"
+    fail=1
+  fi
 fi
 
 if [ "$fail" -ne 0 ]; then

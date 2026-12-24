@@ -51,6 +51,10 @@
       # `buddy` launcher.
       self.nixosModules.buddy
 
+      # Orcus: the host/orchestrator account (uid 3001) — the `orcus`
+      # launcher and `orcus-run`. Own home and token, no human session.
+      self.nixosModules.orcus
+
       # srt-opencode: the same rig, under Anthropic's sandbox runtime. Opt-in;
       # ricebuddy remains the default sandboxed launcher.
       self.nixosModules.srt

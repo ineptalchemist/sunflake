@@ -8,10 +8,12 @@
 # rebuild that cannot fetch an input (HTTP 401/404/rate limit) while `gh` and
 # `git` still work — they read the keyring live.
 #
-# The command makes the copy right again in the two places Nix reads it:
+# The command makes the copy right again in the places Nix reads it:
 #
-#   ~/.config/nix/nix.conf        user  — `rebuild home`, `nix flake check`
-#   /root/.config/nix/nix.conf    root  — `sudo nixos-rebuild switch`
+#   ~/.config/nix/nix.conf              user  — `rebuild home`, `nix flake check`
+#   /root/.config/nix/nix.conf          root  — `sudo nixos-rebuild switch`
+#   /agents/orcus/.config/nix/nix.conf  orcus — the host/orchestrator account
+#                                             (uid 3001), when it exists
 #
 # Preferred credential: the read-only fine-grained PAT stored in
 # secrets/portable.yaml as `github-nix-token`. Failing that it uses the

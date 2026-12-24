@@ -10,7 +10,7 @@ self:
 {
   config.riglets.sunflake-host = {
     meta = {
-      description = "You are the sunflake host agent: unsandboxed, running as the human, with the live session, sudo and every buddy checkout reachable";
+      description = "You are the sunflake host agent: OpenCode as `orcus` (uid 3001) — unsandboxed, with the journal, KVM, every project checkout and the shared workspace, but no human session, keyring or sudo";
       intent = "playbook";
       disclosure = lib.mkDefault "lazy";
       status = "experimental";
@@ -22,7 +22,7 @@ self:
       ];
       whenToUse = [
         "deciding whether a task belongs to the host agent or a sandboxed buddy"
-        "a step needs the live machine, the user session, or sudo"
+        "a step needs the system journal, KVM, or a checkout outside a buddy's binds"
       ];
     };
 

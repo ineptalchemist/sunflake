@@ -83,11 +83,27 @@ inside each configured subvolume.
 | --- | --- | --- | --- | --- |
 | `user` | 1001 | `users`, `wheel`, `networkmanager`, `video`, `render`, `input`, `buddies` | `/home/user` | the human |
 | `buddy` | 3000 | `buddies` | `/home/buddy` | one uid for the three sandboxed agents |
+| `orcus` | 3001 | `orcus`, `buddies`, `systemd-journal`, `kvm` | `/agents/orcus` | the host/orchestrator agent (OpenCode, unsandboxed) |
 
 The `buddy` account is locked (no password). `machinectl` opens a session as
 `buddy` after authenticating *you* (the polkit rule in
 `modules/features/buddy`); the account has no `wheel`, `video`, `render` or
 `docker` membership, each of which would undo the separation.
+
+The `orcus` account hosts the orchestrator: OpenCode runs there, unsandboxed,
+on its own uid. The human launches it with `orcus` (a `machinectl` wrapper in
+`modules/features/orcus`, authenticated by the same polkit rule as `buddy`);
+inside the session `orcus-run` sets the environment (`HOME`,
+`XDG_CONFIG_HOME`, … — orcus's own home, never the shared tree) and execs
+this repo's rig entrypoint with cwd `/agents/projects/sunflake`. The account
+has what its work needs and nothing of the human session: `systemd-journal`
+for `journalctl`, `kvm` for VM tests, `buddies` for the shared workspace and
+project checkouts — but no `wheel`, no password (unreachable over ssh), no
+human keyring, ssh or display session. Its home is `/agents/orcus` (0700);
+the legacy `/agents/orcus/ricebuddy` tree is its old state, kept for phase 2.
+Its credentials are its own: `gh auth login` once as orcus, a git identity,
+and a Nix token at `/agents/orcus/.config/nix/nix.conf` (0600) — written by
+`sunflake-auth` (run as the human) or by hand from `gh auth token`.
 
 `rootbuddy` is not an account: it is a system command that runs as `user` (see
 `modules/features/rootbuddy`). It exists for the user-session work the
@@ -101,7 +117,8 @@ change them. The host age key is at `/var/lib/sops-nix/key.txt` (`0600 root`).
 
 ```text
 /agents/                            0755 root:root
-├── orcus/                          0755 root:root      phase-2 placeholder
+├── orcus/                          0700 orcus:orcus     the host agent's home (uid 3001)
+│   └── ricebuddy/                  0700 orcus:orcus     legacy state (pre-/agents/projects layout)
 ├── notes/                          2775 buddy:buddies   notebuddy + human; secrets go to /data
 ├── shared/                         2755 root:buddies
 │   ├── inbox/                      2755 user:buddies    human → agents, read-only to agents

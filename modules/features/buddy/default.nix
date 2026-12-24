@@ -66,8 +66,6 @@
 
       dirs = [
         "d ${root} 0755 root root -"
-        # Phase-2 placeholder: legacy ricebuddy state moves under orcus/.
-        "d ${root}/orcus 0755 root root -"
         "d ${root}/buddies 0755 root root -"
         # All source checkouts; setgid so files inherit group `buddies`.
         "d ${root}/projects 2770 root buddies -"
