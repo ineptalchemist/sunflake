@@ -47,14 +47,14 @@ a module.
 - `wallpapers/` + `home/wallpapers.nix` — the image set, installed into
   `~/Pictures/Wallpapers` where Caelestia scans. The files are in Git so a
   reinstall does not depend on a copy in someone's Pictures directory.
-- `modules/features/buddy/` — the shared `buddy` account, the `/srv/buddy`
+- `modules/features/buddy/` — the shared `buddy` account, the `/agents`
   workspace (tmpfiles + group ACLs), and the three human-facing launchers.
 - `modules/features/ricebuddy/` — the three sandboxed buddies' inner
   `<name>-sandbox` launchers, built with `buddybox.lib.mkSandbox` from each rig
   input (`ricebuddy`, `codebuddy`, `notebuddy`). The bwrap argv, the init stage
   and the argv check live in buddybox, not here.
 - `modules/features/rootbuddy/` — the user-space break-glass `rootbuddy`
-  command: `/home` and `/srv` snapshots, a resource-limited system scope with a
+  command: `/home` and `/agents` snapshots, a resource-limited system scope with a
   default-deny egress filter and a loopback allowlisting proxy, and a zenity
   sudo askpass. It runs as `user`, outside the buddybox sandbox; there is no
   separate rootbuddy account.
@@ -76,7 +76,7 @@ fine; vendoring its instructions or tools is not.
   domain checks. A change to one is made in a session checked out on that repo,
   under that repo's rules. That keeps each rig light: it carries only its own
   context and tools, and improves itself there. The host agent may work in
-  `repositories/ricebuddy` because that is its own rig; changing it affects both
+  `projects/ricebuddy` because that is its own rig; changing it affects both
   the host agent and the sandboxed ricebuddy, so verify both. `codebuddy`,
   `notebuddy` and `rootbuddy` are not mounted here.
 - **`buddybox` is shared infrastructure, and a ricebuddy write domain.** It
@@ -89,7 +89,7 @@ fine; vendoring its instructions or tools is not.
   `stateDir`, `defaultRepo`, `servicePort`, `gitIdentity`, `extraBinds` and the
   check. Keep that interface stable; do not pull rig internals into this repo.
 - **Cross-agent data is not source sharing.** Use
-  `/srv/buddy/shared/{inbox,outbox,common,tmp,troubleshooting}` for hand-offs.
+  `/agents/shared/{inbox,outbox,common,tmp,troubleshooting}` for hand-offs.
   Do not add another buddy's `work/` or `home/` to a sandbox bind, and do not
   add another rig's tools to the host agent's PATH.
 - **Cross-repo changes are separate reviews.** If a change needs sunflake and a
