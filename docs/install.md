@@ -385,6 +385,61 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
   `~/.ssh`, `~/.gnupg`, Nix/gh/git tokens or browser profiles. The two proxies
   stop when the last rootbuddy session exits.
 
+## Migrate existing `disk-main-*` labels
+
+Older installs have the shared GPT labels `disk-main-ESP`,
+`disk-main-cryptroot`, `disk-main-root` and `disk-main-vault`. A manual
+UUID-pinned `/etc/fstab` is **not** a substitute for relabeling: NixOS manages
+`/etc/fstab` through `/etc/static/fstab` and rewrites it on activation, and a
+new generation's initrd also locates root, `/nix`, `/home`, `/agents`,
+`cryptroot` and `vault` by the labels below. After switching to the new
+configuration without relabeling, the initrd cannot unlock/mount the root
+pool even if the current system appears fine.
+
+| Host | Old GPT label | New GPT label |
+| --- | --- | --- |
+| `tower-amd` | `disk-main-ESP` | `sunflake-tower-amd-esp` |
+| `tower-amd` | `disk-main-cryptroot` | `sunflake-tower-amd-cryptroot` |
+| `tower-amd` | `disk-main-vault` | `sunflake-tower-amd-vault` |
+| `tower-amd-plain` | `disk-main-ESP` | `sunflake-tower-amd-plain-esp` |
+| `tower-amd-plain` | `disk-main-root` | `sunflake-tower-amd-plain-root` |
+| `tower-nvidia` | `disk-main-ESP` | `sunflake-tower-nvidia-esp` |
+| `tower-nvidia` | `disk-main-cryptroot` | `sunflake-tower-nvidia-cryptroot` |
+| `tower-nvidia` | `disk-main-vault` | `sunflake-tower-nvidia-vault` |
+| `portable` | `disk-main-ESP` | `sunflake-portable-esp` |
+| `portable` | `disk-main-cryptroot` | `sunflake-portable-cryptroot` |
+| `portable` | `disk-main-vault` | `sunflake-portable-vault` |
+
+Safe order for an existing install:
+
+1. From the running fixed tree, build and register the **new generation**
+   without switching the live system: `sudo nixos-rebuild boot --flake
+   ~/Projects/sunflake#<host>`. This writes a boot entry whose initrd and
+   `/etc` use the new labels.
+2. Boot the installer USB (so the target disk is not in use). Verify the disk
+   by serial/WWN, then change the GPT names on that disk, replacing the path
+   with its `/dev/disk/by-id/...` link:
+   ```sh
+   # tower-amd, three partitions:
+   sudo sgdisk -c 1:sunflake-tower-amd-esp \
+               -c 2:sunflake-tower-amd-cryptroot \
+               -c 3:sunflake-tower-amd-vault \
+               /dev/disk/by-id/ata-ST2000DM008-2FR102_ZFL22EVQ
+   # tower-amd-plain, two partitions:
+   sudo sgdisk -c 1:sunflake-tower-amd-plain-esp \
+               -c 2:sunflake-tower-amd-plain-root \
+               /dev/disk/by-id/...
+   sudo partprobe /dev/disk/by-id/...
+   sudo udevadm settle
+   ls -l /dev/disk/by-partlabel/sunflake-<host>-*
+   ```
+   For `tower-nvidia`/`portable`, use the three partition names from the
+   table above (`1` ESP, `2` cryptroot, `3` vault).
+3. Reboot the target disk into the **new** generation (the default you
+   registered in step 1). Do not select the old generation after relabeling:
+   its initrd still looks for `disk-main-*` and cannot boot. If anything goes
+   wrong, boot the installer USB and repair/roll back from there.
+
 ## Traps
 
 - **The ISO carries the locked sunflake tree, not a working copy.**
@@ -418,9 +473,12 @@ the live system should show `/iso/sunflake` and `/iso/repos/{buddybox,ricebuddy,
   now; no credentials).
   Wipe it or store it accordingly after the install.
 - **Partition labels are per-host now.** Fresh installs use labels such as
-  `sunflake-tower-amd-esp` and `sunflake-tower-amd-plain-esp` instead of the
-  old shared `disk-main-*` names, so `/dev/disk/by-partlabel` cannot alias to
-  another installed disk. Existing installs still carrying `disk-main-*`
-  labels must have their GPT partition labels updated (or keep a manually
-  UUID-pinned fstab) before the next `nixos-rebuild switch`; the generated
-  fstab and crypttab will otherwise point at labels that do not exist yet.
+  `sunflake-tower-amd-esp` instead of the old shared `disk-main-*` names, so
+  `/dev/disk/by-partlabel` cannot alias to another host's installed disk. The
+  uniqueness is per host, not per disk instance: two installs of the same host
+  (a cloned disk, or a reinstall done while the old disk was detached) still
+  collide if attached together. The installer preflight only sees disks
+  attached when it runs, and invoking `disko` directly bypasses that preflight.
+  Existing installs still carrying `disk-main-*` labels must be relabeled before
+  booting a generation built from this tree — see "Migrate existing
+  `disk-main-*` labels" below.

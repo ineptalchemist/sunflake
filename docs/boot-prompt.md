@@ -30,7 +30,7 @@ evaluate to the same values; `tower-amd-plain` and `server` have no LUKS.
 | Fact | Value | Where it comes from |
 | --- | --- | --- |
 | stage 1 | systemd | `boot.initrd.systemd.enable` (the 26.05 default) |
-| stage-1 crypttab | `cryptroot /dev/disk/by-partlabel/disk-main-cryptroot - timeout=0,tries=0,discard`<br>`vault /dev/disk/by-partlabel/disk-main-vault - noauto` | `modules/system/storage` + disko |
+| stage-1 crypttab | `cryptroot /dev/disk/by-partlabel/sunflake-tower-amd-cryptroot - timeout=0,tries=0,discard`<br>`vault /dev/disk/by-partlabel/sunflake-tower-amd-vault - noauto` (other hosts use their own per-host labels) | `modules/system/storage` + disko |
 | prompts at boot | `cryptroot` only | `noauto` on `vault` |
 | `/data` | `/dev/mapper/vault`, btrfs, `compress=zstd,noatime,noauto` | `modules/system/storage` |
 | console keymap | `KEYMAP=us` in the initrd's `/etc/vconsole.conf` | `console.keyMap` (`modules/system/locale`) |

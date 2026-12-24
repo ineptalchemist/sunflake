@@ -45,7 +45,12 @@ Every partition has an explicit GPT label unique to its host (for `portable`:
 `sunflake-portable-vault`). Disko's default `disk-main-*` labels are shared by
 every host and make `/dev/disk/by-partlabel` ambiguous when another installed
 disk is attached, so the installer also refuses to install if a planned label
-already exists on a different disk.
+already exists on a different disk (`modules/checks/partition-labels` checks
+all four disko hosts). This uniqueness is per host profile, not per disk
+instance: two installs of the same host, or a manual `disko` run that bypasses
+the installer, can still produce colliding labels if both disks are attached.
+Keep at most one disk per host attached at a time, or relabel/rewrite the
+imaging workflow when cloning.
 
 The `.snapshots` subvolumes are created by disko because the NixOS snapper
 module writes configurations only; snapper requires a `.snapshots` subvolume
