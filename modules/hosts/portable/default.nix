@@ -72,6 +72,10 @@
       # Podman: daemonless, rootless OCI containers + `docker` CLI shim.
       self.nixosModules.podman
 
+      # Android debugging: `adb`/`fastboot` on PATH. Device access comes from
+      # systemd 258's uaccess tagging; the old `adbusers` group is gone.
+      self.nixosModules.android
+
       # `rebuild` — system + home switches, and their launcher entries.
       self.nixosModules.rebuild
 

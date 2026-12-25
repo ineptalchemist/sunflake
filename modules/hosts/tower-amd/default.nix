@@ -68,6 +68,10 @@
       # second package manager, deliberately: see the README.
       self.nixosModules.flatpak
 
+      # Android debugging: `adb`/`fastboot` on PATH. Device access comes from
+      # systemd 258's uaccess tagging; the old `adbusers` group is gone.
+      self.nixosModules.android
+
       # `rebuild` — system + home switches, and their launcher entries.
       self.nixosModules.rebuild
 
