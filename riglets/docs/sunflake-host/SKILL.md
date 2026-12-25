@@ -54,8 +54,7 @@ buddies read it too.
 Being able to write somewhere is not permission to. Per-repository `AGENTS.md`
 rules still decide: in a rig repository, follow that repo's conventions, and
 prefer a checkout of the repo you are changing over a copy elsewhere.
-`/agents/projects/<repo>` is the deployed tree; `~/Projects/rig-locks/<name>`
-is a separate checkout - pick one, and say which.
+`/agents/projects/<repo>` is the deployed tree; that is the copy you work in.
 
 ## Repos in this workspace
 
