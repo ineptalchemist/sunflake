@@ -886,7 +886,6 @@
     "quickshell": {
       "inputs": {
         "nixpkgs": [
-          "caelestia",
           "nixpkgs"
         ]
       },

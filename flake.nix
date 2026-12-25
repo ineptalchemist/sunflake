@@ -41,7 +41,12 @@
       # Upstream's quickshell input points at git.outfoxxed.me, which now
       # answers 401 and makes git prompt for a username. The same revisions
       # are public on GitHub; keep the locked revision, just change the forge.
-      inputs.quickshell.url = "github:outfoxxed/quickshell";
+      # Restate the nixpkgs follows because overriding the nested input drops
+      # upstream's follows declaration.
+      inputs.quickshell = {
+        url = "github:outfoxxed/quickshell";
+        inputs.nixpkgs.follows = "nixpkgs";
+      };
     };
 
     # Zen Browser, which nixpkgs does not carry — the init PR,
