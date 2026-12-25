@@ -40,6 +40,8 @@ buddies read it too.
 
 ## Bootstrap (first run as orcus)
 
+- `opencode auth login` — your own model-provider login; Orcus has its
+  own XDG dirs, so the human's OpenCode login is not reused.
 - `gh auth login` — your own GitHub login, stored in your own home.
 - Set your git identity: `git config --global user.name …` /
   `user.email …` (the buddies use `<name>@sunflake.invalid`).
