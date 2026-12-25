@@ -101,6 +101,15 @@ closure inside the VM and is slow (needs the network outside the sandbox).
    `/var/lib/sunflake/home-activation.log` and `journalctl -u
    sunflake-firstboot-home`.
 
+   **On a multi-disk machine, check the firmware boot order.** The install
+   writes its own ESP and adds a UEFI entry for it, but it does not move that
+   entry ahead of an existing installed disk. The firmware can keep booting
+   the old system silently. Pick the new disk's `Linux Boot Manager` entry in
+   the firmware boot menu, or reorder `BootOrder` with `efibootmgr`; verify the
+   entry's `HD(1,GPT,<uuid>...)` matches the new ESP. The per-host partition
+   labels isolate `/boot`, `/`, and LUKS between installs, but they do not
+   choose the boot disk.
+
 If it stops, the full output is in `/run/sunflake/install.log` on the live
 system. The manual steps below pick up from wherever it stopped: if disko
 already ran, start at `nixos-install` with `/mnt` still mounted.
@@ -482,3 +491,28 @@ Safe order for an existing install:
   Existing installs still carrying `disk-main-*` labels must be relabeled before
   booting a generation built from this tree — see "Migrate existing
   `disk-main-*` labels" below.
+- **The installer does not set firmware boot priority.** With another installed
+  disk still attached, the new UEFI entry is appended to `BootOrder` rather
+  than made first. Select the new entry at boot or reorder `BootOrder` with
+  `efibootmgr`; the per-host labels keep the systems from sharing `/boot`,
+  `/`, or LUKS data, but they do not select the boot disk.
+- **Quickshell comes from GitHub, not `git.outfoxxed.me`.** Upstream
+  `caelestia` still points its `quickshell` input at a forge that now returns
+  401 and makes git prompt for a username. The root flake overrides it to
+  `github:outfoxxed/quickshell` and restates `inputs.nixpkgs.follows`; keep both
+  when updating either input. The locked revision and narHash are unchanged.
+
+## Validation record (2026-12-25)
+
+The per-host labels and installer were verified together with sunflake
+`d13e1de` and installer `5571528`. The tested ISO SHA-256 was
+`4560529a998982ad87acb3fb2d611c9240380f29502a9f6e728ffdae37c2ae92`.
+`installerTests.luks` passed end to end (install, label checks inside the
+installed system, wrong-then-right cryptroot prompt, no vault prompt or
+`/data` at boot, on-demand vault unlock/mount/close, first-boot desktop
+activation, second boot, no leaked secrets), and an attended manual run on
+`ZFL22EVQ` (`tower-amd`) completed successfully (user-confirmed). The fresh
+install has the new labels; older `disk-main-*` installs still need the
+migration above. Open follow-ups are merging the feature branches into
+`main`, adding tested offline LUKS recovery keys/header-backup guidance, and
+bumping the installer's locked sunflake input after `main` moves.
